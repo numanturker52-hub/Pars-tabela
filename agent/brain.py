@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from typing import Any
 
 from agent.tools.registry import TOOL_MAP, TOOL_SCHEMAS
@@ -171,15 +170,25 @@ class Brain:
 
     def _parse_tool_call(self, text: str) -> tuple[str, dict] | None:
         text = text.strip()
-        m = re.search(r"\{[^{}]*\"tool\"\s*:\s*\"[^\"]+\"[^{}]*\}", text, re.S)
-        if not m:
-            return None
-        try:
-            data = json.loads(m.group(0))
-            if "tool" in data:
-                return data["tool"], data.get("args") or {}
-        except json.JSONDecodeError:
-            pass
+        # Ilk {"tool": ...} blogunu dengeli suslu parantez ile yakala
+        start = text.find("{")
+        while start != -1:
+            depth = 0
+            for i, ch in enumerate(text[start:], start):
+                if ch == "{":
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if depth == 0:
+                        chunk = text[start : i + 1]
+                        try:
+                            data = json.loads(chunk)
+                        except json.JSONDecodeError:
+                            break
+                        if isinstance(data, dict) and "tool" in data:
+                            return data["tool"], data.get("args") or {}
+                        break
+            start = text.find("{", start + 1)
         return None
 
     def chat_with_tools(

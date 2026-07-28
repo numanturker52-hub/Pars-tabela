@@ -2,6 +2,8 @@
 
 Yerel Windows otomasyon ajanı: doğal dil talimatları, dosya işlemleri, web araması, kod modu ve SQL tabanlı zamanlayıcı.
 
+Depo: https://github.com/numanturker52-hub/Pars-tabela
+
 ## Kurulum
 
 ```bash
@@ -30,6 +32,8 @@ ruff check agent tests
 mypy agent
 ```
 
+Coverage eşiği: %80.
+
 ## Yapılandırma
 
 `config.json` — Ollama URL, onay bayrakları, `stt_engine`, `allowed_roots`, `scheduler_in_ui`.
@@ -37,6 +41,7 @@ mypy agent
 ## Dokumantasyon
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — katmanlar ve veri akisi
+- [CHANGELOG.md](CHANGELOG.md) — sürüm notları
 
 ```
 agent.py / ui_app.py → AgentOrchestrator

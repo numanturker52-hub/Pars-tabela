@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.5] — 2026-07-28
+
+### Duzeltmeler
+- Generate-fallback tool JSON parser artik ic ice `args` nestini destekliyor
+
+### Kalite
+- Coverage esigi %70 → %80
+- Brain ve subprocess_win test kapsami genisletildi
+- README'ye GitHub depo baglantisi eklendi
+
 ## [1.1.4] — 2026-07-28
 
 ### Muhendislik
