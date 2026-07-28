@@ -16,6 +16,7 @@ from agent.db.database import Database
 from agent.ollama_lifecycle import find_ollama_exe
 from agent.paths import resolve_path
 from agent.tool_schemas import validate_tool_args
+from agent.ui_helpers import allowed_roots_status_line
 from agent.voice import offline_stt_ready, tts_available
 
 
@@ -86,7 +87,8 @@ def main() -> int:
 
     ok_lines.append(f"Startup zamanlayici: {_startup_status()}")
     ok_lines.append(f"ollama_auto_lifecycle: {cfg.get('ollama_auto_lifecycle', True)}")
-    ok_lines.append(f"scheduler_in_ui: {cfg.get('scheduler_in_ui', False)}")
+    ok_lines.append(f"scheduler_in_ui: {cfg.get('scheduler_in_ui', True)}")
+    ok_lines.append(allowed_roots_status_line(cfg))
 
     for line in ok_lines:
         print(line)

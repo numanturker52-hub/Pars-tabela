@@ -2,6 +2,15 @@
 
 Yerel Windows otomasyon ajanı: doğal dil talimatları, dosya işlemleri, web araması, kod modu ve SQL tabanlı zamanlayıcı.
 
+## İsimlendirme
+
+| Alan | Değer |
+|------|--------|
+| Python paketi / CLI | `pc-agent` (`pip install -e .` → `pc-agent`) |
+| GitHub deposu | [Pars-tabela](https://github.com/numanturker52-hub/Pars-tabela) |
+
+Paket adı `pc-agent`; depo adı tarihsel olarak `Pars-tabela` kaldı. Kurulum ve import için her zaman `pc-agent` / `agent` paketini kullanın.
+
 Depo: https://github.com/numanturker52-hub/Pars-tabela
 
 ## Kurulum
@@ -37,6 +46,9 @@ Coverage eşiği: %80.
 ## Yapılandırma
 
 `config.json` — Ollama URL, onay bayrakları, `stt_engine`, `allowed_roots`, `scheduler_in_ui`.
+
+- `scheduler_in_ui: true` — GUI açılınca zamanlayıcı otomatik başlar (önerilen).
+- `allowed_roots: []` — boşsa tüm yollar serbest; doluysa yalnızca listelenen kökler.
 
 ## Dokumantasyon
 

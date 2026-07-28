@@ -16,4 +16,4 @@ def test_load_config_paths(tmp_path, monkeypatch):
 
 
 def test_version():
-    assert __version__ == "1.1.9"
+    assert __version__ == "1.1.10"

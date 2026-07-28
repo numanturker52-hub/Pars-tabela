@@ -93,7 +93,7 @@ Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile g
 | `auto_confirm_*` | Yazma/shell/silme onay bayraklari |
 | `stt_engine` | `auto` / `vosk` / `google` |
 | `scheduler_in_ui` | GUI acilisinda zamanlayici |
-| `allowed_roots` | Opsiyonel path kisitlamasi |
+| `allowed_roots` | Opsiyonel path kisitlamasi (`status.py` bos ise ipucu gosterir) |
 
 ## Test Stratejisi
 

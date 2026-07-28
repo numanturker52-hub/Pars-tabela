@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.10] — 2026-07-28
+
+### Arayuz
+- Sidebar metinleri UTF-8 Turkce (Zamanlanmış Görevler, Gönder, …)
+- Gorev karti metinleri `agent/ui_helpers` ile uretiliyor (Tk bagimsiz test)
+
+### Yapilandirma / UX
+- `config.json` `scheduler_in_ui: true` (yerel sapma giderildi)
+- Gorev planlama mesaji: GUI zamanlayici aciksa otomatik calisma ipucu
+- `status.py` `allowed_roots` durum satiri
+- README: paket `pc-agent` / depo `Pars-tabela` cift kimlik notu
+
+### Kalite
+- `tests/test_ui_helpers.py` eklendi
+
 ## [1.1.9] — 2026-07-28
 
 ### Arayuz

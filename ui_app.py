@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PC Agent — modern masaustu arayuzu."""
+"""PC Agent — modern masaüstü arayüzü."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from agent.config import load_config
 from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
+from agent.ui_helpers import format_task_card
 from agent.voice import listen, offline_stt_ready, speak, stt_available, tts_available
 
 # ── Tema ──────────────────────────────────────────────────────
@@ -83,7 +84,7 @@ class PCAgentApp(ctk.CTk):
         dlg.grab_set()
 
         ctk.CTkLabel(
-            dlg, text="Bu islem onay gerektiriyor",
+            dlg, text="Bu işlem onay gerektiriyor",
             font=ctk.CTkFont(size=16, weight="bold"),
             text_color=COLORS["text"],
         ).pack(pady=(20, 8))
@@ -110,7 +111,7 @@ class PCAgentApp(ctk.CTk):
 
         ctk.CTkButton(btn_row, text="Evet, devam", width=120, fg_color=COLORS["accent"],
                       hover_color=COLORS["accent_hover"], command=yes).pack(side="left", padx=8)
-        ctk.CTkButton(btn_row, text="Iptal", width=100, fg_color=COLORS["surface2"],
+        ctk.CTkButton(btn_row, text="İptal", width=100, fg_color=COLORS["surface2"],
                       hover_color="#333", command=no).pack(side="left", padx=8)
 
         dlg.focus_force()
@@ -138,7 +139,7 @@ class PCAgentApp(ctk.CTk):
         ).grid(row=0, column=0, padx=20, pady=12, sticky="w")
 
         ctk.CTkLabel(
-            hdr, text="Yerel yapay zeka asistani — talimatlarinizi uygular",
+            hdr, text="Yerel yapay zeka asistanı — talimatlarınızı uygular",
             font=ctk.CTkFont(size=12), text_color=COLORS["muted"],
         ).grid(row=0, column=1, padx=8, pady=12, sticky="w")
 
@@ -158,7 +159,7 @@ class PCAgentApp(ctk.CTk):
         side.grid_propagate(False)
 
         ctk.CTkLabel(
-            side, text="Zamanlanmis Gorevler",
+            side, text="Zamanlanmış Görevler",
             font=ctk.CTkFont(size=14, weight="bold"), text_color=COLORS["text"],
         ).pack(anchor="w", padx=16, pady=(16, 8))
 
@@ -172,19 +173,19 @@ class PCAgentApp(ctk.CTk):
         self.task_list.pack(fill="both", expand=True, padx=12, pady=(0, 8))
 
         ctk.CTkLabel(
-            side, text="Hizli talimatlar",
+            side, text="Hızlı talimatlar",
             font=ctk.CTkFont(size=13, weight="bold"), text_color=COLORS["text"],
         ).pack(anchor="w", padx=16, pady=(8, 6))
 
         quick_cmds = [
-            ("Indirilenleri listele", "listele %USERPROFILE%\\Downloads"),
+            ("İndirilenleri listele", "listele %USERPROFILE%\\Downloads"),
             ("Sistem bilgisi", "sistem bilgisi"),
             ("Ollama durumu", "ollama calisiyor mu"),
-            ("Gorevleri goster", "gorevler"),
-            ("Ne ogrendin?", "ne ogrendin"),
-            ("Internet arastir", "internette ara Python 3.12 yenilikleri"),
+            ("Görevleri göster", "gorevler"),
+            ("Ne öğrendin?", "ne ogrendin"),
+            ("İnternet araştır", "internette ara Python 3.12 yenilikleri"),
             ("Kod modu", "kod modu"),
-            ("Kod ornegi", "hello.py yaz ekrana merhaba yazdir ve calistir"),
+            ("Kod örneği", "hello.py yaz ekrana merhaba yazdir ve calistir"),
         ]
         for label, cmd in quick_cmds:
             ctk.CTkButton(
@@ -227,7 +228,7 @@ class PCAgentApp(ctk.CTk):
             self.sw_auto_exec.select()
 
         self.sw_voice = ctk.CTkSwitch(
-            side, text="Sesli yanit (TTS)",
+            side, text="Sesli yanıt (TTS)",
             font=ctk.CTkFont(size=11),
             command=self._toggle_voice_reply,
         )
@@ -261,9 +262,9 @@ class PCAgentApp(ctk.CTk):
         self._add_message(
             "agent",
             "Merhaba! Ben PC Agent.\n\n"
-            "Yazi veya mikrofon ile talimat verin. Dosya islemleri, internet arastirmasi, "
-            "zamanlama ve sesli yanit desteklenir.\n\n"
-            "Ornek: internette ara yapay zeka haberleri",
+            "Yazı veya mikrofon ile talimat verin. Dosya işlemleri, internet araştırması, "
+            "zamanlama ve sesli yanıt desteklenir.\n\n"
+            "Örnek: internette ara yapay zeka haberleri",
         )
 
     def _build_input_bar(self):
@@ -293,7 +294,7 @@ class PCAgentApp(ctk.CTk):
         self.input_box.bind("<Shift-Return>", lambda e: None)
 
         self.btn_send = ctk.CTkButton(
-            input_row, text="Gonder", width=100, height=52,
+            input_row, text="Gönder", width=100, height=52,
             font=ctk.CTkFont(size=14, weight="bold"),
             fg_color=COLORS["accent"], hover_color=COLORS["accent_hover"],
             command=self._send,
@@ -341,7 +342,7 @@ class PCAgentApp(ctk.CTk):
         self._typing_frame = ctk.CTkFrame(self.chat, fg_color="transparent")
         self._typing_frame.pack(fill="x", pady=4, padx=(8, 80))
         self._typing_lbl = ctk.CTkLabel(
-            self._typing_frame, text="Agent dusunuyor...",
+            self._typing_frame, text="Agent düşünüyor...",
             font=ctk.CTkFont(size=12, slant="italic"), text_color=COLORS["muted"],
         )
         self._typing_lbl.pack(anchor="w")
@@ -354,7 +355,7 @@ class PCAgentApp(ctk.CTk):
     # ── Gonder / islem ────────────────────────────────────────
 
     def _on_enter(self, event):
-        if not event.state & 0x1:  # Shift basili degilse gonder
+        if not event.state & 0x1:  # Shift basılı değilse gönder
             self._send()
             return "break"
 
@@ -372,7 +373,7 @@ class PCAgentApp(ctk.CTk):
             return
         self._listening = True
         self.btn_mic.configure(fg_color=COLORS["err"], text="...")
-        self.lbl_status.configure(text="Dinliyorum... Konusun")
+        self.lbl_status.configure(text="Dinliyorum... Konuşun")
 
         def worker():
             lang = self.cfg.get("voice_lang", "tr-TR")
@@ -385,8 +386,8 @@ class PCAgentApp(ctk.CTk):
         self._listening = False
         self.btn_mic.configure(fg_color=COLORS["surface2"], text="Mic")
         if not res.get("ok"):
-            self.lbl_status.configure(text=res.get("error", "Ses hatasi"))
-            self._add_message("agent", f"Ses algilanamadi: {res.get('error')}")
+            self.lbl_status.configure(text=res.get("error", "Ses hatası"))
+            self._add_message("agent", f"Ses algılanamadı: {res.get('error')}")
             return
         text = res.get("text", "").strip()
         if text:
@@ -395,7 +396,7 @@ class PCAgentApp(ctk.CTk):
             self._add_message("user", f"[ses] {text}")
             self._run_instruction(text)
         else:
-            self.lbl_status.configure(text="Hazir")
+            self.lbl_status.configure(text="Hazır")
 
     def _send(self):
         if self._busy:
@@ -410,7 +411,7 @@ class PCAgentApp(ctk.CTk):
 
     def _run_instruction(self, instruction: str):
         self.btn_send.configure(state="disabled", text="...")
-        self.lbl_status.configure(text="Islem yapiliyor...")
+        self.lbl_status.configure(text="İşlem yapılıyor...")
         self._add_typing()
 
         def worker():
@@ -426,15 +427,15 @@ class PCAgentApp(ctk.CTk):
         self._remove_typing()
         self._add_message("agent", result)
         self._busy = False
-        self.btn_send.configure(state="normal", text="Gonder")
-        self.lbl_status.configure(text="Hazir")
+        self.btn_send.configure(state="normal", text="Gönder")
+        self.lbl_status.configure(text="Hazır")
         self._load_tasks()
         self._refresh_status()
         self._refresh_code_project()
         if self._voice_reply and tts_available():
             speak(result)
 
-    # ── Gorevler / durum ──────────────────────────────────────
+    # ── Görevler / durum ──────────────────────────────────────
 
     def _load_tasks(self):
         for w in self.task_list.winfo_children():
@@ -443,7 +444,8 @@ class PCAgentApp(ctk.CTk):
         tasks = self.agent.db.list_tasks()
         if not tasks:
             ctk.CTkLabel(
-                self.task_list, text="Henuz gorev yok.\n\nOrnek:\nplanla her gun 08:00\nlistele Downloads",
+                self.task_list,
+                text="Henüz görev yok.\n\nÖrnek:\nplanla her gun 08:00\nlistele Downloads",
                 font=ctk.CTkFont(size=11), text_color=COLORS["muted"], justify="left",
             ).pack(padx=8, pady=8, anchor="w")
             return
@@ -452,24 +454,23 @@ class PCAgentApp(ctk.CTk):
             card = ctk.CTkFrame(self.task_list, fg_color=COLORS["surface2"], corner_radius=8)
             card.pack(fill="x", pady=4, padx=4)
 
-            tid = int(t["id"])
-            enabled = bool(t["enabled"])
-            st = "Aktif" if enabled else "Pasif"
+            view = format_task_card(t)
+            tid = int(view["id"])
+            enabled = bool(view["enabled"])
             color = COLORS["ok"] if enabled else COLORS["muted"]
             ctk.CTkLabel(
-                card, text=f"#{tid}  {st}",
+                card, text=f"#{tid}  {view['status']}",
                 font=ctk.CTkFont(size=11, weight="bold"), text_color=color,
             ).pack(anchor="w", padx=8, pady=(6, 0))
 
             ctk.CTkLabel(
-                card, text=t["instruction"][:55] + ("..." if len(t["instruction"]) > 55 else ""),
+                card, text=str(view["instruction"]),
                 font=ctk.CTkFont(size=11), text_color=COLORS["text"], wraplength=210,
             ).pack(anchor="w", padx=8, pady=2)
 
-            next_run = t.get("next_run_at") or "—"
             ctk.CTkLabel(
                 card,
-                text=f"{t['schedule_type']} {t['schedule_value']}\nSonraki: {next_run}",
+                text=str(view["schedule_line"]),
                 font=ctk.CTkFont(size=10), text_color=COLORS["muted"], justify="left",
             ).pack(anchor="w", padx=8, pady=(0, 4))
 
@@ -478,7 +479,7 @@ class PCAgentApp(ctk.CTk):
 
             ctk.CTkButton(
                 btn_row,
-                text="Pasif yap" if enabled else "Aktif yap",
+                text=str(view["toggle"]),
                 width=88,
                 height=24,
                 font=ctk.CTkFont(size=11),
@@ -503,7 +504,7 @@ class PCAgentApp(ctk.CTk):
         self._load_tasks()
 
     def _delete_task_ui(self, task_id: int) -> None:
-        if not self._ask_yes_no(f"Gorev #{task_id} silinsin mi?"):
+        if not self._ask_yes_no(f"Görev #{task_id} silinsin mi?"):
             return
         self.agent.db.delete_task(task_id)
         self._load_tasks()
@@ -538,14 +539,14 @@ class PCAgentApp(ctk.CTk):
             hover_color=COLORS["accent_hover"], command=yes,
         ).pack(side="left", padx=6)
         ctk.CTkButton(
-            row, text="Iptal", width=90, fg_color=COLORS["surface2"],
+            row, text="İptal", width=90, fg_color=COLORS["surface2"],
             hover_color="#333", command=no,
         ).pack(side="left", padx=6)
         dlg.wait_window()
         return bool(result["ok"])
 
     def _schedule_task_poll(self) -> None:
-        """Zamanlayici calisiyorsa gorev listesini periyodik yenile."""
+        """Zamanlayıcı çalışıyorsa görev listesini periyodik yenile."""
         try:
             self._load_tasks()
         except Exception:
@@ -569,7 +570,7 @@ class PCAgentApp(ctk.CTk):
                 self.lbl_model.configure(text="model yok")
         else:
             self.lbl_ollama.configure(text="● Ollama", text_color=COLORS["err"])
-            self.lbl_model.configure(text="kapali")
+            self.lbl_model.configure(text="kapalı")
 
     def _sync_settings(self):
         self.cfg["auto_confirm_write"] = bool(self.sw_auto_write.get())

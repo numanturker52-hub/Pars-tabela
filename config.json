@@ -9,7 +9,7 @@
   "database": "agent.db",
   "scheduler_poll_seconds": 15,
   "scheduled_auto_confirm": false,
-  "scheduler_in_ui": false,
+  "scheduler_in_ui": true,
   "ollama_auto_lifecycle": true,
   "voice_reply": false,
   "voice_lang": "tr-TR",

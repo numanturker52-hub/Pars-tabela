@@ -317,6 +317,13 @@ def test_nl_schedule_enable_disable_cancel(agent):
     assert agent.db.get_task(tid) is None
 
 
+def test_nl_schedule_uses_ui_hint(agent):
+    agent.cfg["scheduler_in_ui"] = True
+    out = agent.run("planla her gun 07:30 sistem bilgisi")
+    assert "planlandi" in out.lower() or "Gorev" in out
+    assert "otomatik" in out.lower() or "daemon" in out.lower()
+
+
 def test_run_internal_restores_flags_after_scheduled(agent):
     agent.cfg["scheduled_auto_confirm"] = True
     agent.auto_yes = False

@@ -17,6 +17,7 @@ from agent.schedule_parser import parse_schedule_instruction
 from agent.scheduler import TaskScheduler
 from agent.tool_schemas import validate_tool_args
 from agent.tools.registry import TOOL_MAP
+from agent.ui_helpers import schedule_created_hint
 from agent.voice import voice_status
 
 
@@ -362,7 +363,7 @@ class AgentOrchestrator:
                             f"Gorev planlandi #{res['task_id']}: {res['instruction']}\n"
                             f"  Tip: {res['schedule_type']} | Deger: {res['schedule_value']}\n"
                             f"  Ilk calisma: {res['next_run_at']}\n"
-                            f"  (Zamanlayici icin: python agent.py --daemon)"
+                            f"{schedule_created_hint(self.cfg)}"
                         )
                     else:
                         result = f"Planlama hatasi: {res.get('error')}"
