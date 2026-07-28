@@ -5,18 +5,26 @@ from pathlib import Path
 
 from agent.paths import find_existing_path, resolve_path
 
+_RECURSIVE_HINT_RE = re.compile(
+    r"(?i)\b(recursive|rekursif|alt\s+klas(?:o|ö)r(?:ler)?\s+dahil)\b",
+)
+
 
 def _norm(s: str) -> str:
     return s.strip().strip("\"'`")
+
+
+def _strip_recursive_hint(path: str) -> str:
+    """Path argumanina karisan recursive ipuclarini temizler."""
+    cleaned = _RECURSIVE_HINT_RE.sub(" ", path)
+    return _norm(re.sub(r"\s+", " ", cleaned))
 
 
 def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     """Ollama yokken basit Turkce/Ingilizce talimatlari araca cevirir."""
     t = instruction.strip()
     low = t.lower()
-    recursive_hint = bool(
-        re.search(r"(?i)(recursive|rekursif|alt\s+klas(?:o|ö)r(?:ler)?\s+dahil)", t),
-    )
+    recursive_hint = bool(_RECURSIVE_HINT_RE.search(t))
 
     # ps: / powershell:
     m = re.match(r"(?i)(?:ps|powershell)\s*:\s*(.+)", t)
@@ -36,11 +44,12 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     # listele / list
     m = re.match(r"(?i)(?:listele|list)\s+(.+)", t)
     if m:
+        raw = _strip_recursive_hint(_norm(m.group(1)))
         return [
             (
                 "list_dir",
                 {
-                    "path": resolve_path(_norm(m.group(1))),
+                    "path": resolve_path(raw),
                     "recursive": recursive_hint,
                 },
             ),

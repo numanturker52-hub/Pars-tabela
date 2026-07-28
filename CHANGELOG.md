@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.7] — 2026-07-28
+
+### Duzeltmeler
+- Fallback: recursive ipucu path'e karismiyordu; "listele pas recursive" artik `E:\\PAS` + `recursive=true`
+
 ## [1.1.6] — 2026-07-28
 
 ### Duzeltmeler

@@ -88,9 +88,12 @@ class TestParseDirect:
         assert r is not None
         assert r[0][0] == "list_dir"
         assert r[0][1].get("recursive") is True
+        assert "PAS" in r[0][1]["path"]
+        assert "recursive" not in r[0][1]["path"].lower()
 
     def test_recursive_hint_in_klasorundeki(self):
         r = parse_direct("pas klasorundeki dosyalari alt klasorler dahil listele")
         assert r is not None
         assert r[0][0] == "list_dir"
         assert r[0][1].get("recursive") is True
+        assert "PAS" in r[0][1]["path"]
