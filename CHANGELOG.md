@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.6] — 2026-07-28
+
+### Duzeltmeler
+- Fallback: "recursive/rekursif/alt klasorler dahil" ipucu gelince `list_dir` icin `recursive: true` kullaniliyor
+
+### Kalite
+- Recursive ayrıştırma testleri eklendi
+
 ## [1.1.5] — 2026-07-28
 
 ### Duzeltmeler

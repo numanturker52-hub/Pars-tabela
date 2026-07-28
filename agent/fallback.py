@@ -14,6 +14,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     """Ollama yokken basit Turkce/Ingilizce talimatlari araca cevirir."""
     t = instruction.strip()
     low = t.lower()
+    recursive_hint = bool(
+        re.search(r"(?i)(recursive|rekursif|alt\s+klas(?:o|ö)r(?:ler)?\s+dahil)", t),
+    )
 
     # ps: / powershell:
     m = re.match(r"(?i)(?:ps|powershell)\s*:\s*(.+)", t)
@@ -33,7 +36,15 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     # listele / list
     m = re.match(r"(?i)(?:listele|list)\s+(.+)", t)
     if m:
-        return [("list_dir", {"path": resolve_path(_norm(m.group(1)))})]
+        return [
+            (
+                "list_dir",
+                {
+                    "path": resolve_path(_norm(m.group(1))),
+                    "recursive": recursive_hint,
+                },
+            ),
+        ]
 
     # X klasorundeki dosyalari listele/sirala
     m = re.search(
@@ -49,7 +60,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         if len(raw) == 1 and raw.isalpha():
             candidates.insert(0, f"{raw.upper()}:\\")
         path = find_existing_path(candidates) or resolve_path(raw)
-        return [("list_dir", {"path": path})]
+        return [("list_dir", {"path": path, "recursive": recursive_hint})]
 
     m = re.search(
         r"(?i)([a-z]:\\[^\s]+|[a-z]:/[^\s]+)\s+.*?(?:listele|sirala|sırala|goster|göster)",
@@ -58,7 +69,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if m:
         raw = m.group(1)
         path = find_existing_path([raw, resolve_path(raw)]) or resolve_path(raw)
-        return [("list_dir", {"path": path})]
+        return [("list_dir", {"path": path, "recursive": recursive_hint})]
 
     # oku / read
     m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)

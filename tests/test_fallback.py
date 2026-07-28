@@ -82,3 +82,15 @@ class TestParseDirect:
     def test_web_fetch_url(self):
         r = parse_direct("fetch https://example.com")
         assert r == [("web_fetch", {"url": "https://example.com"})]
+
+    def test_recursive_hint_in_listele(self):
+        r = parse_direct("listele pas recursive")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+        assert r[0][1].get("recursive") is True
+
+    def test_recursive_hint_in_klasorundeki(self):
+        r = parse_direct("pas klasorundeki dosyalari alt klasorler dahil listele")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+        assert r[0][1].get("recursive") is True
