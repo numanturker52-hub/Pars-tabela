@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.8] — 2026-07-28
+
+### Guvenlik / Stabilite
+- Analiz/rapor modunda `web_search` / `web_fetch` / `web_research` engelleniyor
+- Yerel path tespit edilince otomatik recursive `list_dir` envanteri LLM baglamina ekleniyor
+
 ## [1.1.7] — 2026-07-28
 
 ### Duzeltmeler

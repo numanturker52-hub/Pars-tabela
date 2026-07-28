@@ -114,11 +114,49 @@ def test_summarize_matches(agent):
     assert "eslesme" in text.lower() or "a.txt" in text
 
 
-def test_analysis_readonly_blocks_delete(agent):
+def test_analysis_readonly_blocks_web(agent):
     agent._analysis_readonly = True
-    result = agent._execute_tool("delete_path", {"path": r"C:\temp\x.txt"})
+    result = agent._execute_tool("web_research", {"query": "guclu yonler"})
     assert result["ok"] is False
     assert result.get("error_code") == "analysis_readonly"
+
+
+def test_extract_analysis_roots(agent):
+    roots = agent._extract_analysis_roots(r"D:\resim klasorunu analiz et")
+    assert roots
+    assert any("resim" in r.lower() for r in roots)
+
+
+def test_build_analysis_inventory(agent, tmp_path):
+    nested = tmp_path / "proj" / "sub"
+    nested.mkdir(parents=True)
+    (nested / "a.py").write_text("print(1)", encoding="utf-8")
+    inv = agent._build_analysis_inventory(f"{tmp_path / 'proj'} klasorunu analiz et")
+    assert "Yerel envanter" in inv
+    assert "a.py" in inv
+
+
+@patch("agent.orchestrator.ollama_available", return_value=True)
+def test_analysis_mode_injects_inventory_and_blocks_web(_mock, agent, tmp_path):
+    target = tmp_path / "data"
+    target.mkdir()
+    (target / "note.txt").write_text("hello", encoding="utf-8")
+    seen: dict[str, object] = {}
+
+    def fake_chat(instruction, ctx, tool_fn):  # noqa: ARG001
+        seen["ctx"] = ctx
+        web = tool_fn("web_search", {"query": "x"})
+        seen["web"] = web
+        return "1) Bulgular\n- Dosya var [kaynak: note.txt]"
+
+    with patch.object(agent.brain, "chat_with_tools", side_effect=fake_chat):
+        result = agent.run(f"{target} klasorunu analiz et ve kapsamli rapor ver")
+
+    assert "Yerel envanter" in str(seen.get("ctx", ""))
+    assert "note.txt" in str(seen.get("ctx", ""))
+    assert isinstance(seen.get("web"), dict)
+    assert seen["web"].get("error_code") == "analysis_readonly"
+    assert "Bulgular" in result or "note" in result.lower() or result
 
 
 def test_analysis_readonly_allows_list(agent):

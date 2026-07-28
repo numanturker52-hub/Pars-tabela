@@ -11,6 +11,7 @@ from agent.db.database import Database
 from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct
 from agent.learner import Learner
 from agent.path_guard import validate_paths_in_args
+from agent.paths import resolve_path
 from agent.safety import check_tool, confirm_action
 from agent.schedule_parser import parse_schedule_instruction
 from agent.scheduler import TaskScheduler
@@ -77,6 +78,12 @@ class AgentOrchestrator:
         r"json\s+envanter|kanitli\s+rapor|kanıtlı\s+rapor"
         r")\b",
     )
+    _ANALYSIS_PATH_RE = re.compile(
+        r"(?i)(?:\"([^\"]+)\"|'([^']+)'|"
+        r"([A-Za-z]:\\[^\s\"'`]+)|"
+        r"(\\\\[^\s\"'`]+)|"
+        r"\b(pas|agent|indirilenler|downloads|masaustu|desktop|belgeler|documents)\b)",
+    )
     _ANALYSIS_BLOCKED_TOOLS = frozenset(
         {
             "write_file",
@@ -94,6 +101,9 @@ class AgentOrchestrator:
             "cancel_scheduled_task",
             "enable_scheduled_task",
             "disable_scheduled_task",
+            "web_search",
+            "web_fetch",
+            "web_research",
         }
     )
 
@@ -359,7 +369,18 @@ class AgentOrchestrator:
                     self.db.add_history(instruction, result, source=source)
                     return result
 
-            if strict_mode:
+            if self._analysis_readonly:
+                inv = self._build_analysis_inventory(instruction, silent=silent)
+                if strict_mode:
+                    ctx = inv
+                else:
+                    ctx = self.db.context_block()
+                    learn_ctx = self.learner.context_block()
+                    if learn_ctx:
+                        ctx = ctx + "\n\n" + learn_ctx
+                    if inv:
+                        ctx = (ctx + "\n\n" + inv).strip() if ctx else inv
+            elif strict_mode:
                 ctx = ""
             else:
                 ctx = self.db.context_block()
@@ -538,6 +559,50 @@ class AgentOrchestrator:
     def _is_analysis_readonly_mode(cls, instruction: str) -> bool:
         """Analiz/rapor talimatlarinda yan etki (silme/yazma/shell) engellenir."""
         return bool(cls._ANALYSIS_READONLY_RE.search(instruction or ""))
+
+    @classmethod
+    def _extract_analysis_roots(cls, instruction: str) -> list[str]:
+        """Analiz talimatindan yerel kok yollari cikarir."""
+        roots: list[str] = []
+        seen: set[str] = set()
+        for m in cls._ANALYSIS_PATH_RE.finditer(instruction or ""):
+            raw = next((g for g in m.groups() if g), "")
+            if not raw:
+                continue
+            path = resolve_path(raw.strip().rstrip(".,;:"))
+            key = path.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            roots.append(path)
+            if len(roots) >= 2:
+                break
+        return roots
+
+    def _build_analysis_inventory(self, instruction: str, *, silent: bool = False) -> str:
+        """Analiz icin recursive list_dir envanteri olusturur (kanit baglami)."""
+        roots = self._extract_analysis_roots(instruction)
+        if not roots:
+            return ""
+        blocks: list[str] = ["Yerel envanter (kanit — uydurma yasak):"]
+        for root in roots:
+            out = self._execute_tool(
+                "list_dir",
+                {"path": root, "pattern": "*", "recursive": True},
+                silent=silent,
+            )
+            if not out.get("ok"):
+                blocks.append(f"- {root}: HATA {out.get('error', '?')}")
+                continue
+            items = out.get("items") or []
+            blocks.append(f"- {out.get('path', root)}: {len(items)} oge")
+            for item in items[:80]:
+                kind = "dir" if item.get("is_dir") else "file"
+                size = item.get("size", 0)
+                blocks.append(f"  [{kind}] {item.get('path')} | {size}")
+            if len(items) > 80:
+                blocks.append(f"  ... ve {len(items) - 80} oge daha")
+        return "\n".join(blocks)
 
     @classmethod
     def _is_strict_analysis_mode(cls, instruction: str) -> bool:
