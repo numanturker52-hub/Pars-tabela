@@ -78,7 +78,7 @@ SQLite: `preferences`, `instruction_history`, `scheduled_tasks`, `task_runs`, `l
 
 ### Zamanlayici (`agent/scheduler.py`)
 
-Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile gorev calistirir. GUI'de `scheduler_in_ui: true` ile otomatik baslar.
+Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile gorev calistirir. GUI'de `scheduler_in_ui: true` ile otomatik baslar. Sidebar'da gorevleri aktif/pasif yapma ve silme desteklenir; `next_run_at` gosterilir.
 
 ### Ses (`agent/voice.py`)
 

@@ -14,12 +14,12 @@ if str(ROOT) not in sys.path:
 
 import customtkinter as ctk
 
-from agent.brain import ollama_available, ollama_models, ollama_status_report
+from agent.brain import ollama_available, ollama_models
 from agent.config import load_config
-from agent.orchestrator import AgentOrchestrator
 from agent.ollama_lifecycle import end_managed
+from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
-from agent.voice import listen, speak, offline_stt_ready, stt_available, tts_available
+from agent.voice import listen, offline_stt_ready, speak, stt_available, tts_available
 
 # ── Tema ──────────────────────────────────────────────────────
 ctk.set_appearance_mode("dark")
@@ -62,7 +62,7 @@ class PCAgentApp(ctk.CTk):
         set_confirm_hook(self._thread_safe_confirm)
         self._build_ui()
         self._refresh_status()
-        self._load_tasks()
+        self._schedule_task_poll()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     # ── Onay (GUI thread) ─────────────────────────────────────
@@ -452,10 +452,12 @@ class PCAgentApp(ctk.CTk):
             card = ctk.CTkFrame(self.task_list, fg_color=COLORS["surface2"], corner_radius=8)
             card.pack(fill="x", pady=4, padx=4)
 
-            st = "Aktif" if t["enabled"] else "Pasif"
-            color = COLORS["ok"] if t["enabled"] else COLORS["muted"]
+            tid = int(t["id"])
+            enabled = bool(t["enabled"])
+            st = "Aktif" if enabled else "Pasif"
+            color = COLORS["ok"] if enabled else COLORS["muted"]
             ctk.CTkLabel(
-                card, text=f"#{t['id']}  {st}",
+                card, text=f"#{tid}  {st}",
                 font=ctk.CTkFont(size=11, weight="bold"), text_color=color,
             ).pack(anchor="w", padx=8, pady=(6, 0))
 
@@ -464,10 +466,91 @@ class PCAgentApp(ctk.CTk):
                 font=ctk.CTkFont(size=11), text_color=COLORS["text"], wraplength=210,
             ).pack(anchor="w", padx=8, pady=2)
 
+            next_run = t.get("next_run_at") or "—"
             ctk.CTkLabel(
-                card, text=f"{t['schedule_type']} {t['schedule_value']}",
-                font=ctk.CTkFont(size=10), text_color=COLORS["muted"],
-            ).pack(anchor="w", padx=8, pady=(0, 6))
+                card,
+                text=f"{t['schedule_type']} {t['schedule_value']}\nSonraki: {next_run}",
+                font=ctk.CTkFont(size=10), text_color=COLORS["muted"], justify="left",
+            ).pack(anchor="w", padx=8, pady=(0, 4))
+
+            btn_row = ctk.CTkFrame(card, fg_color="transparent")
+            btn_row.pack(fill="x", padx=6, pady=(0, 6))
+
+            ctk.CTkButton(
+                btn_row,
+                text="Pasif yap" if enabled else "Aktif yap",
+                width=88,
+                height=24,
+                font=ctk.CTkFont(size=11),
+                fg_color=COLORS["surface"],
+                hover_color="#333",
+                command=lambda i=tid, e=not enabled: self._toggle_task(i, e),
+            ).pack(side="left", padx=(0, 4))
+
+            ctk.CTkButton(
+                btn_row,
+                text="Sil",
+                width=52,
+                height=24,
+                font=ctk.CTkFont(size=11),
+                fg_color="#5c2a2a",
+                hover_color="#7a3535",
+                command=lambda i=tid: self._delete_task_ui(i),
+            ).pack(side="left")
+
+    def _toggle_task(self, task_id: int, enabled: bool) -> None:
+        self.agent.db.set_task_enabled(task_id, enabled)
+        self._load_tasks()
+
+    def _delete_task_ui(self, task_id: int) -> None:
+        if not self._ask_yes_no(f"Gorev #{task_id} silinsin mi?"):
+            return
+        self.agent.db.delete_task(task_id)
+        self._load_tasks()
+
+    def _ask_yes_no(self, message: str) -> bool:
+        result = {"ok": False}
+        dlg = ctk.CTkToplevel(self)
+        dlg.title("Onay")
+        dlg.geometry("360x160")
+        dlg.configure(fg_color=COLORS["surface"])
+        dlg.transient(self)
+        dlg.grab_set()
+
+        ctk.CTkLabel(
+            dlg, text=message, wraplength=300,
+            font=ctk.CTkFont(size=13), text_color=COLORS["text"],
+        ).pack(padx=20, pady=(24, 12))
+
+        row = ctk.CTkFrame(dlg, fg_color="transparent")
+        row.pack(pady=8)
+
+        def yes():
+            result["ok"] = True
+            dlg.destroy()
+
+        def no():
+            dlg.destroy()
+
+        dlg.protocol("WM_DELETE_WINDOW", no)
+        ctk.CTkButton(
+            row, text="Evet", width=90, fg_color=COLORS["accent"],
+            hover_color=COLORS["accent_hover"], command=yes,
+        ).pack(side="left", padx=6)
+        ctk.CTkButton(
+            row, text="Iptal", width=90, fg_color=COLORS["surface2"],
+            hover_color="#333", command=no,
+        ).pack(side="left", padx=6)
+        dlg.wait_window()
+        return bool(result["ok"])
+
+    def _schedule_task_poll(self) -> None:
+        """Zamanlayici calisiyorsa gorev listesini periyodik yenile."""
+        try:
+            self._load_tasks()
+        except Exception:
+            pass
+        self.after(15000, self._schedule_task_poll)
 
     def _refresh_code_project(self):
         if hasattr(self, "lbl_code_project"):
@@ -492,6 +575,7 @@ class PCAgentApp(ctk.CTk):
         self.cfg["auto_confirm_write"] = bool(self.sw_auto_write.get())
         self.cfg["auto_confirm_exec"] = bool(self.sw_auto_exec.get())
         self.agent.cfg = self.cfg
+
     def _on_close(self):
         if self.agent.scheduler._thread and self.agent.scheduler._thread.is_alive():
             self.agent.scheduler.stop()

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.9] — 2026-07-28
+
+### Arayuz
+- Zamanlanmis gorev panelinde Aktif/Pasif ve Sil kontrolleri; `next_run_at` gosterimi
+- Gorev listesi 15 sn'de bir otomatik yenilenir
+
+### Muhendislik
+- `scheduler_in_ui` varsayilani `true` (ARCHITECTURE ile uyumlu)
+- Orchestrator: schedule CRUD / NL enable-disable-cancel ve silent onay testleri
+
 ## [1.1.8] — 2026-07-28
 
 ### Guvenlik / Stabilite

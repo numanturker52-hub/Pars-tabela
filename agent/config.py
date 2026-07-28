@@ -22,7 +22,7 @@ DEFAULTS = {
     "stt_engine": "auto",
     "vosk_model_path": "models/vosk-tr",
     "ollama_auto_lifecycle": True,
-    "scheduler_in_ui": False,
+    "scheduler_in_ui": True,
     "web_search_max_results": 5,
     "code_project": r"E:\Agent\code",
     "code_auto_run": True,

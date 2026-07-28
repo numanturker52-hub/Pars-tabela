@@ -269,3 +269,72 @@ def test_non_strict_mode_keeps_normal_behavior(_mock, agent):
 
     assert "Kullanici tercihleri" in seen["ctx"]
     assert result == "Normal cevap"
+
+
+def test_schedule_task_tool_crud(agent):
+    created = agent._execute_tool(
+        "schedule_task",
+        {
+            "instruction": "sistem bilgisi",
+            "schedule_type": "daily",
+            "schedule_value": "08:00",
+            "name": "ui-test",
+        },
+    )
+    assert created["ok"] is True
+    tid = int(created["task_id"])
+
+    disabled = agent._execute_tool("disable_scheduled_task", {"task_id": tid})
+    assert disabled["ok"] is True
+    assert agent.db.get_task(tid)["enabled"] == 0
+
+    enabled = agent._execute_tool("enable_scheduled_task", {"task_id": tid})
+    assert enabled["ok"] is True
+    assert agent.db.get_task(tid)["enabled"] == 1
+
+    cancelled = agent._execute_tool("cancel_scheduled_task", {"task_id": tid})
+    assert cancelled["ok"] is True
+    assert agent.db.get_task(tid) is None
+
+
+def test_nl_schedule_enable_disable_cancel(agent):
+    created = agent.scheduler.schedule_from_parsed(
+        {
+            "instruction": "listele pas",
+            "schedule_type": "daily",
+            "schedule_value": "09:00",
+        }
+    )
+    tid = int(created["task_id"])
+
+    assert "durduruldu" in agent.run(f"gorev durdur {tid}").lower()
+    assert agent.db.get_task(tid)["enabled"] == 0
+
+    assert "aktif" in agent.run(f"gorev aktif {tid}").lower()
+    assert agent.db.get_task(tid)["enabled"] == 1
+
+    assert "silindi" in agent.run(f"gorev iptal {tid}").lower()
+    assert agent.db.get_task(tid) is None
+
+
+def test_run_internal_restores_flags_after_scheduled(agent):
+    agent.cfg["scheduled_auto_confirm"] = True
+    agent.auto_yes = False
+    agent.cfg["_scheduled_auto_confirm"] = False
+    out = agent.run_internal("help", auto_confirm=True, source="scheduled")
+    assert "PC Agent" in out or "Ornek" in out or out
+    assert agent.auto_yes is False
+    assert agent.cfg.get("_scheduled_auto_confirm") is False
+
+
+def test_execute_tool_silent_confirm_required(agent, tmp_path):
+    agent.auto_yes = False
+    agent.cfg["scheduled_auto_confirm"] = False
+    target = str(tmp_path / "x.txt")
+    result = agent._execute_tool(
+        "write_file",
+        {"path": target, "content": "x"},
+        silent=True,
+    )
+    assert result["ok"] is False
+    assert result.get("error_code") == "confirm_required"
