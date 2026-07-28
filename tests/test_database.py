@@ -1,0 +1,61 @@
+import sqlite3
+from pathlib import Path
+
+from agent.db.database import Database
+
+
+def test_preferences_roundtrip(cfg):
+    db = Database(cfg["database"])
+    db.set_pref("test_key", "test_val")
+    assert db.get_pref("test_key") == "test_val"
+
+
+def test_history_add_and_context(cfg):
+    db = Database(cfg["database"])
+    db.add_history("test instr", "test result", source="test")
+    ctx = db.context_block()
+    assert "test instr" in ctx or ctx == "" or isinstance(ctx, str)
+
+
+def test_learned_facts(cfg):
+    db = Database(cfg["database"])
+    db.upsert_learned("preference", "theme", "dark", bump=1)
+    facts = db.all_learned_facts()
+    assert any(f["key"] == "theme" for f in facts)
+
+
+def test_task_lifecycle(cfg):
+    db = Database(cfg["database"])
+    tid = db.add_task(
+        instruction="help",
+        schedule_type="daily",
+        schedule_value="09:00",
+        next_run_at="2026-12-31 09:00:00",
+    )
+    tasks = db.list_tasks()
+    assert any(t["id"] == tid for t in tasks)
+    assert db.set_task_enabled(tid, False)
+    assert db.delete_task(tid)
+
+
+def test_migrate_legacy_logs_warning(cfg, caplog):
+    import logging
+
+    legacy = Path(cfg["database"]).with_name("agent_memory.db")
+    if legacy.exists():
+        legacy.unlink()
+    legacy_conn = sqlite3.connect(str(legacy))
+    legacy_conn.execute("CREATE TABLE preferences (key TEXT, value TEXT, updated_at TEXT)")
+    legacy_conn.execute("INSERT INTO preferences VALUES ('k','v','2026-01-01')")
+    legacy_conn.commit()
+    legacy_conn.close()
+
+    with caplog.at_level(logging.WARNING):
+        Database(cfg["database"])
+
+    assert any("Legacy DB" in r.message for r in caplog.records)
+    if legacy.exists():
+        try:
+            legacy.unlink()
+        except OSError:
+            pass

@@ -1,0 +1,37 @@
+from agent.path_guard import is_path_allowed, validate_paths_in_args
+
+
+def test_no_roots_allows_all(cfg):
+    assert is_path_allowed(r"C:\anything", cfg) is True
+
+
+def test_allowed_roots_restricts(cfg, tmp_path):
+    allowed = tmp_path / "sandbox"
+    allowed.mkdir()
+    inside = allowed / "file.txt"
+    inside.write_text("x", encoding="utf-8")
+
+    cfg["allowed_roots"] = [str(allowed)]
+    assert is_path_allowed(str(inside), cfg) is True
+    assert is_path_allowed(r"C:\Windows\System32", cfg) is False
+
+
+def test_validate_paths_in_args(cfg, tmp_path):
+    root = tmp_path / "data"
+    root.mkdir()
+    cfg["allowed_roots"] = [str(root)]
+    err = validate_paths_in_args("list_dir", {"path": r"C:\secret"}, cfg)
+    assert err is not None
+    err_ok = validate_paths_in_args("list_dir", {"path": str(root)}, cfg)
+    assert err_ok is None
+
+
+def test_open_app_target_restricted(cfg, tmp_path):
+    root = tmp_path / "apps"
+    root.mkdir()
+    cfg["allowed_roots"] = [str(root)]
+    err = validate_paths_in_args("open_app", {"target": r"C:\Windows\notepad.exe"}, cfg)
+    assert err is not None
+    err_ok = validate_paths_in_args("open_app", {"target": str(root / "tool.exe")}, cfg)
+    assert err_ok is None
+    assert validate_paths_in_args("open_app", {"target": "notepad"}, cfg) is None

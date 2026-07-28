@@ -1,0 +1,84 @@
+# Changelog
+
+## [1.1.4] — 2026-07-28
+
+### Muhendislik
+- Git deposu baslatildi (`.gitignore` ile)
+- Kullanilmayan `file_watch_rules` semadan cikarildi
+- `actions` / `coding` / `voice` test kapsami genisletildi (STT mock yollari dahil)
+
+## [1.1.3] — 2026-07-28
+
+### Guvenlik
+- Analiz/rapor modunda yazma, silme, shell ve zamanlayici araclari engelleniyor (`analysis_readonly`)
+- `run_cmd` artik `shell=False` ile `cmd /d /s /c` uzerinden calisir
+
+### Muhendislik
+- `requirements.txt` yalnizca runtime bagimliliklari icerir
+- CI: mypy `continue-on-error` kaldirildi; tip hatalari giderildi
+
+## [1.1.2] — 2026-07-28
+
+### Duzeltmeler
+- `compute_next_run` daily/weekly artik `after` referans gununu kullanir (`_today_at` + `datetime.now` bugi)
+- LLM path gurultusu temizligi: `ADIM-1:` onekleri ve `E:\Agent bu...` kirpik yollar
+- `list_dir` icin `recursive` parametresi
+- `schema.sql` `auto_confirm` varsayilani 0; `file_watch_rules` rezerve olarak isaretlendi
+
+### Kalite
+- `.gitignore` eklendi
+- Surum `1.1.2` ile senkronlandi
+
+## [1.1.1] — 2026-07-08
+
+### Guvenlik
+- Zamanlanmis gorevlerde onay bypass kapatildi; `scheduled_auto_confirm` varsayilani `false`
+- Zamanlanmis calismada onay gereken adimlar etkilesimsiz modda engelleniyor (`confirm_required`)
+- `path_guard` `open_app.target` icin de `allowed_roots` denetimi yapiyor (path benzeri hedeflerde)
+- Web iceriginin talimat olmadigi sistem promptuna acikca eklendi
+
+### Duzeltmeler
+- `fallback` copy/move parser: ayiricisiz iki-serbest-arguman fallback kaldirildi
+- Bosluklu yol adlari icin tirnakli parse destegi eklendi
+- `Database` baglantilari context manager ile her islemin sonunda kapatiliyor
+- `TOOL_PROMPT` artik `TOOL_MAP` + orchestrator araclariyla dinamik senkron
+- `Learner` duzeltme baglantisi serbest hata metni yerine `error_code/path` ile guclendirildi
+- `CodeMode.generate_code` LLM yoksa net hata veren fallback uretiyor
+
+### Kalite
+- `ruff` tum uyarilar temizlendi
+- Testler guncellendi: scheduler onay davranisi, quoted path parse, structured learner error, path guard
+- Test sonucu: 150 passed
+
+## [1.1.0] — 2026-07-07
+
+### Guvenlik
+- Pydantic ile tool arguman dogrulama (`tool_schemas.py`)
+- Shell allowlist (salt okunur komutlar otomatik gecer)
+- `open_app` / `run_cmd` meta-karakter filtresi
+- Opsiyonel `allowed_roots` path kisitlamasi
+- Kod calistirma onay katmani
+
+### Duzeltmeler
+- `web_search` / `web_research` tip coercion (LLM string/None args)
+- Path alias tum arac yollarinda (`resolve_path`)
+- PowerShell UTF-8 encoding
+- GUI onay diyalogu X-kapatma deadlock
+- Basari tespiti `_tool_errors` ile (string sezgisi kaldirildi)
+
+### Ozellikler
+- Offline STT (Vosk) + `stt_engine` config
+- UI acilisinda TaskScheduler (`scheduler_in_ui`)
+- `pc-agent` CLI entry point (`pyproject.toml`)
+
+### Muhendislik
+- 142 pytest, %70+ coverage
+- pre-commit (ruff + pytest)
+- GitHub Actions CI
+- ARCHITECTURE.md
+
+## [1.0.0] — Ilk surum
+
+- Ollama + fallback dogal dil
+- SQLite hafiza, zamanlayici, ogrenme
+- GUI (CustomTkinter)

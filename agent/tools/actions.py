@@ -1,0 +1,247 @@
+from __future__ import annotations
+
+import locale
+import os
+import shutil
+import subprocess
+from datetime import datetime
+from pathlib import Path
+
+from agent.coerce import clamp_int
+from agent.paths import resolve_path
+from agent.safety import validate_shell_target
+from agent.subprocess_win import popen_hidden, run_hidden
+
+
+def _fail(code: str, message: str, **fields) -> dict:
+    out: dict = {"ok": False, "error": message, "error_code": code}
+    out.update(fields)
+    return out
+
+
+def _expand(path: str) -> Path:
+    return Path(resolve_path(path)).resolve()
+
+
+def _console_encoding() -> str:
+    return locale.getpreferredencoding(False) or "utf-8"
+
+
+def _run_powershell_proc(command: str, timeout: int) -> subprocess.CompletedProcess[bytes]:
+    ps_cmd = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command
+    return run_hidden(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+        capture_output=True,
+        timeout=timeout,
+    )
+
+
+def list_dir(path: str = ".", pattern: str = "*", recursive: bool = False) -> dict:
+    root = _expand(path)
+    if not root.exists():
+        return _fail("path_not_found", f"Klasor yok: {root}", path=str(root))
+    items = []
+    iterator = root.rglob(pattern) if recursive else root.glob(pattern)
+    for p in sorted(iterator):
+        try:
+            stat = p.stat()
+            items.append(
+                {
+                    "name": p.name,
+                    "path": str(p),
+                    "is_dir": p.is_dir(),
+                    "size": stat.st_size,
+                    "modified": datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
+                }
+            )
+        except OSError:
+            continue
+        if len(items) >= 500:
+            break
+    return {
+        "ok": True,
+        "path": str(root),
+        "count": len(items),
+        "recursive": bool(recursive),
+        "items": items,
+    }
+
+
+def read_file(path: str, max_chars: int = 12000) -> dict:
+    max_chars = clamp_int(max_chars, default=12000, lo=100, hi=100000)
+    fp = _expand(path)
+    if not fp.exists():
+        return _fail("file_not_found", f"Dosya yok: {fp}", path=str(fp))
+    if fp.is_dir():
+        return {"ok": False, "error": "Bu bir klasor, dosya degil"}
+    try:
+        text = fp.read_text(encoding="utf-8", errors="replace")
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    truncated = len(text) > max_chars
+    if truncated:
+        text = text[:max_chars]
+    return {"ok": True, "path": str(fp), "content": text, "truncated": truncated}
+
+
+def write_file(path: str, content: str, append: bool = False) -> dict:
+    fp = _expand(path)
+    fp.parent.mkdir(parents=True, exist_ok=True)
+    mode = "a" if append else "w"
+    with open(fp, mode, encoding="utf-8") as f:
+        f.write(content)
+    return {"ok": True, "path": str(fp), "append": append, "bytes": len(content.encode("utf-8"))}
+
+
+def copy_path(source: str, destination: str) -> dict:
+    src, dst = _expand(source), _expand(destination)
+    if not src.exists():
+        return _fail("path_not_found", f"Kaynak yok: {src}", path=str(src))
+    if src.is_dir():
+        if dst.exists():
+            return {"ok": False, "error": "Hedef zaten var (klasor)"}
+        shutil.copytree(src, dst)
+    else:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+    return {"ok": True, "source": str(src), "destination": str(dst)}
+
+
+def move_path(source: str, destination: str) -> dict:
+    src, dst = _expand(source), _expand(destination)
+    if not src.exists():
+        return _fail("path_not_found", f"Kaynak yok: {src}", path=str(src))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(src), str(dst))
+    return {"ok": True, "source": str(src), "destination": str(dst)}
+
+
+def delete_path(path: str) -> dict:
+    fp = _expand(path)
+    if not fp.exists():
+        return _fail("path_not_found", f"Yol yok: {fp}", path=str(fp))
+    if fp.is_dir():
+        shutil.rmtree(fp)
+    else:
+        fp.unlink()
+    return {"ok": True, "deleted": str(fp)}
+
+
+def create_dir(path: str) -> dict:
+    fp = _expand(path)
+    fp.mkdir(parents=True, exist_ok=True)
+    return {"ok": True, "path": str(fp)}
+
+
+def search_files(root: str, query: str, max_results: int = 100) -> dict:
+    max_results = clamp_int(max_results, default=100, lo=1, hi=500)
+    base = _expand(root)
+    if not base.exists():
+        return _fail("path_not_found", f"Kok yol yok: {base}", path=str(base))
+    q = query.lower()
+    hits: list[str] = []
+    for p in base.rglob("*"):
+        if len(hits) >= max_results:
+            break
+        try:
+            if q in p.name.lower():
+                hits.append(str(p))
+        except OSError:
+            continue
+    return {"ok": True, "root": str(base), "query": query, "matches": hits}
+
+
+def run_powershell(command: str, timeout: int = 120) -> dict:
+    timeout = clamp_int(timeout, default=120, lo=5, hi=600)
+    enc = _console_encoding()
+    try:
+        proc = _run_powershell_proc(command, timeout)
+    except subprocess.TimeoutExpired as e:
+        stdout = (e.stdout or b"").decode(enc, errors="replace")
+        stderr = (e.stderr or b"").decode(enc, errors="replace")
+        return {
+            "ok": False,
+            "exit_code": -1,
+            "stdout": stdout[-8000:],
+            "stderr": (stderr + "\nZaman asimi")[-4000:],
+        }
+    stdout = proc.stdout.decode(enc, errors="replace")
+    stderr = proc.stderr.decode(enc, errors="replace")
+    return {
+        "ok": proc.returncode == 0,
+        "exit_code": proc.returncode,
+        "stdout": stdout[-8000:],
+        "stderr": stderr[-4000:],
+    }
+
+
+def run_cmd(command: str, timeout: int = 120) -> dict:
+    err = validate_shell_target(command)
+    if err:
+        return {"ok": False, "error": err}
+    timeout = clamp_int(timeout, default=120, lo=5, hi=600)
+    enc = _console_encoding()
+    # shell=False: cmd.exe dogrudan; meta-karakterler validate_shell_target ile engelli
+    proc = run_hidden(
+        ["cmd", "/d", "/s", "/c", command],
+        shell=False,
+        capture_output=True,
+        timeout=timeout,
+    )
+    stdout = proc.stdout.decode(enc, errors="replace")
+    stderr = proc.stderr.decode(enc, errors="replace")
+    return {
+        "ok": proc.returncode == 0,
+        "exit_code": proc.returncode,
+        "stdout": stdout[-8000:],
+        "stderr": stderr[-4000:],
+    }
+
+
+def open_app(target: str) -> dict:
+    target = target.strip()
+    err = validate_shell_target(target)
+    if err:
+        return {"ok": False, "error": err}
+    try:
+        if Path(target).exists():
+            os.startfile(target)  # type: ignore[attr-defined]
+        else:
+            popen_hidden(["cmd", "/c", "start", "", target])
+        return {"ok": True, "opened": target}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def system_info() -> dict:
+    return run_powershell(
+        "Get-CimInstance Win32_OperatingSystem | "
+        "Select-Object Caption,Version,LastBootUpTime,"
+        "TotalVisibleMemorySize,FreePhysicalMemory | "
+        "ConvertTo-Json"
+    )
+
+
+def get_processes(top: int = 15) -> dict:
+    top = clamp_int(top, default=15, lo=1, hi=100)
+    cmd = (
+        f"Get-Process | Sort-Object CPU -Descending | Select-Object -First {top} "
+        "ProcessName,Id,CPU,WorkingSet | ConvertTo-Json"
+    )
+    return run_powershell(cmd)
+
+
+def kill_process(pid: int) -> dict:
+    return run_powershell(f"Stop-Process -Id {int(pid)} -Force")
+
+
+def clipboard_read() -> dict:
+    r = run_powershell("Get-Clipboard -Raw")
+    if r.get("ok"):
+        r["content"] = r.get("stdout", "")
+    return r
+
+
+def clipboard_write(text: str) -> dict:
+    escaped = text.replace("'", "''")
+    return run_powershell(f"Set-Clipboard -Value '{escaped}'")

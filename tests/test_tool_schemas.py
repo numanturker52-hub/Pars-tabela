@@ -1,0 +1,47 @@
+from agent.tool_schemas import validate_tool_args
+
+
+class TestWebSearchSchema:
+    def test_string_coercion(self):
+        args, err = validate_tool_args("web_search", {"query": "q", "max_results": "4"})
+        assert err is None
+        assert args["max_results"] == 4
+
+    def test_bounds_rejected(self):
+        _, err = validate_tool_args("web_search", {"query": "q", "max_results": 999})
+        assert err is not None
+
+
+class TestWebResearchSchema:
+    def test_mixed_types(self):
+        args, err = validate_tool_args(
+            "web_research",
+            {
+                "query": "python",
+                "max_results": None,
+                "fetch_top": "3",
+            },
+        )
+        assert err is None
+        assert args["max_results"] == 4
+        assert args["fetch_top"] == 3
+
+
+class TestShellSchema:
+    def test_timeout_string(self):
+        args, err = validate_tool_args(
+            "run_powershell",
+            {
+                "command": "Get-Date",
+                "timeout": "60",
+            },
+        )
+        assert err is None
+        assert args["timeout"] == 60
+
+
+class TestTaskSchema:
+    def test_task_id_string(self):
+        args, err = validate_tool_args("cancel_scheduled_task", {"task_id": "42"})
+        assert err is None
+        assert args["task_id"] == 42

@@ -1,0 +1,96 @@
+from unittest.mock import patch
+
+from agent.safety import (
+    RiskLevel,
+    check_python_run,
+    check_tool,
+    classify_shell,
+    is_readonly_shell,
+    scan_python_code,
+    validate_shell_target,
+)
+
+
+class TestShellAllowlist:
+    def test_get_date_readonly(self):
+        assert is_readonly_shell("Get-Date", powershell=True) is True
+        d = check_tool("run_powershell", {"command": "Get-Date"}, {})
+        assert d.needs_confirm is False
+
+    def test_get_processes_readonly(self):
+        cmd = "Get-Process | Select-Object Name"
+        assert is_readonly_shell(cmd, powershell=True) is True
+
+    def test_write_command_needs_confirm(self):
+        d = check_tool("run_powershell", {"command": "Set-Content x.txt hi"}, {})
+        assert d.needs_confirm is True
+
+    def test_cmd_dir_readonly(self):
+        assert is_readonly_shell("dir C:\\", powershell=False) is True
+        d = check_tool("run_cmd", {"command": "dir C:\\Users"}, {})
+        assert d.needs_confirm is False
+
+    def test_dangerous_still_blocked(self):
+        assert classify_shell("format C:") == RiskLevel.DELETE
+
+
+class TestShellTargetValidation:
+    def test_open_app_rejects_injection(self):
+        err = validate_shell_target('notepad" & calc.exe & "')
+        assert err is not None
+        d = check_tool("open_app", {"target": "x & y"}, {})
+        assert d.allowed is False
+
+    def test_open_app_clean_target(self):
+        d = check_tool("open_app", {"target": "notepad.exe"}, {})
+        assert d.allowed is True
+
+    def test_run_cmd_rejects_pipe(self):
+        from agent.tools.actions import run_cmd
+
+        result = run_cmd("echo hi | calc")
+        assert result["ok"] is False
+
+    @patch("agent.tools.actions.run_hidden")
+    def test_run_cmd_uses_shell_false(self, mock_run):
+        from agent.tools.actions import run_cmd
+
+        mock_run.return_value = type(
+            "P",
+            (),
+            {"returncode": 0, "stdout": b"ok", "stderr": b""},
+        )()
+        result = run_cmd("echo hi")
+        assert result["ok"] is True
+        args, kwargs = mock_run.call_args
+        assert args[0][:3] == ["cmd", "/d", "/s"]
+        assert kwargs.get("shell") is False
+
+
+class TestPythonScan:
+    def test_subprocess_detected(self):
+        assert "subprocess" in scan_python_code("import subprocess")
+
+    def test_clean_code(self):
+        assert scan_python_code("print('hello')") == []
+
+
+class TestCheckPythonRun:
+    def test_needs_confirm_default(self):
+        d = check_python_run("print(1)", {})
+        assert d.needs_confirm is True
+
+    def test_auto_confirm(self):
+        d = check_python_run("print(1)", {"auto_confirm_exec": True})
+        assert d.needs_confirm is False
+
+
+class TestClassifyShell:
+    def test_delete_level(self):
+        assert classify_shell("Remove-Item x -Recurse -Force") == RiskLevel.DELETE
+
+    def test_write_level(self):
+        assert classify_shell("Set-Content f.txt x") == RiskLevel.WRITE
+
+    def test_read_exec_level(self):
+        assert classify_shell("hostname") == RiskLevel.EXEC

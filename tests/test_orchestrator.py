@@ -1,0 +1,233 @@
+from unittest.mock import patch
+
+
+def test_execute_tool_resolves_alias(agent):
+    result = agent._execute_tool("list_dir", {"path": r"c:\pas"})
+    assert result["ok"] is True
+    assert "PAS" in result["path"]
+
+
+def test_tool_failure_tracked(agent):
+    agent._tool_errors = False
+    agent._execute_tool("list_dir", {"path": r"C:\nonexistent_xyz_abc"})
+    assert agent._tool_errors is True
+
+
+def test_remember_tool(agent):
+    result = agent._execute_tool("remember", {"key": "test", "value": "123"})
+    assert result["ok"] is True
+    assert agent.db.get_pref("test") == "123"
+
+
+def test_list_scheduled_tasks(agent):
+    result = agent._execute_tool("list_scheduled_tasks", {})
+    assert result["ok"] is True
+    assert "tasks" in result
+
+
+def test_invalid_tool_args(agent):
+    result = agent._execute_tool("web_search", {"query": ""})
+    assert result["ok"] is False
+    assert agent._tool_errors is True
+
+
+def test_run_help(agent):
+    result = agent.run("help")
+    assert "PC Agent" in result or "Ornek" in result
+
+
+def test_run_capabilities(agent):
+    result = agent.run("neler yapabilirsin")
+    assert "Dosya" in result or "Yapabileceklerim" in result
+
+
+def test_run_direct_listele(agent):
+    result = agent.run("listele pas")
+    assert "PAS" in result
+
+
+@patch("agent.orchestrator.ollama_available", return_value=False)
+def test_run_without_ollama_unknown(_mock, agent):
+    result = agent.run("tamamen anlamsiz xyz abc 123")
+    assert "Ollama" in result or "anlasilamadi" in result.lower()
+
+
+def test_summarize_list_dir(agent):
+    outputs = [
+        {
+            "ok": True,
+            "path": "E:\\PAS",
+            "items": [
+                {"name": "a.txt", "is_dir": False, "size": 100},
+                {"name": "sub", "is_dir": True, "size": 0},
+            ],
+        }
+    ]
+    text = agent._summarize("listele", outputs)
+    assert "PAS" in text
+    assert "a.txt" in text
+
+
+def test_summarize_error(agent):
+    outputs = [{"ok": False, "error": "Klasor yok"}]
+    text = agent._summarize("x", outputs)
+    assert "Hata" in text
+
+
+def test_clean_llm_answer_fake_tool(agent):
+    fake = '{"name":"fake_tool_xyz","parameters":{}}'
+    result = agent._clean_llm_answer(fake)
+    assert "bulunamadi" in result.lower() or "fake_tool" in result
+
+
+def test_clean_llm_answer_normal(agent):
+    assert agent._clean_llm_answer("Normal cevap") == "Normal cevap"
+
+
+@patch("agent.orchestrator.ollama_status_report", return_value="Ollama OK")
+def test_ollama_status_command(_mock, agent):
+    result = agent.run("ollama calisiyor mu")
+    assert "Ollama OK" in result
+
+
+def test_schedule_list_command(agent):
+    result = agent.run("gorevler")
+    assert "gorev" in result.lower() or "Zamanlanmis" in result
+
+
+def test_summarize_web_search(agent):
+    outputs = [
+        {
+            "ok": True,
+            "query": "python",
+            "count": 1,
+            "results": [{"title": "Py", "url": "http://x", "snippet": "lang"}],
+        }
+    ]
+    text = agent._summarize("ara", outputs)
+    assert "python" in text.lower() or "Py" in text
+
+
+def test_summarize_matches(agent):
+    outputs = [{"ok": True, "matches": [r"E:\a.txt", r"E:\b.txt"]}]
+    text = agent._summarize("ara", outputs)
+    assert "eslesme" in text.lower() or "a.txt" in text
+
+
+def test_analysis_readonly_blocks_delete(agent):
+    agent._analysis_readonly = True
+    result = agent._execute_tool("delete_path", {"path": r"C:\temp\x.txt"})
+    assert result["ok"] is False
+    assert result.get("error_code") == "analysis_readonly"
+
+
+def test_analysis_readonly_allows_list(agent):
+    agent._analysis_readonly = True
+    result = agent._execute_tool("list_dir", {"path": "."})
+    assert result.get("error_code") != "analysis_readonly"
+
+
+def test_analysis_readonly_detector(agent):
+    assert (
+        agent._is_analysis_readonly_mode(
+            "D:\\resim klasorunu analiz et ve kapsamli rapor ver",
+        )
+        is True
+    )
+    assert agent._is_analysis_readonly_mode("pas klasorundeki dosyalari listele") is False
+
+
+def test_strict_mode_detector_true_cases(agent):
+    assert (
+        agent._is_strict_analysis_mode(
+            "JSON envanter yap, sadece JSON ver, kaynak ve FullName kullan, 3 bolum olsun",
+        )
+        is True
+    )
+    assert (
+        agent._is_strict_analysis_mode(
+            "Sadece JSON, 1) Bulgular 2) Riskler 3) Oncelik aksiyonlari, her satir kaynakli olsun",
+        )
+        is True
+    )
+
+
+def test_strict_mode_detector_false_cases(agent):
+    assert agent._is_strict_analysis_mode("json dosyasini oku ve bana ozetle") is False
+    assert agent._is_strict_analysis_mode("riskleri kisaca yaz, kaynak verme") is False
+
+
+def test_strict_sanitizer_removes_context_bleed_and_uncited_lines(agent):
+    raw = """
+Merhaba! planladim.
+1) Bulgular
+- Dogrulanmis bulgu [kaynak: tools/web_fetch FullName]
+- Bu satir kaynaksiz
+Aktif zamanlanmis gorevler:
+2) Riskler
+- Risk aciklamasi [kaynak: db/context FullName]
+Ogrenilen bilgiler: tercih = x
+3) Oncelik Aksiyonlari
+Bu bolumde veri yok
+"""
+    cleaned = agent._sanitize_strict_analysis_output(raw)
+    assert "Merhaba" not in cleaned
+    assert "Aktif zamanlanmis gorevler" not in cleaned
+    assert "Ogrenilen bilgiler" not in cleaned
+    assert "- Bu satir kaynaksiz" not in cleaned
+    assert "- Dogrulanmis bulgu [kaynak: tools/web_fetch FullName]" in cleaned
+    assert "- Risk aciklamasi [kaynak: db/context FullName]" in cleaned
+    assert "3) Oncelik Aksiyonlari" in cleaned
+    assert "- Yok [kaynak: N/A]" in cleaned
+
+
+def test_strict_sanitizer_keeps_three_section_structure(agent):
+    raw = """
+1. Bulgular
+- Bulgu A [kaynak: A FullName]
+2) Riskler
+- Risk A [kaynak: B FullName]
+3- Oncelikli aksiyonlar
+- Aksiyon A [kaynak: C FullName]
+"""
+    cleaned = agent._sanitize_strict_analysis_output(raw)
+    assert "1) Bulgular" in cleaned
+    assert "2) Riskler" in cleaned
+    assert "3) Oncelik Aksiyonlari" in cleaned
+    assert "- Bulgu A [kaynak: A FullName]" in cleaned
+    assert "- Risk A [kaynak: B FullName]" in cleaned
+    assert "- Aksiyon A [kaynak: C FullName]" in cleaned
+
+
+@patch("agent.orchestrator.ollama_available", return_value=True)
+def test_strict_mode_skips_context_bleed_in_llm_ctx(_mock, agent):
+    agent.db.set_pref("tema", "dark")
+    seen: dict[str, str] = {}
+
+    def fake_chat(instruction, ctx, tool_fn):  # noqa: ARG001
+        seen["ctx"] = ctx
+        return "1) Bulgular\n- Bulgu [kaynak: x]"
+
+    with patch.object(agent.brain, "chat_with_tools", side_effect=fake_chat):
+        result = agent.run(
+            "Sadece JSON envanter cikar, 1) Bulgular 2) Riskler 3) Oncelik aksiyonlari, kaynak ver",
+        )
+
+    assert seen["ctx"] == ""
+    assert "1) Bulgular" in result
+
+
+@patch("agent.orchestrator.ollama_available", return_value=True)
+def test_non_strict_mode_keeps_normal_behavior(_mock, agent):
+    agent.db.set_pref("tema", "dark")
+    seen: dict[str, str] = {}
+
+    def fake_chat(instruction, ctx, tool_fn):  # noqa: ARG001
+        seen["ctx"] = ctx
+        return "Normal cevap"
+
+    with patch.object(agent.brain, "chat_with_tools", side_effect=fake_chat):
+        result = agent.run("bu klasoru acikla")
+
+    assert "Kullanici tercihleri" in seen["ctx"]
+    assert result == "Normal cevap"

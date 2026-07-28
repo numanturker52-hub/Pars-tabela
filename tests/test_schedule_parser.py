@@ -1,0 +1,79 @@
+from datetime import datetime
+
+from agent.schedule_parser import compute_next_run, parse_schedule_instruction
+
+
+class TestComputeNextRun:
+    def test_daily_future_today(self):
+        after = datetime(2026, 7, 7, 10, 0, 0)
+        nxt = compute_next_run("daily", "08:30", after=after)
+        assert nxt is not None
+        assert nxt.date() == datetime(2026, 7, 8).date()
+        assert nxt.hour == 8
+        assert nxt.minute == 30
+
+    def test_daily_later_same_day(self):
+        after = datetime(2026, 7, 7, 7, 0, 0)
+        nxt = compute_next_run("daily", "08:30", after=after)
+        assert nxt is not None
+        assert nxt.date() == datetime(2026, 7, 7).date()
+        assert nxt.hour == 8
+        assert nxt.minute == 30
+
+    def test_once_valid(self):
+        nxt = compute_next_run("once", "2026-12-31 23:59:00")
+        assert nxt is not None
+        assert nxt.year == 2026
+
+    def test_once_past_returns_none(self):
+        nxt = compute_next_run("once", "2020-01-01 08:00:00")
+        assert nxt is None
+
+    def test_weekly_monday(self):
+        after = datetime(2026, 7, 7, 10, 0, 0)  # Tuesday
+        nxt = compute_next_run("weekly", "mon,09:00", after=after)
+        assert nxt is not None
+        assert nxt.weekday() == 0
+
+    def test_interval_minimum(self):
+        after = datetime(2026, 7, 7, 10, 0, 0)
+        nxt = compute_next_run("interval", "5", after=after)
+        assert nxt is not None
+        assert (nxt - after).total_seconds() >= 10
+
+
+class TestParseScheduleInstruction:
+    def test_daily_planla(self):
+        r = parse_schedule_instruction("planla her gun 08:30 listele pas")
+        assert r is not None
+        assert r["schedule_type"] == "daily"
+        assert r["schedule_value"] == "08:30"
+        assert "pas" in r["instruction"].lower()
+
+    def test_interval_dakikada_bir(self):
+        r = parse_schedule_instruction("planla 5 dakikada bir sistem bilgisi")
+        assert r is not None
+        assert r["schedule_type"] == "interval"
+        assert int(r["schedule_value"]) == 300
+
+    def test_list_tasks(self):
+        r = parse_schedule_instruction("gorevler")
+        assert r == {"action": "list_tasks"}
+
+    def test_cancel_task(self):
+        r = parse_schedule_instruction("gorev iptal 3")
+        assert r == {"action": "cancel_task", "task_id": 3}
+
+    def test_saat_planla(self):
+        r = parse_schedule_instruction("planla saat 18:00'de listele pas")
+        assert r is not None
+        assert "instruction" in r
+
+    def test_yarin(self):
+        r = parse_schedule_instruction("planla yarin 14:30 sistem bilgisi")
+        assert r is not None
+        assert r["schedule_type"] == "once"
+
+    def test_disable_task(self):
+        r = parse_schedule_instruction("gorev durdur 5")
+        assert r == {"action": "disable_task", "task_id": 5}

@@ -1,0 +1,166 @@
+from unittest.mock import patch
+
+from agent.tools.actions import (
+    clipboard_read,
+    copy_path,
+    create_dir,
+    delete_path,
+    get_processes,
+    kill_process,
+    list_dir,
+    move_path,
+    open_app,
+    read_file,
+    run_powershell,
+    search_files,
+    system_info,
+    write_file,
+)
+
+
+@patch("agent.tools.actions._run_powershell_proc")
+def test_run_powershell_mocked(mock_proc):
+    mock_proc.return_value = type("P", (), {"returncode": 0, "stdout": b"ok", "stderr": b""})()
+    result = run_powershell("Get-Date")
+    assert result["ok"] is True
+    assert "ok" in result["stdout"]
+
+
+@patch("agent.tools.actions._run_powershell_proc")
+def test_run_powershell_timeout(mock_proc):
+    import subprocess
+
+    mock_proc.side_effect = subprocess.TimeoutExpired(cmd="x", timeout=1, output=b"", stderr=b"")
+    result = run_powershell("Start-Sleep 99")
+    assert result["ok"] is False
+    assert "Zaman asimi" in result["stderr"]
+
+
+@patch("agent.tools.actions._run_powershell_proc")
+def test_system_info_mocked(mock_proc):
+    mock_proc.return_value = type(
+        "P",
+        (),
+        {
+            "returncode": 0,
+            "stdout": b'{"Caption":"Windows"}',
+            "stderr": b"",
+        },
+    )()
+    result = system_info()
+    assert result["ok"] is True
+
+
+def test_write_and_read_roundtrip(tmp_path):
+    fp = tmp_path / "sub" / "test.txt"
+    w = write_file(str(fp), "merhaba")
+    assert w["ok"] is True
+    r = read_file(str(fp))
+    assert r["ok"] is True
+    assert r["content"] == "merhaba"
+
+
+def test_write_append_and_truncate(tmp_path):
+    fp = tmp_path / "a.txt"
+    write_file(str(fp), "ab")
+    write_file(str(fp), "cd", append=True)
+    r = read_file(str(fp), max_chars=100)
+    assert r["content"] == "abcd"
+    big = tmp_path / "big.txt"
+    write_file(str(big), "x" * 500)
+    trunc = read_file(str(big), max_chars=100)
+    assert trunc["truncated"] is True
+    assert len(trunc["content"]) == 100
+
+
+def test_read_file_missing_and_dir(tmp_path):
+    assert read_file(str(tmp_path / "yok.txt"))["ok"] is False
+    assert read_file(str(tmp_path))["ok"] is False
+
+
+def test_create_dir(tmp_path):
+    target = tmp_path / "newdir"
+    r = create_dir(str(target))
+    assert r["ok"] is True
+    assert target.is_dir()
+
+
+def test_list_dir_missing():
+    r = list_dir(r"C:\nonexistent_xyz_agent_test_abc")
+    assert r["ok"] is False
+
+
+def test_list_dir_recursive(tmp_path):
+    nested = tmp_path / "a" / "b"
+    nested.mkdir(parents=True)
+    (nested / "x.txt").write_text("x", encoding="utf-8")
+    flat = list_dir(str(tmp_path), recursive=False)
+    deep = list_dir(str(tmp_path), recursive=True)
+    assert flat["ok"] is True
+    assert deep["ok"] is True
+    assert deep["recursive"] is True
+    assert deep["count"] >= flat["count"]
+    assert any(i["name"] == "x.txt" for i in deep["items"])
+
+
+def test_copy_move_delete(tmp_path):
+    src = tmp_path / "a.txt"
+    src.write_text("data", encoding="utf-8")
+    dst = tmp_path / "b.txt"
+    assert copy_path(str(src), str(dst))["ok"] is True
+    assert dst.read_text(encoding="utf-8") == "data"
+
+    moved = tmp_path / "c.txt"
+    assert move_path(str(dst), str(moved))["ok"] is True
+    assert moved.exists()
+    assert not dst.exists()
+
+    assert delete_path(str(moved))["ok"] is True
+    assert not moved.exists()
+    assert delete_path(str(tmp_path / "yok.txt"))["ok"] is False
+
+
+def test_copy_dir_and_existing(tmp_path):
+    d = tmp_path / "src"
+    d.mkdir()
+    (d / "f.txt").write_text("1", encoding="utf-8")
+    out = tmp_path / "dst"
+    assert copy_path(str(d), str(out))["ok"] is True
+    assert (out / "f.txt").exists()
+    assert copy_path(str(d), str(out))["ok"] is False
+
+
+def test_search_files(tmp_path):
+    (tmp_path / "hello_world.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "other.md").write_text("y", encoding="utf-8")
+    r = search_files(str(tmp_path), "hello")
+    assert r["ok"] is True
+    assert any("hello_world" in m for m in r["matches"])
+    assert search_files(str(tmp_path / "missing"), "x")["ok"] is False
+
+
+@patch("agent.tools.actions.os.startfile")
+def test_open_app_existing_file(mock_start, tmp_path):
+    fp = tmp_path / "a.txt"
+    fp.write_text("x", encoding="utf-8")
+    r = open_app(str(fp))
+    assert r["ok"] is True
+    mock_start.assert_called_once()
+
+
+@patch("agent.tools.actions.popen_hidden")
+def test_open_app_missing_uses_start(mock_popen):
+    r = open_app("notepad.exe")
+    assert r["ok"] is True
+    mock_popen.assert_called_once()
+
+
+@patch("agent.tools.actions._run_powershell_proc")
+def test_processes_kill_clipboard(mock_proc):
+    mock_proc.return_value = type("P", (), {"returncode": 0, "stdout": b"[]", "stderr": b""})()
+    assert get_processes(top=5)["ok"] is True
+    assert kill_process(1234)["ok"] is True
+    assert clipboard_read()["ok"] is True
+    from agent.tools.actions import clipboard_write
+
+    assert clipboard_write("hi")["ok"] is True

@@ -1,0 +1,23 @@
+{
+  "ollama_url": "http://127.0.0.1:11434",
+  "model": "llama3.2:3b",
+  "auto_confirm_write": false,
+  "auto_confirm_exec": false,
+  "auto_confirm_delete": false,
+  "max_tool_rounds": 12,
+  "log_file": "agent.log",
+  "database": "agent.db",
+  "scheduler_poll_seconds": 15,
+  "scheduled_auto_confirm": false,
+  "scheduler_in_ui": false,
+  "ollama_auto_lifecycle": true,
+  "voice_reply": false,
+  "voice_lang": "tr-TR",
+  "stt_engine": "auto",
+  "vosk_model_path": "models/vosk-tr",
+  "web_search_max_results": 5,
+  "code_project": "E:\\Agent\\code",
+  "code_auto_run": true,
+  "code_max_fix_rounds": 3,
+  "allowed_roots": []
+}

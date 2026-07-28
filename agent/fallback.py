@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from agent.paths import find_existing_path, resolve_path
+
+
+def _norm(s: str) -> str:
+    return s.strip().strip("\"'`")
+
+
+def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
+    """Ollama yokken basit Turkce/Ingilizce talimatlari araca cevirir."""
+    t = instruction.strip()
+    low = t.lower()
+
+    # ps: / powershell:
+    m = re.match(r"(?i)(?:ps|powershell)\s*:\s*(.+)", t)
+    if m:
+        return [("run_powershell", {"command": m.group(1).strip()})]
+
+    # cmd:
+    m = re.match(r"(?i)cmd\s*:\s*(.+)", t)
+    if m:
+        return [("run_cmd", {"command": m.group(1).strip()})]
+
+    # ac / open
+    m = re.match(r"(?i)(?:ac|aç|open)\s+(.+)", t)
+    if m:
+        return [("open_app", {"target": _norm(m.group(1))})]
+
+    # listele / list
+    m = re.match(r"(?i)(?:listele|list)\s+(.+)", t)
+    if m:
+        return [("list_dir", {"path": resolve_path(_norm(m.group(1)))})]
+
+    # X klasorundeki dosyalari listele/sirala
+    m = re.search(
+        r"(?i)^(.+?)\s+klas(?:o|ö)r"
+        r"(?:u(?:n|n)?|(?:u|ü)ndeki|(?:d|t)a)?"
+        r".*?(?:dosyalar[iı]?|dosya|icerik|içerik)?.*?"
+        r"(?:listele|sirala|sırala|goster|göster|s\u0131rala)",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        candidates = [raw, resolve_path(raw)]
+        if len(raw) == 1 and raw.isalpha():
+            candidates.insert(0, f"{raw.upper()}:\\")
+        path = find_existing_path(candidates) or resolve_path(raw)
+        return [("list_dir", {"path": path})]
+
+    m = re.search(
+        r"(?i)([a-z]:\\[^\s]+|[a-z]:/[^\s]+)\s+.*?(?:listele|sirala|sırala|goster|göster)",
+        t,
+    )
+    if m:
+        raw = m.group(1)
+        path = find_existing_path([raw, resolve_path(raw)]) or resolve_path(raw)
+        return [("list_dir", {"path": path})]
+
+    # oku / read
+    m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)
+    if m:
+        return [("read_file", {"path": _norm(m.group(1))})]
+
+    # tasi / move — ayirici veya tirnakli yol gerekli (bosluklu yollar icin)
+    m = re.match(
+        r'(?i)(?:tasi|taşı|move)\s+"([^"]+)"\s+"([^"]+)"',
+        t,
+    )
+    if m:
+        return [("move_path", {"source": _norm(m.group(1)), "destination": _norm(m.group(2))})]
+    m = re.match(r"(?i)(?:tasi|taşı|move)\s+(.+?)\s+(?:to|->|=>| 'ye |'a | e )\s*(.+)", t)
+    if m:
+        return [("move_path", {"source": _norm(m.group(1)), "destination": _norm(m.group(2))})]
+
+    # kopyala / copy
+    m = re.match(
+        r'(?i)(?:kopyala|copy)\s+"([^"]+)"\s+"([^"]+)"',
+        t,
+    )
+    if m:
+        return [("copy_path", {"source": _norm(m.group(1)), "destination": _norm(m.group(2))})]
+    m = re.match(r"(?i)(?:kopyala|copy)\s+(.+?)\s+(?:to|->|=>| 'ye |'a | e )\s*(.+)", t)
+    if m:
+        return [("copy_path", {"source": _norm(m.group(1)), "destination": _norm(m.group(2))})]
+
+    # sil / delete
+    m = re.match(r"(?i)(?:sil|delete)\s+(.+)", t)
+    if m:
+        return [("delete_path", {"path": _norm(m.group(1))})]
+
+    # ara / search
+    m = re.match(r"(?i)(?:ara|search)\s+(.+?)\s+(?:in|içinde|icinde|klasör|klasor)\s+(.+)", t)
+    if m:
+        return [("search_files", {"query": _norm(m.group(1)), "root": _norm(m.group(2))})]
+    m = re.match(r"(?i)(?:ara|search)\s+(.+)", t)
+    if m:
+        return [("search_files", {"query": _norm(m.group(1)), "root": str(Path.home())})]
+
+    # klasor olustur
+    m = re.match(r"(?i)(?:klasor olustur|klasör oluştur|mkdir|create dir)\s+(.+)", t)
+    if m:
+        return [("create_dir", {"path": _norm(m.group(1))})]
+
+    # yaz / write
+    m = re.match(r"(?i)(?:yaz|write)\s+(.+?)\s+(?:into|to|dosyaya|->)\s+(.+)", t, re.S)
+    if m:
+        return [("write_file", {"path": _norm(m.group(2)), "content": m.group(1)})]
+
+    # hatirla / remember
+    m = re.match(r"(?i)(?:hatirla|hatırla|remember)\s+(.+?)\s*=\s*(.+)", t)
+    if m:
+        return [("remember", {"key": _norm(m.group(1)), "value": _norm(m.group(2))})]
+
+    if "sistem bilg" in low or "system info" in low:
+        return [("system_info", {})]
+
+    if "surec" in low or "process" in low:
+        return [("get_processes", {"top": 15})]
+
+    if "pano" in low or "clipboard" in low:
+        if "yaz" in low or "write" in low:
+            m = re.search(r"(?i)(?:yaz|write)\s+(.+)", t)
+            if m:
+                return [("clipboard_write", {"text": m.group(1).strip()})]
+        return [("clipboard_read", {})]
+
+    # internet arastirma
+    m = re.match(r"(?i)(?:internette|webde|internet)\s+(?:ara|arastir|araştır)\s+(.+)", t)
+    if m:
+        return [("web_research", {"query": _norm(m.group(1))})]
+    m = re.match(r"(?i)(?:araştır|arastir|research)\s+(.+)", t)
+    if m:
+        return [("web_research", {"query": _norm(m.group(1))})]
+    m = re.match(r"(?i)(?:web ara|google ara|ara web)\s+(.+)", t)
+    if m:
+        return [("web_search", {"query": _norm(m.group(1))})]
+    m = re.match(r"(?i)(?:oku|fetch|getir)\s+(https?://\S+)", t)
+    if m:
+        return [("web_fetch", {"url": m.group(1).strip()})]
+
+    if low in ("yardim", "help", "?"):
+        return None
+
+    return None
+
+
+HELP_TEXT = """
+PC Agent — Ornek talimatlar:
+  listele C:\\Users
+  ac notepad
+  ps: Get-Date
+  ara rapor in E:\\PAS
+  kopyala kaynak.txt -> hedef.txt
+  tasi eski.yol -> yeni.yol
+  sil C:\\temp\\test.txt
+  sistem bilgisi
+  hatirla indirilenler = C:\\Users\\...\\Downloads
+
+Zamanlama (SQL veritabanina kaydedilir):
+  planla her gun 08:30 listele C:\\Users\\Downloads
+  planla saat 18:00'de ara pdf in C:\\Users\\Downloads
+  planla yarin 14:30 kopyala rapor.xlsx C:\\Backup
+  planla 30 dakikada bir ps: Get-Date
+  planla 2026-07-08 09:00 listele E:\\Agent
+  planla pazartesi 09:00 ara fatura in C:\\Users
+  gorevler
+  gorev iptal 3
+
+Zamanlayici arka plan:
+  python agent.py --daemon
+
+Ollama kuruluysa dogal dil de calisir:
+  "Her aksam 7'de Indirilenler klasorunu listele"
+"""
+
+CAPABILITIES_TEXT = """Yapabileceklerim:
+
+Dosya ve klasor
+  • Listele, oku, yaz, kopyala, tasi, sil, ara
+  • Ornek: pas klasorundeki dosyalari sirala
+  • Ornek: listele E:\\PAS
+
+Program ve sistem
+  • Program ac, PowerShell/CMD calistir
+  • Sistem bilgisi, surec listesi, pano okuma/yazma
+
+Zamanlama
+  • Belirli saatte veya tekrarlayan gorev planla
+  • Ornek: planla her gun 08:00 listele Indirilenler
+  • gorevler / gorev iptal 3
+
+Ozel yollar
+  • pas = E:\\PAS | indirilenler = Downloads | masaustu = Desktop
+
+Sohbet
+  • Dogal dilde talimat (Ollama ile)
+  • Acik komutlar her zaman calisir
+
+Ogrenme (otomatik)
+  • Sik kullandiginiz yollar kaydedilir (3+ kez)
+  • Duzeltme: "pas derken E:\\PAS kastettim"
+  • ne ogrendin / ogrendiklerim
+  • ogrenmeyi sil <anahtar>
+
+Ses
+  • Mikrofon butonu veya sesli komut
+  • Sesli yanit: arayuzde "Sesli yanit" acin
+  • ses durum — kontrol
+
+Internet arastirma
+  • internette ara <konu>
+  • arastir <konu>
+  • web ara <konu>
+
+Kod modu
+  • proje E:\\Agent\\code — proje klasoru
+  • hello.py yaz ekrana merhaba yazdir ve calistir
+  • kod yaz test.py: print("test")
+  • kod calistir hello.py
+  • kod modu — yardim
+
+Tehlikeli islemlerde (silme, shell) onay sorarim."""

@@ -1,0 +1,84 @@
+from agent.fallback import parse_direct
+
+
+class TestParseDirect:
+    def test_powershell_prefix(self):
+        r = parse_direct("ps: Get-Date")
+        assert r == [("run_powershell", {"command": "Get-Date"})]
+
+    def test_cmd_prefix(self):
+        r = parse_direct("cmd: echo hi")
+        assert r == [("run_cmd", {"command": "echo hi"})]
+
+    def test_open_app(self):
+        r = parse_direct("ac notepad")
+        assert r == [("open_app", {"target": "notepad"})]
+
+    def test_listele_with_alias(self):
+        r = parse_direct("listele pas")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+        assert "PAS" in r[0][1]["path"]
+
+    def test_klasorundeki_dosyalari_sirala(self):
+        r = parse_direct("pas klasorundeki dosyalari sirala")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+
+    def test_read_file(self):
+        r = parse_direct("oku test.txt")
+        assert r == [("read_file", {"path": "test.txt"})]
+
+    def test_delete(self):
+        r = parse_direct("sil C:\\temp\\x.txt")
+        assert r == [("delete_path", {"path": "C:\\temp\\x.txt"})]
+
+    def test_system_info(self):
+        r = parse_direct("sistem bilgisi")
+        assert r == [("system_info", {})]
+
+    def test_web_research(self):
+        r = parse_direct("internette ara yapay zeka")
+        assert r == [("web_research", {"query": "yapay zeka"})]
+
+    def test_remember(self):
+        r = parse_direct("hatirla proje = E:\\code")
+        assert r == [("remember", {"key": "proje", "value": "E:\\code"})]
+
+    def test_unknown_returns_none(self):
+        assert parse_direct("rastgele anlamsiz cumle xyz") is None
+
+    def test_help_returns_none(self):
+        assert parse_direct("help") is None
+
+    def test_get_processes(self):
+        r = parse_direct("surec listesi")
+        assert r == [("get_processes", {"top": 15})]
+
+    def test_search_in_folder(self):
+        r = parse_direct("ara rapor in E:\\PAS")
+        assert r == [("search_files", {"query": "rapor", "root": "E:\\PAS"})]
+
+    def test_create_dir(self):
+        r = parse_direct("mkdir C:\\temp\\new")
+        assert r == [("create_dir", {"path": "C:\\temp\\new"})]
+
+    def test_move_and_copy(self):
+        r = parse_direct("kopyala a.txt -> b.txt")
+        assert r == [("copy_path", {"source": "a.txt", "destination": "b.txt"})]
+        r2 = parse_direct("tasi x -> y")
+        assert r2 == [("move_path", {"source": "x", "destination": "y"})]
+
+    def test_move_quoted_paths_with_spaces(self):
+        src = r"C:\Program Files\a.txt"
+        dst = r"D:\yedek\b.txt"
+        r = parse_direct(f'tasi "{src}" "{dst}"')
+        assert r == [("move_path", {"source": src, "destination": dst})]
+
+    def test_write_file(self):
+        r = parse_direct("yaz merhaba into test.txt")
+        assert r == [("write_file", {"path": "test.txt", "content": "merhaba"})]
+
+    def test_web_fetch_url(self):
+        r = parse_direct("fetch https://example.com")
+        assert r == [("web_fetch", {"url": "https://example.com"})]

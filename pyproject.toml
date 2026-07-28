@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pc-agent"
+version = "1.1.4"
+description = "Yerel Windows PC otomasyon ajanı — Ollama, dosya islemleri, zamanlama"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "requests>=2.28.0",
+    "customtkinter>=5.2.0",
+    "ddgs>=9.0.0",
+    "pyttsx3>=2.90",
+    "SpeechRecognition>=3.10.0",
+    "vosk>=0.3.45",
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.12.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.4.0",
+    "mypy>=1.8.0",
+    "types-requests",
+    "pre-commit>=3.5.0",
+]
+
+[project.scripts]
+pc-agent = "agent.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["agent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["agent", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.10"
+packages = ["agent"]
+ignore_missing_imports = true
+warn_return_any = false
+check_untyped_defs = true
+
+[tool.coverage.run]
+source = ["agent"]
+omit = ["agent/cli.py"]
+
+[tool.coverage.report]
+    fail_under = 70
+show_missing = true
+skip_empty = true
