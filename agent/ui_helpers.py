@@ -97,6 +97,90 @@ def system_panel_snapshot(
     }
 
 
+TOOL_PROGRESS: dict[str, str] = {
+    "web_research": "Arama yapılıyor",
+    "web_search": "Arama yapılıyor",
+    "web_fetch": "Sayfa okunuyor",
+    "open_app": "Açılıyor",
+    "list_dir": "Klasör listeleniyor",
+    "read_file": "Dosya okunuyor",
+    "search_files": "Dosya aranıyor",
+    "screen_describe": "Ekran inceleniyor",
+    "screen_read_text": "Ekran okunuyor",
+    "screen_capture": "Ekran görüntüsü alınıyor",
+    "list_windows": "Pencereler listeleniyor",
+    "clipboard_read": "Pano okunuyor",
+    "clipboard_history": "Pano geçmişi",
+    "clipboard_restore": "Pano geri yükleniyor",
+    "notify": "Bildirim",
+    "remind": "Hatırlatma kuruluyor",
+    "click_text": "Tıklanıyor",
+    "find_on_screen": "Ekranda aranıyor",
+    "activate_window": "Pencere öne getiriliyor",
+    "index_documents": "İndeksleniyor",
+    "search_documents": "Belgelerde aranıyor",
+}
+
+TOOL_DID: dict[str, str] = {
+    "web_research": "internet araması",
+    "web_search": "internet araması",
+    "web_fetch": "sayfa okuma",
+    "open_app": "açma",
+    "list_dir": "klasör listeleme",
+    "read_file": "dosya okuma",
+    "search_files": "dosya arama",
+    "screen_describe": "ekran inceleme",
+    "screen_read_text": "ekran okuma",
+    "screen_capture": "ekran görüntüsü",
+    "list_windows": "pencere listesi",
+    "clipboard_read": "pano okuma",
+    "clipboard_history": "pano geçmişi",
+    "clipboard_restore": "pano geri yükleme",
+    "notify": "bildirim",
+    "remind": "hatırlatma",
+    "click_text": "tıklama",
+    "find_on_screen": "ekranda arama",
+    "activate_window": "pencere odaklama",
+    "index_documents": "indeksleme",
+    "search_documents": "belge arama",
+}
+
+
+def _tool_extra(args: dict | None) -> str:
+    args = args or {}
+    extra = str(
+        args.get("query")
+        or args.get("target")
+        or args.get("path")
+        or args.get("message")
+        or args.get("text")
+        or args.get("title")
+        or ""
+    ).strip()
+    return truncate_text(extra, 40) if extra else ""
+
+
+def format_tool_progress(name: str, args: dict | None = None) -> str:
+    """GUI durum satiri: su anda hangi arac calisiyor."""
+    label = TOOL_PROGRESS.get(name, name.replace("_", " "))
+    extra = _tool_extra(args)
+    if extra:
+        return f"{label}: {extra}"
+    return f"{label}..."
+
+
+def action_preamble(tools: list[tuple[str, dict]] | None) -> str:
+    """Ozet basina 'Yaptim' satiri — sohbetin tarif gibi gorunmesini onler."""
+    if not tools:
+        return ""
+    parts: list[str] = []
+    for name, args in tools[:4]:
+        label = TOOL_DID.get(name, name.replace("_", " "))
+        extra = _tool_extra(args)
+        parts.append(f"{label}: {extra}" if extra else label)
+    return "Yaptım — " + "; ".join(parts)
+
+
 def allowed_roots_status_line(cfg: dict) -> str:
     roots = cfg.get("allowed_roots") or []
     if any(str(r).strip() == "*" for r in roots):

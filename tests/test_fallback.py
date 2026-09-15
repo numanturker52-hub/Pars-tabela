@@ -60,6 +60,21 @@ class TestParseDirect:
         assert parse_direct("notepad'i ac") == [("open_app", {"target": "notepad"})]
         assert parse_direct("bu nedir") is None
 
+    def test_folder_shortcuts_and_ekrana_bak(self):
+        r = parse_direct("indirilenleri listele")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+        assert "Downloads" in r[0][1]["path"]
+        r2 = parse_direct("masaustunu ac")
+        assert r2 is not None
+        assert r2[0][0] == "open_app"
+        assert "Desktop" in r2[0][1]["target"]
+        r3 = parse_direct("belgeleri goster")
+        assert r3 is not None
+        assert r3[0][0] == "list_dir"
+        assert "Documents" in r3[0][1]["path"]
+        assert parse_direct("ekrana bak") == [("screen_describe", {})]
+
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
         assert r == [("remember", {"key": "proje", "value": "E:\\code"})]

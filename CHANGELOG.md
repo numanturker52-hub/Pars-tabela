@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0] — 2026-09-15
+
+Yapilan is gorunsun; klasor kisayollari dogal dilde calissin.
+
+- Ozet basinda `Yaptım — internet araması: ...` (tarif gibi durmasin)
+- GUI: "Agent düşünüyor" yerine `İş yapılıyor` + canli arac satiri (`on_tool`)
+- `indirilenleri listele` / `masaustunu ac` / `ekrana bak`
+
 ## [1.11.0] — 2026-09-15
 
 Dogal talimati tarif etmek yerine uygula.

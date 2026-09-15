@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 
 from agent.analysis import (
@@ -41,7 +42,7 @@ from agent.tool_schemas import validate_tool_args
 from agent.tools.actions import clipboard_write
 from agent.tools.registry import TOOL_MAP
 from agent.tools.screen import screen_capture
-from agent.ui_helpers import schedule_created_hint
+from agent.ui_helpers import action_preamble, schedule_created_hint
 from agent.voice import voice_status
 from agent.watcher import WatchManager
 
@@ -66,6 +67,7 @@ class AgentOrchestrator:
         self._analysis_readonly = False
         self._current_tools: list[tuple[str, dict]] = []
         self._current_source = "manual"
+        self.on_tool: Callable[[str, dict], None] | None = None
         self.scheduler = TaskScheduler(
             self.db,
             runner=self.run_internal,
@@ -112,9 +114,16 @@ class AgentOrchestrator:
             self.logger.exception("Izleyici bildirimi hatasi")
 
     def _execute_tool(self, name: str, args: dict, silent: bool = False) -> dict:
+        if callable(self.on_tool) and not silent:
+            try:
+                self.on_tool(name, args if isinstance(args, dict) else {})
+            except Exception:
+                self.logger.exception("on_tool hatasi")
         start = time.perf_counter()
         result = self._execute_tool_inner(name, args, silent=silent)
         duration_ms = int((time.perf_counter() - start) * 1000)
+        if hasattr(self, "_current_tools"):
+            self._current_tools.append((name, dict(args) if isinstance(args, dict) else {}))
         self.audit.record(
             tool=name,
             args=safe_args(args if isinstance(args, dict) else {}),
@@ -361,8 +370,6 @@ class AgentOrchestrator:
         try:
             result = fn(**args)
             self.logger.info("TOOL %s %s => %s", name, args, str(result)[:500])
-            if hasattr(self, "_current_tools"):
-                self._current_tools.append((name, dict(args)))
             if isinstance(result, dict) and result.get("ok") is False:
                 self._tool_errors = True
                 self._last_tool_error = result
@@ -591,7 +598,11 @@ class AgentOrchestrator:
                 )
 
     def _summarize(self, instruction: str, outputs: list[dict]) -> str:
-        return summarize_tool_outputs(instruction, outputs)
+        body = summarize_tool_outputs(instruction, outputs)
+        head = action_preamble(getattr(self, "_current_tools", None))
+        if head:
+            return f"{head}\n{body}"
+        return body
 
     def _force_action_instead_of_advice(
         self, instruction: str, answer: str, silent: bool = False

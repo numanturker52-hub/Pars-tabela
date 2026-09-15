@@ -23,6 +23,7 @@ from agent.startup import disable_startup, enable_startup, startup_status
 from agent.ui_confirm import ConfirmBridge
 from agent.ui_helpers import (
     format_task_card,
+    format_tool_progress,
     system_panel_snapshot,
 )
 from agent.voice import listen, offline_stt_ready, speak, stt_available, tts_available
@@ -59,6 +60,7 @@ class PCAgentApp(ctk.CTk):
         self.cfg = load_config()
         enable_sched = bool(self.cfg.get("scheduler_in_ui", True))
         self.agent = AgentOrchestrator(self.cfg, enable_scheduler=enable_sched)
+        self.agent.on_tool = self._on_tool_progress
         self._busy = False
         self._listening = False
         self._voice_reply = bool(self.cfg.get("voice_reply", False))
@@ -208,7 +210,8 @@ class PCAgentApp(ctk.CTk):
         ).pack(anchor="w", padx=16, pady=(8, 6))
 
         quick_cmds = [
-            ("İndirilenleri listele", "listele %USERPROFILE%\\Downloads"),
+            ("İndirilenleri listele", "indirilenleri listele"),
+            ("Masaüstünü aç", "masaustunu ac"),
             ("Ekranı anlat", "ekrani anlat"),
             ("Pencereleri listele", "pencereleri listele"),
             ("Sistem bilgisi", "sistem bilgisi"),
@@ -463,7 +466,7 @@ class PCAgentApp(ctk.CTk):
         self._typing_frame.pack(fill="x", pady=4, padx=(8, 80))
         self._typing_lbl = ctk.CTkLabel(
             self._typing_frame,
-            text="Agent düşünüyor...",
+            text="İş yapılıyor...",
             font=ctk.CTkFont(size=12, slant="italic"),
             text_color=COLORS["muted"],
         )
@@ -527,9 +530,19 @@ class PCAgentApp(ctk.CTk):
         self._add_message("user", text)
         self._run_instruction(text)
 
+    def _on_tool_progress(self, name: str, args: dict) -> None:
+        line = format_tool_progress(name, args)
+        self.after(0, lambda msg=line: self._set_work_status(msg))
+
+    def _set_work_status(self, line: str) -> None:
+        self.lbl_status.configure(text=line)
+        lbl = getattr(self, "_typing_lbl", None)
+        if lbl is not None and lbl.winfo_exists():
+            lbl.configure(text=line)
+
     def _run_instruction(self, instruction: str):
         self.btn_send.configure(state="disabled", text="...")
-        self.lbl_status.configure(text="İşlem yapılıyor...")
+        self.lbl_status.configure(text="İş yapılıyor...")
         self._add_typing()
 
         def worker():

@@ -523,3 +523,24 @@ def test_clipboard_history_tools(agent, monkeypatch):
     cleared = agent._execute_tool("clipboard_clear_history", {})
     assert cleared["cleared_clips"] == 2
     assert agent.db.list_clips() == []
+
+
+def test_on_tool_callback_and_preamble(agent):
+    seen: list[str] = []
+    agent.on_tool = lambda n, a: seen.append(n)
+    agent._execute_tool("list_scheduled_tasks", {})
+    assert seen == ["list_scheduled_tasks"]
+    agent._current_tools = [("web_research", {"query": "caravella"})]
+    text = agent._summarize(
+        "ara",
+        [{"ok": True, "query": "caravella", "results": []}],
+    )
+    assert text.startswith("Yaptım")
+    assert "caravella" in text
+
+
+def test_on_tool_skipped_when_silent(agent):
+    seen: list[str] = []
+    agent.on_tool = lambda n, a: seen.append(n)
+    agent._execute_tool("list_scheduled_tasks", {}, silent=True)
+    assert seen == []

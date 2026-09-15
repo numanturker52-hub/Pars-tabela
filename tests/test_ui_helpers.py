@@ -1,7 +1,9 @@
 from agent.ui_helpers import (
+    action_preamble,
     allowed_roots_status_line,
     format_audit_line,
     format_task_card,
+    format_tool_progress,
     format_watch_card,
     index_status_line,
     schedule_created_hint,
@@ -135,3 +137,13 @@ def test_allowed_roots_status_line():
     assert "1 kök" in filled
     star = allowed_roots_status_line({"allowed_roots": ["*"]})
     assert "*" in star
+
+
+def test_format_tool_progress_and_preamble():
+    assert "caravella" in format_tool_progress("web_research", {"query": "caravella"})
+    assert format_tool_progress("list_windows", {}) == "Pencereler listeleniyor..."
+    head = action_preamble([("web_research", {"query": "caravella"})])
+    assert head.startswith("Yaptım")
+    assert "caravella" in head
+    assert action_preamble([]) == ""
+    assert action_preamble(None) == ""

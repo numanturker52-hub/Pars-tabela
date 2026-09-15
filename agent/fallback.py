@@ -49,6 +49,17 @@ _INTENT_STOP = frozenset(
 )
 
 
+def _folder_alias(word: str) -> str:
+    w = word.lower()
+    if w.startswith("indirilen") or w.startswith("download"):
+        return "indirilenler"
+    if "masa" in w or w.startswith("desktop"):
+        return "masaustu"
+    if w.startswith("belge") or w.startswith("document"):
+        return "belgeler"
+    return w
+
+
 def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
     """Dogal dil: 'X nedir', 'X hakkinda', 'chrome ac' — tarif degil, arac."""
     t = instruction.strip().rstrip("?.! ")
@@ -57,6 +68,18 @@ def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
     web_q = parse_web_query(t)
     if web_q:
         return [("web_research", {"query": web_q})]
+
+    m = re.match(
+        r"(?i)^(indirilenler[iı]?|downloads|masa[uü]st[uü](?:n[uü])?|desktop|"
+        r"belgeler[iı]?|documents)\s+(listele|goster|göster|ac|aç|open)$",
+        t,
+    )
+    if m:
+        path = resolve_path(_folder_alias(m.group(1)))
+        act = m.group(2).lower()
+        if act in ("ac", "aç", "open"):
+            return [("open_app", {"target": path})]
+        return [("list_dir", {"path": path})]
 
     m = re.match(r"(?i)^(.+?)\s+(?:nedir|kimdir|ne\s+demek)$", t)
     if m:
@@ -251,7 +274,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if re.search(r"(?i)pencere(?:leri)?\s+listele|listele\s+pencere", t):
         return [("list_windows", {})]
     if re.search(
-        r"(?i)ekran[ıi]?\s+(anlat|acikla|açıkla)|ne\s+gor(?:uyorum|unuyor)|ekran[ıi]?\s+describe", t
+        r"(?i)ekran[ıi]?\s+(anlat|acikla|açıkla)|ne\s+gor(?:uyorum|unuyor)|"
+        r"ekran[ıi]?\s+describe|ekrana\s+bak",
+        t,
     ):
         return [("screen_describe", {})]
     if re.search(r"(?i)ekran[ıi]?\s+oku|ekrandaki\s+(yazi|yazı|metin)|ocr", t):
@@ -340,9 +365,11 @@ Zamanlayici arka plan:
   pc-agent --daemon
 
 Ekran ve masaustu:
-  ekrani anlat
+  ekrani anlat / ekrana bak
   ekrani oku
   ekran goruntusu al
+  indirilenleri listele
+  masaustunu ac
   pencereleri listele
   one getir Chrome
   tikla Kaydet
@@ -388,6 +415,7 @@ Zamanlama
 
 Ozel yollar
   • pas = {pas} | indirilenler = Downloads | masaustu = Desktop
+  • indirilenleri listele / masaustunu ac / belgeleri goster
 
 Sohbet
   • Dogal dilde talimat (Ollama ile)
@@ -405,7 +433,7 @@ Ses
   • ses durum — kontrol
 
 Ekran ve masaustu
-  • ekrani anlat / ekrani oku / ekran goruntusu al
+  • ekrani anlat / ekrana bak / ekrani oku / ekran goruntusu al
   • pencereleri listele, one getir Chrome
   • tikla Kaydet — ekrandaki yaziya tikla
   • fare/klavye (Ollama ile dogal dil)
