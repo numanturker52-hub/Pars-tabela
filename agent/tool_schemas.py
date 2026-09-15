@@ -248,8 +248,14 @@ class FindOnScreenArgs(_StrictModel):
 class ClickTextArgs(_StrictModel):
     text: str = Field(min_length=1)
     button: Literal["left", "right", "middle"] = "left"
+    clicks: int = Field(default=1, ge=1, le=3)
     region: str = ""
     lang: str = "tur+eng"
+
+    @field_validator("clicks", mode="before")
+    @classmethod
+    def _clicks(cls, v: Any) -> int:
+        return _coerce_int(v, 1)
 
 
 # --- GUI otomasyonu ---

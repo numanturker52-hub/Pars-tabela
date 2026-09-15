@@ -235,6 +235,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     ):
         auto = cfg.get("auto_confirm_gui", False) or cfg.get("auto_confirm_exec", False)
         auto = auto or cfg.get("_scheduled_auto_confirm", False)
+        auto = auto or cfg.get("hands_free", False)
         return SafetyDecision(True, not auto, "GUI otomasyon islemi (fare/klavye/pencere)")
 
     if tool_name in (

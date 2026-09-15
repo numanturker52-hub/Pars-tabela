@@ -666,6 +666,51 @@ def parse_search(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
+    """Fare/klavye — kaydir, tikla, yaz, tus."""
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(r"(?i)^(?:cift|çift)\s+t[iı]kla\s+(.+)$", t)
+    if m:
+        return [("click_text", {"text": _norm(m.group(1)), "button": "left", "clicks": 2})]
+    m = re.match(r"(?i)^(?:sag|sağ)\s+t[iı]kla\s+(.+)$", t)
+    if m:
+        return [("click_text", {"text": _norm(m.group(1)), "button": "right"})]
+    m = re.match(r"(?i)^(?:ekranda\s+)?t[iı]kla\s+(.+)$", t)
+    if m:
+        return [("click_text", {"text": _norm(m.group(1))})]
+    if re.match(
+        r"(?i)^(?:asagi(?:ya)?\s+kaydir|aşağı(?:ya)?\s+kaydır|"
+        r"kaydir\s+asagi|asagi\s+in|aşağı\s+in)$",
+        t,
+    ):
+        return [("mouse_scroll", {"amount": -5})]
+    if re.match(
+        r"(?i)^(?:yukari(?:ya)?\s+kaydir|yukarı(?:ya)?\s+kaydır|"
+        r"kaydir\s+yukari|yukari\s+cik|yukarı\s+çık)$",
+        t,
+    ):
+        return [("mouse_scroll", {"amount": 5})]
+    m = re.match(r"(?i)^(?:klavyeden\s+yaz|ekrana\s+yaz|type)\s+(.+)$", t)
+    if m:
+        return [("type_text", {"text": m.group(1).strip()})]
+    key_map = (
+        (r"(?i)^(?:enter(?:['’]?a)?\s+bas|enter|giris(?:\s+tusu(?:na)?)?\s+bas)$", "enter"),
+        (r"(?i)^(?:escape|esc)$", "escape"),
+        (r"(?i)^(?:tab(?:['’]?a)?\s+bas|sekme)$", "tab"),
+        (r"(?i)^(?:yapistir|yapıştır|ctrl\s*\+?\s*v)$", "ctrl+v"),
+        (r"(?i)^(?:secimi\s+kopyala|kopyala\s+secimi|ctrl\s*\+?\s*c)$", "ctrl+c"),
+        (r"(?i)^(?:geri\s+al|ctrl\s*\+?\s*z)$", "ctrl+z"),
+        (r"(?i)^(?:geri\s+sil|backspace)$", "backspace"),
+        (r"(?i)^(?:alt\s*tab|pencereler\s+arasi|pencereler\s+arası)$", "alt+tab"),
+    )
+    for pat, keys in key_map:
+        if re.match(pat, t):
+            return [("press_keys", {"keys": keys})]
+    return None
+
+
 _RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
 
 _ORDINALS = {
@@ -1410,9 +1455,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("screen_read_text", {})]
     if re.search(r"(?i)ekran\s+goruntusu|screenshot|ekran[ıi]?\s+al", t):
         return [("screen_capture", {})]
-    m = re.match(r"(?i)(?:ekranda\s+tikla|ekranda\s+tıkla|tikla|tıkla)\s+(.+)", t)
-    if m:
-        return [("click_text", {"text": _norm(m.group(1))})]
+    ptr = parse_pointer(t)
+    if ptr:
+        return ptr
     m = re.match(r"(?i)(?:ekranda\s+bul|ekranda\s+ara)\s+(.+)", t)
     if m:
         return [("find_on_screen", {"text": _norm(m.group(1))})]
@@ -1595,10 +1640,10 @@ Ogrenme (otomatik)
   • ogrenmeyi sil <anahtar>
 
 Ses
-  • Eller serbest: 'eller serbest' / 'dinlemeyi baslat'
-  • Uyandirma: ajan <komut>  (sadece 'ajan' deyince sonraki cumle)
-  • Durdur: dinlemeyi durdur
-  • Onay: evet / hayir (fare gerekmez)
+  • Uygulama acilinca dinler; ajan <komut>
+  • asagi/yukari kaydir, tikla/cift tikla/sag tikla
+  • klavyeden yaz, enter'a bas, yapistir
+  • beni gizle — pencere kuculur
   • Mikrofon butonu veya sesli komut
   • Sesli yanit otomatik (eller serbest)
   • ses durum — kontrol

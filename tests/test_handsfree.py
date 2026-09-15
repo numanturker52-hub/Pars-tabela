@@ -2,12 +2,14 @@ from agent.handsfree import (
     extract_command,
     parse_confirm_speech,
     parse_handsfree_cmd,
+    parse_ui_window_cmd,
     wake_words,
 )
 
 
 def test_wake_words_default():
-    assert wake_words({}) == ["ajan"]
+    words = wake_words({})
+    assert "ajan" in words
     assert wake_words({"wake_word": "ajan, agent"}) == ["ajan", "agent"]
     assert wake_words({"wake_word": ""}) == []
 
@@ -29,6 +31,7 @@ def test_extract_command_requires_wake():
     assert extract_command("hey ajan chrome ac", words) == "chrome ac"
     assert extract_command("pencereleri kucult", words, primed=True) == "pencereleri kucult"
     assert extract_command("chrome ac", []) == "chrome ac"
+    assert extract_command("acan chrome ac", wake_words({})) == "chrome ac"
 
 
 def test_parse_confirm_speech():
@@ -38,3 +41,10 @@ def test_parse_confirm_speech():
     assert parse_confirm_speech("iptal") is False
     assert parse_confirm_speech("") is None
     assert parse_confirm_speech("belki") is None
+
+
+def test_parse_ui_window_cmd():
+    assert parse_ui_window_cmd("beni gizle") == "hide"
+    assert parse_ui_window_cmd("ajan beni gizle") == "hide"
+    assert parse_ui_window_cmd("beni goster") == "show"
+    assert parse_ui_window_cmd("chrome ac") is None

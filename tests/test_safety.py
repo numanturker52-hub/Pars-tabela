@@ -43,6 +43,10 @@ class TestNewCapabilityTools:
         assert d.needs_confirm is False
         d2 = check_tool("mouse_click", {}, {"auto_confirm_exec": True})
         assert d2.needs_confirm is False
+        d3 = check_tool("click_text", {"text": "x"}, {"hands_free": True})
+        assert d3.needs_confirm is False
+        d4 = check_tool("mouse_scroll", {"amount": -5}, {"hands_free": True})
+        assert d4.needs_confirm is False
 
     def test_notify_no_confirm(self):
         d = check_tool("notify", {"message": "x"}, {})

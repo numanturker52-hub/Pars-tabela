@@ -184,6 +184,7 @@ def find_on_screen(text: str, region: str | None = None, lang: str = "tur+eng") 
 def click_text(
     text: str,
     button: str = "left",
+    clicks: int = 1,
     region: str | None = None,
     lang: str = "tur+eng",
 ) -> dict:
@@ -197,7 +198,15 @@ def click_text(
     if not matches:
         return {"ok": False, "error": f"Ekranda metin bulunamadi: {text}"}
     hit = matches[0]
-    clicked = mouse_click(int(hit["x"]), int(hit["y"]), button=button)
+    n = max(1, min(int(clicks or 1), 3))
+    clicked = mouse_click(int(hit["x"]), int(hit["y"]), button=button, clicks=n)
     if not clicked.get("ok"):
         return clicked
-    return {"ok": True, "clicked": hit["text"], "x": hit["x"], "y": hit["y"], "button": button}
+    return {
+        "ok": True,
+        "clicked": hit["text"],
+        "x": hit["x"],
+        "y": hit["y"],
+        "button": button,
+        "clicks": n,
+    }

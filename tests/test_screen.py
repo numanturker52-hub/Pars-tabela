@@ -141,3 +141,24 @@ def test_click_text_uses_first_match(monkeypatch):
     res = screen.click_text("Kaydet")
     assert res["ok"] is True
     assert res["x"] == 15 and res["clicked"] == "Kaydet"
+
+
+def test_click_text_double(monkeypatch):
+    monkeypatch.setattr(
+        screen,
+        "find_on_screen",
+        lambda text, region=None, lang="tur+eng": {
+            "ok": True,
+            "matches": [{"text": "Kaydet", "x": 1, "y": 2}],
+        },
+    )
+    seen: list[int] = []
+
+    def _fake_click(x, y, button="left", clicks=1):
+        seen.append(clicks)
+        return {"ok": True, "x": x, "y": y, "button": button, "clicks": clicks}
+
+    monkeypatch.setattr("agent.tools.desktop.mouse_click", _fake_click)
+    res = screen.click_text("Kaydet", clicks=2)
+    assert res["ok"] is True
+    assert seen == [2]

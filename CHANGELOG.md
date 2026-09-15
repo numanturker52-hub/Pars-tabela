@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.24.0] — 2026-09-15
+
+Eller serbest: acilista dinle, sesle tikla/kaydir/yaz, arayuzu gizle.
+
+- Uygulama acilinca mikrofon dinler (eller serbest varsayilan acik)
+- GUI tikla/kaydir/yaz — eller serbestte ekstra onay yok
+- `ajan asagi kaydir` / `yukari kaydir`
+- `ajan tikla Kaydet` / `cift tikla` / `sag tikla`
+- `ajan klavyeden yaz merhaba` / `enter'a bas` / `yapistir`
+- `beni gizle` — pencere kuculur, dinleme devam eder
+
 ## [1.23.0] — 2026-09-15
 
 Eller serbest: surekli dinleme, ajan uyandirma, sesli onay.

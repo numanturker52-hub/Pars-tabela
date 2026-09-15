@@ -18,12 +18,19 @@ _NO_RE = re.compile(
     r"(?i)^(?:h|hayir|hayır|no|n|iptal|vazgec|vazgeç|olmaz|dur)(?:\s|$)"
 )
 _WAKE_STRIP = re.compile(
-    r"(?i)^(?:hey\s+|hi\s+)?(?:ajan|agent|pc\s*agent)\s+"
+    r"(?i)^(?:hey\s+|hi\s+)?(?:ajan|agent|asistan|ajen|acan|pc\s*agent)\s+"
+)
+_HIDE_RE = re.compile(
+    r"(?i)^(?:beni\s+gizle|aray[uü]z[uü]\s+k[uü]c[uü]lt|pencereyi\s+gizle|"
+    r"aray[uü]z[uü]\s+kucult)$"
+)
+_SHOW_RE = re.compile(
+    r"(?i)^(?:beni\s+goster|beni\s+göster|aray[uü]z[uü]\s+ac|aray[uü]z[uü]\s+aç)$"
 )
 
 
 def wake_words(cfg: dict | None = None) -> list[str]:
-    raw = (cfg or {}).get("wake_word", "ajan")
+    raw = (cfg or {}).get("wake_word", "ajan,asistan,ajen,acan")
     parts = [p.strip() for p in str(raw).split(",") if p.strip()]
     return parts
 
@@ -83,4 +90,17 @@ def parse_confirm_speech(text: str) -> bool | None:
         return True
     if "hayir" in low or "hayır" in low or "iptal" in low:
         return False
+    return None
+
+
+def parse_ui_window_cmd(instruction: str) -> str | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    stripped = _WAKE_STRIP.sub("", t).strip() or t
+    for cand in (t, stripped):
+        if _HIDE_RE.match(cand):
+            return "hide"
+        if _SHOW_RE.match(cand):
+            return "show"
     return None

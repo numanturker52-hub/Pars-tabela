@@ -16,7 +16,13 @@ import customtkinter as ctk
 
 from agent.brain import ollama_available, ollama_models
 from agent.config import load_config, save_user_flags
-from agent.handsfree import extract_command, parse_confirm_speech, parse_handsfree_cmd, wake_words
+from agent.handsfree import (
+    extract_command,
+    parse_confirm_speech,
+    parse_handsfree_cmd,
+    parse_ui_window_cmd,
+    wake_words,
+)
 from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
@@ -73,12 +79,15 @@ class PCAgentApp(ctk.CTk):
         self._busy = False
         self._listening = False
         self._voice_reply = bool(self.cfg.get("voice_reply", False))
-        self._hands_free = bool(self.cfg.get("hands_free", False))
+        self._hands_free = bool(self.cfg.get("hands_free", True))
         self._hf_hold = False
         self._hf_primed = False
+        self._hf_greeted = False
         self._hf_thread: threading.Thread | None = None
         self._confirm = ConfirmBridge()
         self._system_panel = None
+        if stt_available(self.cfg):
+            self._hands_free = True
 
         set_confirm_hook(self._thread_safe_confirm)
         self._build_ui()
@@ -632,6 +641,16 @@ class PCAgentApp(ctk.CTk):
             )
             self._on_result(msg)
             return
+        ui = parse_ui_window_cmd(instruction)
+        if ui == "hide":
+            self.iconify()
+            self._on_result("Arayüz küçültüldü. Hâlâ dinliyorum.")
+            return
+        if ui == "show":
+            self.deiconify()
+            self.lift()
+            self._on_result("Arayüz açık.")
+            return
         self.btn_send.configure(state="disabled", text="...")
         self.lbl_status.configure(text="İş yapılıyor...")
         self._add_typing()
@@ -874,9 +893,13 @@ class PCAgentApp(ctk.CTk):
             if t is None or not t.is_alive():
                 self._hf_thread = threading.Thread(target=self._hands_free_loop, daemon=True)
                 self._hf_thread.start()
+            if tts_available() and not self._hf_greeted:
+                self._hf_greeted = True
+                speak("Eller serbest açık. Ajan deyip komut verin.")
         else:
             self._hf_primed = False
             self._hf_hold = False
+            self._hf_greeted = False
 
     def _noop(self) -> None:
         return None

@@ -211,6 +211,20 @@ class TestParseDirect:
         assert src[0][0] == "search_files"
         assert src[0][1]["query"] == "fatura"
         assert parse_direct("dosya ara rapor")[0][0] == "search_files"
+        assert parse_direct("asagi kaydir") == [("mouse_scroll", {"amount": -5})]
+        assert parse_direct("yukari kaydir") == [("mouse_scroll", {"amount": 5})]
+        assert parse_direct("cift tikla Kaydet") == [
+            ("click_text", {"text": "Kaydet", "button": "left", "clicks": 2}),
+        ]
+        assert parse_direct("sag tikla Kaydet") == [
+            ("click_text", {"text": "Kaydet", "button": "right"}),
+        ]
+        assert parse_direct("klavyeden yaz merhaba") == [
+            ("type_text", {"text": "merhaba"}),
+        ]
+        assert parse_direct("enter'a bas") == [("press_keys", {"keys": "enter"})]
+        assert parse_direct("yapistir") == [("press_keys", {"keys": "ctrl+v"})]
+        assert parse_direct("secimi kopyala") == [("press_keys", {"keys": "ctrl+c"})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
