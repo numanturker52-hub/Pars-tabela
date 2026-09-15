@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.37.0] — 2026-09-15
+
+Sesle WhatsApp, YouTube, Gmail; widget ve yer imi cubugu.
+
+- `ajan whatsapp` / `telegram` / `discord` / `teams` / `onenote`
+- `ajan youtube` / `gmail`
+- `ajan widgetler` / `kablosuz ekran` / `yer imi cubugu` / `ana sayfa`
+
 ## [1.36.0] — 2026-09-15
 
 Sesle Word, Excel, Edge, Spotify; ses karisimi ve buyutec.

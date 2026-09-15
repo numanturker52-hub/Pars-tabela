@@ -223,6 +223,21 @@ class TestParseDirect:
         assert parse_direct("vscode") == [("open_app", {"target": "code"})]
         assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
         assert parse_direct("buyutec") == [("open_app", {"target": "magnify"})]
+        assert parse_direct("whatsapp") == [("open_app", {"target": "whatsapp:"})]
+        assert parse_direct("telegram") == [("open_app", {"target": "Telegram"})]
+        assert parse_direct("discord") == [("open_app", {"target": "Discord"})]
+        assert parse_direct("teams") == [("open_app", {"target": "msteams:"})]
+        assert parse_direct("onenote") == [("open_app", {"target": "onenote:"})]
+        assert parse_direct("youtube") == [
+            ("open_app", {"target": "https://www.youtube.com"}),
+        ]
+        assert parse_direct("gmail") == [
+            ("open_app", {"target": "https://mail.google.com"}),
+        ]
+        assert parse_direct("youtube nedir") == [
+            ("web_research", {"query": "youtube"}),
+        ]
+        assert parse_direct("posta") == [("open_app", {"target": "outlookmail:"})]
         assert parse_direct("word ile ac rapor.docx") == [
             ("open_with", {"app": "word", "path": "rapor.docx"}),
         ]
@@ -243,6 +258,11 @@ class TestParseDirect:
         assert parse_direct("dosya ara rapor")[0][0] == "search_files"
         assert parse_direct("gizli pencere") == [("press_keys", {"keys": "ctrl+shift+n"})]
         assert parse_direct("favoriler") == [("press_keys", {"keys": "ctrl+shift+o"})]
+        assert parse_direct("yer imi cubugu") == [("press_keys", {"keys": "ctrl+shift+b"})]
+        assert parse_direct("widgetler") == [("press_keys", {"keys": "win+w"})]
+        assert parse_direct("kablosuz ekran") == [("press_keys", {"keys": "win+k"})]
+        assert parse_direct("ana sayfa") == [("press_keys", {"keys": "alt+home"})]
+        assert parse_direct("gelistirici araclari") == [("press_keys", {"keys": "f12"})]
         assert parse_direct("sayfa gecmisi") == [("press_keys", {"keys": "ctrl+h"})]
         assert parse_direct("pano gecmisi") == [("clipboard_history", {})]
         assert parse_direct("baslat menusu") == [("press_keys", {"keys": "win"})]

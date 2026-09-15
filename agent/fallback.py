@@ -751,6 +751,25 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:b[uü]y[uü]te[cç]|magnifier|ekran\s+b[uü]y[uü]te[cç]i)$",
         "magnify",
     ),
+    (r"(?i)^(?:whatsapp)(?:\s+(?:ac|aç|open))?$", "whatsapp:"),
+    (r"(?i)^(?:telegram)(?:\s+(?:ac|aç|open))?$", "Telegram"),
+    (r"(?i)^(?:discord)(?:\s+(?:ac|aç|open))?$", "Discord"),
+    (
+        r"(?i)^(?:(?:microsoft\s+)?teams)(?:\s+(?:ac|aç|open))?$",
+        "msteams:",
+    ),
+    (
+        r"(?i)^(?:onenote|one\s+note)(?:\s+(?:ac|aç|open))?$",
+        "onenote:",
+    ),
+    (
+        r"(?i)^(?:youtube)(?:\s+(?:ac|aç|open))?$",
+        "https://www.youtube.com",
+    ),
+    (
+        r"(?i)^(?:gmail)(?:\s+(?:ac|aç|open))?$",
+        "https://mail.google.com",
+    ),
 )
 
 
@@ -935,6 +954,7 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yeni\s+masa[uü]st[uü])$", "win+ctrl+d"),
         (r"(?i)^(?:sanal\s+masa[uü]st[uü]n[uü]\s+kapat)$", "win+ctrl+f4"),
         (r"(?i)^(?:bildirimler|bildirim\s+merkezi)$", "win+n"),
+        (r"(?i)^(?:widget(?:ler)?|ogeler|öğeler)$", "win+w"),
         (r"(?i)^(?:hizli\s+ayarlar|hızlı\s+ayarlar|eylem\s+merkezi)$", "win+a"),
         (r"(?i)^(?:emoji(?:\s+paneli)?|ifade\s+paneli)$", "win+."),
         (r"(?i)^(?:kesit\s+al|ekran\s+kesiti|kirpma\s+araci|kırpma\s+aracı|"
@@ -948,6 +968,8 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yeni\s+pencere)$", "ctrl+n"),
         (r"(?i)^(?:gizli\s+(?:pencere|sekme)|incognito)$", "ctrl+shift+n"),
         (r"(?i)^(?:yer\s+imleri|favoriler)$", "ctrl+shift+o"),
+        (r"(?i)^(?:yer\s+imi\s+cubugu|yer\s+imi\s+çubuğu|favori\s+cubugu|"
+         r"favori\s+çubuğu)$", "ctrl+shift+b"),
         (r"(?i)^(?:sayfa\s+gecmisi|sayfa\s+geçmişi|tarayici\s+gecmisi|"
          r"tarayıcı\s+geçmişi)$", "ctrl+h"),
         (r"(?i)^(?:favorilere\s+ekle)$", "ctrl+d"),
@@ -963,6 +985,8 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
          r"sonraki\s+ekran)$", "win+shift+right"),
         (r"(?i)^(?:onceki\s+ekran|önceki\s+ekran)$", "win+shift+left"),
         (r"(?i)^(?:projeksiyon|yansit|yansıt|win\s*\+?\s*p)$", "win+p"),
+        (r"(?i)^(?:kablosuz\s+ekran|ekrana\s+baglan|ekrana\s+bağlan|miracast)$",
+         "win+k"),
         (r"(?i)^(?:pencereyi\s+kapat|aktif\s+pencereyi\s+kapat|alt\s*\+?\s*f4)$", "alt+f4"),
         (r"(?i)^(?:ust\s+klas(?:o|ö)r|üst\s+klasör|ust\s+dizine(?:\s+cik)?|"
          r"üst\s+dizine(?:\s+çık)?|bir\s+ust(?:\s+klas(?:o|ö)r)?|"
@@ -990,6 +1014,7 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:saga|sağa|sag\s+ok|sağ\s+ok)$", "right"),
         (r"(?i)^(?:geri\s+git|geri\s+don|geri\s+dön)$", "alt+left"),
         (r"(?i)^(?:ileri\s+git|ileri)$", "alt+right"),
+        (r"(?i)^(?:ana\s+sayfa|homepage)$", "alt+home"),
         (r"(?i)^(?:yeni\s+sekme|sekme\s+ac|sekme\s+aç)$", "ctrl+t"),
         (r"(?i)^(?:sonraki\s+sekme|sekme\s+ileri)$", "ctrl+tab"),
         (r"(?i)^(?:onceki\s+sekme|önceki\s+sekme)$", "ctrl+shift+tab"),
@@ -1000,6 +1025,7 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:zorla\s+yenile|sert\s+yenile|hard\s+refresh)$", "ctrl+f5"),
         (r"(?i)^(?:yenile|sayfayi\s+yenile|sayfayı\s+yenile)$", "f5"),
         (r"(?i)^(?:tam\s+ekran)$", "f11"),
+        (r"(?i)^(?:gelistirici\s+araclari|geliştirici\s+araçları|f12)$", "f12"),
         (r"(?i)^(?:kaydet|dosyayi\s+kaydet|dosyayı\s+kaydet|ctrl\s*\+?\s*s)$", "ctrl+s"),
         (r"(?i)^(?:tumunu\s+sec|tümünü\s+seç|hepsini\s+sec)$", "ctrl+a"),
         (r"(?i)^(?:sayfada\s+bul|ctrl\s*\+?\s*f)$", "ctrl+f"),
@@ -1942,6 +1968,8 @@ Program ve sistem
   • terminal / komut satiri / powershell
   • denetim masasi / cihaz yoneticisi
   • word / excel / edge / spotify / vscode
+  • whatsapp / telegram / discord / teams / onenote
+  • youtube / gmail
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -1986,6 +2014,7 @@ Ses
   • kesit al / hizli ayarlar / emoji / sonraki sekme / ekran kaydi
   • ust klasor / ozellikler / seciliyi adlandir
   • tum sekmeleri kapat / zorla yenile / yakinlastirmayi sifirla
+  • widgetler / kablosuz ekran / yer imi cubugu / ana sayfa
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
