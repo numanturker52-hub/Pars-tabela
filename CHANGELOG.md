@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.1] — 2026-09-15
+
+Gunluk kullanim baglantisi: yeni yetenekler acik komut, ozet ve hizli butonlara girdi.
+
+- `parse_direct`: ekrani anlat/oku, pencereleri listele, one getir, indeksle,
+  belgelerde ara, izle <klasor> icin <talimat>
+- Ozetler: ekran anlatimi, OCR, pencereler, izleyiciler, belge aramasi
+- Yardim / yapabileceklerim metinleri guncellendi
+- Arayuz hizli talimatlari: Ekrani anlat, Pencereler, Izleyiciler, Indeks durumu
+- Ekran OCR/anlatim ciktilari LLM'e untrusted isaretlenir
+
 ## [1.6.0] — 2026-09-15
 
 Faz 5/6: Sistem paneli — canli izleyici, denetim ve indeks gorunumu.

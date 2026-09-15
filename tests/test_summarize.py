@@ -94,3 +94,39 @@ def test_summarize_truncates_long_listing():
     text = summarize_tool_outputs("liste", [{"ok": True, "path": r"D:\x", "items": items}])
     assert "oge daha" in text
     assert "MB" in text
+
+
+def test_summarize_screen_windows_index_watch():
+    text = summarize_tool_outputs(
+        "mix",
+        [
+            {"ok": True, "description": "Tarayici acik", "path": r"C:\tmp\a.png"},
+            {"ok": True, "text": "Merhaba"},
+            {
+                "ok": True,
+                "count": 1,
+                "windows": [{"title": "Notepad"}],
+            },
+            {
+                "ok": True,
+                "count": 1,
+                "watches": [{"id": 2, "enabled": 1, "path": r"C:\izle"}],
+            },
+            {"ok": True, "watch_id": 9, "path": r"C:\izle", "events": "created"},
+            {"ok": True, "indexed_files": 3, "chunks": 12, "skipped": 1},
+            {"ok": True, "files": 3, "chunks": 12},
+            {
+                "ok": True,
+                "query": "fatura",
+                "count": 1,
+                "results": [{"path": r"C:\a.txt", "score": 0.9, "snippet": "odeme"}],
+            },
+        ],
+    )
+    assert "Tarayici acik" in text
+    assert "Merhaba" in text
+    assert "Notepad" in text
+    assert "Izleyici #9" in text
+    assert "Indekslendi" in text
+    assert "Belge aramasi" in text
+    assert "odeme" in text

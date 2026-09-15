@@ -41,6 +41,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if m:
         return [("open_app", {"target": _norm(m.group(1))})]
 
+    if re.search(r"(?i)pencere(?:leri)?\s+listele|listele\s+pencere", t):
+        return [("list_windows", {})]
+
     # listele / list
     m = re.match(r"(?i)(?:listele|list)\s+(.+)", t)
     if m:
@@ -148,6 +151,42 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
                 return [("clipboard_write", {"text": m.group(1).strip()})]
         return [("clipboard_read", {})]
 
+    # ekran / pencere / indeks / izleme
+    if re.search(r"(?i)pencere(?:leri)?\s+listele|listele\s+pencere", t):
+        return [("list_windows", {})]
+    if re.search(
+        r"(?i)ekran[ıi]?\s+(anlat|acikla|açıkla)|ne\s+gor(?:uyorum|unuyor)|ekran[ıi]?\s+describe", t
+    ):
+        return [("screen_describe", {})]
+    if re.search(r"(?i)ekran[ıi]?\s+oku|ekrandaki\s+(yazi|yazı|metin)|ocr", t):
+        return [("screen_read_text", {})]
+    if re.search(r"(?i)ekran\s+goruntusu|screenshot|ekran[ıi]?\s+al", t):
+        return [("screen_capture", {})]
+    m = re.match(r"(?i)(?:one getir|öne getir|aktif et|odaklan)\s+(.+)", t)
+    if m:
+        return [("activate_window", {"title": _norm(m.group(1))})]
+    if "indeks durum" in low or "index status" in low:
+        return [("index_status", {})]
+    m = re.match(r"(?i)(?:belgelerde|anlam(?:sal)?|indekste)\s+ara\s+(.+)", t)
+    if m:
+        return [("search_documents", {"query": _norm(m.group(1))})]
+    m = re.match(r"(?i)(?:indeksle|indexle)\s+(.+)", t)
+    if m:
+        return [("index_documents", {"path": resolve_path(_norm(m.group(1)))})]
+    if re.search(r"(?i)izleyici(?:ler)?|list.?watch", t) and "izle " not in low:
+        return [("list_watches", {})]
+    m = re.match(r"(?i)(?:izle|watch)\s+(.+?)\s+(?:icin|için|ile|talimat)\s+(.+)", t)
+    if m:
+        return [
+            (
+                "watch_folder",
+                {
+                    "path": resolve_path(_norm(m.group(1))),
+                    "instruction": _norm(m.group(2)),
+                },
+            )
+        ]
+
     # internet arastirma
     m = re.match(r"(?i)(?:internette|webde|internet)\s+(?:ara|arastir|araştır)\s+(.+)", t)
     if m:
@@ -195,6 +234,20 @@ Zamanlama (SQL veritabanina kaydedilir):
 Zamanlayici arka plan:
   pc-agent --daemon
 
+Ekran ve masaustu:
+  ekrani anlat
+  ekrani oku
+  ekran goruntusu al
+  pencereleri listele
+  one getir Chrome
+
+Belge indeksi / izleme:
+  indeksle {pas}
+  belgelerde ara fatura
+  indeks durumu
+  izle {pas} icin listele {{path}}
+  izleyiciler
+
 Ollama kuruluysa dogal dil de calisir:
   "Her aksam 7'de Indirilenler klasorunu listele"
 """
@@ -236,6 +289,19 @@ Ses
   • Mikrofon butonu veya sesli komut
   • Sesli yanit: arayuzde "Sesli yanit" acin
   • ses durum — kontrol
+
+Ekran ve masaustu
+  • ekrani anlat / ekrani oku / ekran goruntusu al
+  • pencereleri listele, one getir Chrome
+  • fare/klavye (Ollama ile dogal dil)
+
+Belge indeksi
+  • indeksle <klasor>  — belgelerde ara <soru>
+  • indeks durumu
+
+Klasor izleme
+  • izle <klasor> icin <talimat>
+  • izleyiciler
 
 Internet arastirma
   • internette ara <konu>

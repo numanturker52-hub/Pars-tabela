@@ -208,13 +208,16 @@ class PCAgentApp(ctk.CTk):
 
         quick_cmds = [
             ("İndirilenleri listele", "listele %USERPROFILE%\\Downloads"),
+            ("Ekranı anlat", "ekrani anlat"),
+            ("Pencereleri listele", "pencereleri listele"),
             ("Sistem bilgisi", "sistem bilgisi"),
             ("Ollama durumu", "ollama calisiyor mu"),
             ("Görevleri göster", "gorevler"),
+            ("İzleyiciler", "izleyiciler"),
+            ("İndeks durumu", "indeks durumu"),
             ("Ne öğrendin?", "ne ogrendin"),
             ("İnternet araştır", "internette ara Python 3.12 yenilikleri"),
             ("Kod modu", "kod modu"),
-            ("Kod örneği", "hello.py yaz ekrana merhaba yazdir ve calistir"),
         ]
         for label, cmd in quick_cmds:
             ctk.CTkButton(

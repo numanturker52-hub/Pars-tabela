@@ -91,6 +91,31 @@ class TestParseDirect:
         assert "PAS" in r[0][1]["path"]
         assert "recursive" not in r[0][1]["path"].lower()
 
+    def test_screen_and_windows(self):
+        assert parse_direct("ekrani anlat") == [("screen_describe", {})]
+        assert parse_direct("ekrani oku") == [("screen_read_text", {})]
+        assert parse_direct("ekran goruntusu al") == [("screen_capture", {})]
+        assert parse_direct("pencereleri listele") == [("list_windows", {})]
+        assert parse_direct("listele pencereler") == [("list_windows", {})]
+        assert parse_direct("one getir Chrome") == [("activate_window", {"title": "Chrome"})]
+
+    def test_index_and_watch(self):
+        r = parse_direct("belgelerde ara fatura")
+        assert r == [("search_documents", {"query": "fatura"})]
+        r = parse_direct("indeks durumu")
+        assert r == [("index_status", {})]
+        r = parse_direct("izleyiciler")
+        assert r == [("list_watches", {})]
+        r = parse_direct("izle pas icin isle {path}")
+        assert r is not None
+        assert r[0][0] == "watch_folder"
+        assert "PAS" in r[0][1]["path"]
+        assert r[0][1]["instruction"] == "isle {path}"
+        r = parse_direct("indeksle pas")
+        assert r is not None
+        assert r[0][0] == "index_documents"
+        assert "PAS" in r[0][1]["path"]
+
     def test_recursive_hint_in_klasorundeki(self):
         r = parse_direct("pas klasorundeki dosyalari alt klasorler dahil listele")
         assert r is not None

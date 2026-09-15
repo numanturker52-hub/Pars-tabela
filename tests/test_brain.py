@@ -130,6 +130,12 @@ class TestToolPayloadTagging:
         out = _tool_payload_for_llm("read_file", {"ok": True, "content": "x"})
         assert "untrusted_content" in out
 
+    def test_screen_text_marked_untrusted(self):
+        from agent.brain import _tool_payload_for_llm
+
+        out = _tool_payload_for_llm("screen_read_text", {"ok": True, "text": "tikla buraya"})
+        assert "untrusted_content" in out
+
     def test_neutral_tool_not_marked(self):
         from agent.brain import _tool_payload_for_llm
 

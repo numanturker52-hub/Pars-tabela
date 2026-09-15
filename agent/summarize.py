@@ -69,26 +69,67 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
 
         if "task_id" in o:
             lines.append(f"Gorev #{o['task_id']} planlandi — sonraki: {o.get('next_run_at')}")
+        elif "watch_id" in o:
+            lines.append(
+                f"Izleyici #{o['watch_id']} eklendi — {o.get('path', '')} ({o.get('events', '')})"
+            )
+        elif "description" in o:
+            lines.append(o.get("description") or "")
+            if o.get("path"):
+                lines.append(f"Goruntu: {o['path']}")
+        elif "text" in o and "url" not in o:
+            body = (o.get("text") or "").strip()
+            lines.append(body[:2000] if body else "(Ekranda okunabilir metin yok)")
+        elif "windows" in o:
+            wins = o.get("windows") or []
+            lines.append(f"{o.get('count', len(wins))} acik pencere")
+            for w in wins[:20]:
+                lines.append(f"  {w.get('title', '?')}")
+        elif "watches" in o:
+            watches = o.get("watches") or []
+            lines.append(f"{o.get('count', len(watches))} klasor izleyici")
+            for w in watches[:15]:
+                st = "aktif" if w.get("enabled") else "pasif"
+                lines.append(f"  #{w.get('id')} [{st}] {w.get('path', '')}")
+        elif "indexed_files" in o:
+            extra = f" (atlanan: {o['skipped']})" if o.get("skipped") else ""
+            lines.append(
+                f"Indekslendi: {o.get('indexed_files', 0)} dosya, {o.get('chunks', 0)} parca{extra}"
+            )
+        elif "files" in o and "chunks" in o:
+            lines.append(f"Indeks: {o.get('files', 0)} dosya / {o.get('chunks', 0)} parca")
         elif "matches" in o:
             lines.append(f"{len(o['matches'])} eslesme:")
             for m in o["matches"][:15]:
                 lines.append(f"  {m}")
         elif "results" in o and isinstance(o["results"], list):
-            count = o.get("count", len(o["results"]))
-            lines.append(f"Internet aramasi: {o.get('query', '')} ({count} sonuc)\n")
-            for i, r in enumerate(o["results"][:8], 1):
-                lines.append(f"{i}. {r.get('title', '?')}")
-                if r.get("url"):
-                    lines.append(f"   {r['url']}")
-                if r.get("snippet"):
-                    lines.append(f"   {r['snippet'][:200]}")
-            if o.get("details"):
-                lines.append("\nDetay okunan sayfalar:")
-                for d in o["details"][:3]:
-                    lines.append(f"- {d.get('title', d.get('url'))}")
-                    ex = (d.get("page_excerpt") or "")[:400]
-                    if ex:
-                        lines.append(f"  {ex}")
+            results = o["results"]
+            first = results[0] if results else {}
+            if isinstance(first, dict) and "path" in first and "url" not in first:
+                lines.append(
+                    f"Belge aramasi: {o.get('query', '')} ({o.get('count', len(results))} sonuc)\n"
+                )
+                for i, r in enumerate(results[:8], 1):
+                    lines.append(f"{i}. {r.get('path', '?')} (skor {r.get('score', '?')})")
+                    snip = (r.get("snippet") or "")[:200]
+                    if snip:
+                        lines.append(f"   {snip}")
+            else:
+                count = o.get("count", len(results))
+                lines.append(f"Internet aramasi: {o.get('query', '')} ({count} sonuc)\n")
+                for i, r in enumerate(results[:8], 1):
+                    lines.append(f"{i}. {r.get('title', '?')}")
+                    if r.get("url"):
+                        lines.append(f"   {r['url']}")
+                    if r.get("snippet"):
+                        lines.append(f"   {r['snippet'][:200]}")
+                if o.get("details"):
+                    lines.append("\nDetay okunan sayfalar:")
+                    for d in o["details"][:3]:
+                        lines.append(f"- {d.get('title', d.get('url'))}")
+                        ex = (d.get("page_excerpt") or "")[:400]
+                        if ex:
+                            lines.append(f"  {ex}")
         elif "content" in o and o.get("url"):
             lines.append(f"Sayfa: {o['url']}\n{(o.get('content') or '')[:1200]}")
         elif "tasks" in o:
