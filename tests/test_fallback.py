@@ -264,6 +264,17 @@ class TestParseDirect:
             ("activate_window", {"title": "notepad"}),
         ]
         assert parse_direct("sonraki") == [("press_keys", {"keys": "tab"})]
+        assert parse_direct("sonraki sarki") == [("media_control", {"action": "next"})]
+        assert parse_direct("onceki sarki") == [("media_control", {"action": "prev"})]
+        assert parse_direct("sarkiyi oynat") == [("media_control", {"action": "play"})]
+        assert parse_direct("sarkiyi durdur") == [("media_control", {"action": "stop"})]
+        assert parse_direct("parlakligi arttir") == [("brightness_control", {"action": "up"})]
+        assert parse_direct("parlakligi azalt") == [("brightness_control", {"action": "down"})]
+        assert parse_direct("parlaklik 50") == [
+            ("brightness_control", {"action": "set", "percent": 50}),
+        ]
+        assert parse_direct("parlaklik") == [("brightness_control", {"action": "get"})]
+        assert parse_direct("yazdir") == [("press_keys", {"keys": "ctrl+p"})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")

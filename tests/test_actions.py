@@ -376,6 +376,52 @@ def test_volume_control_mute(monkeypatch):
     assert calls
 
 
+def test_media_control_next(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import media_control
+
+    calls: list[tuple] = []
+
+    def _keybd(vk, scan, flags, extra):
+        calls.append((vk, flags))
+
+    class User32:
+        keybd_event = staticmethod(_keybd)
+
+    class Windll:
+        user32 = User32()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = media_control("next")
+    assert res["ok"] is True
+    assert res.get("media") == "next"
+    assert calls
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_brightness_control_set(mock_ps):
+    from agent.tools.actions import brightness_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = brightness_control("set", 40)
+    assert res["ok"] is True
+    assert res.get("brightness") == 40
+    cmd = mock_ps.call_args[0][0]
+    assert "WmiSetBrightness(1,40)" in cmd
+    assert ";" not in cmd
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_brightness_control_get(mock_ps):
+    from agent.tools.actions import brightness_control
+
+    mock_ps.return_value = {"ok": True, "stdout": '{"CurrentBrightness": 70}'}
+    res = brightness_control("get")
+    assert res["ok"] is True
+    assert res.get("brightness") == 70
+
+
 @patch("agent.tools.actions.run_powershell")
 def test_wifi_status_up(mock_ps):
     from agent.tools.actions import wifi_status

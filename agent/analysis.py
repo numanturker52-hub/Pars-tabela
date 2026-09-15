@@ -87,6 +87,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "reveal_in_explorer",
         "copy_path_clipboard",
         "volume_control",
+        "media_control",
+        "brightness_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

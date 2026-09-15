@@ -73,6 +73,10 @@ class TestNewCapabilityTools:
         assert d_bat.allowed is True and d_bat.needs_confirm is False
         d_vol = check_tool("volume_control", {"action": "mute"}, {})
         assert d_vol.allowed is True and d_vol.needs_confirm is False
+        d_media = check_tool("media_control", {"action": "next"}, {})
+        assert d_media.allowed is True and d_media.needs_confirm is False
+        d_br = check_tool("brightness_control", {"action": "up"}, {})
+        assert d_br.allowed is True and d_br.needs_confirm is False
         d_wifi = check_tool("wifi_status", {}, {})
         assert d_wifi.allowed is True and d_wifi.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})

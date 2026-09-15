@@ -248,6 +248,20 @@ def test_summarize_volume_wifi_rename():
     assert "yeni.txt" in text
 
 
+def test_summarize_media_brightness():
+    text = summarize_tool_outputs(
+        "sarki",
+        [
+            {"ok": True, "media": "next"},
+            {"ok": True, "brightness": 40},
+            {"ok": True, "keys": "ctrl+p"},
+        ],
+    )
+    assert "sonraki" in text.lower() or "parça" in text.lower()
+    assert "40" in text
+    assert "Yazdır" in text
+
+
 def test_summarize_duplicate_sleep_reveal():
     text = summarize_tool_outputs(
         "kopyala",

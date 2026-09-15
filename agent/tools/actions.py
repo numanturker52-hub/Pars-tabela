@@ -617,18 +617,22 @@ def copy_text_clipboard(path: str) -> dict:
 _VK_VOLUME_MUTE = 0xAD
 _VK_VOLUME_DOWN = 0xAE
 _VK_VOLUME_UP = 0xAF
+_VK_MEDIA_NEXT = 0xB0
+_VK_MEDIA_PREV = 0xB1
+_VK_MEDIA_STOP = 0xB2
+_VK_MEDIA_PLAY = 0xB3
 _KEYEVENTF_EXTENDEDKEY = 0x0001
 _KEYEVENTF_KEYUP = 0x0002
 
 
-def _volume_key(vk: int) -> str | None:
+def _send_vk(vk: int) -> str | None:
     try:
         import ctypes
 
         user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
         keybd = getattr(user32, "keybd_event", None) if user32 is not None else None
         if keybd is None:
-            return "Ses tuslari yalnizca Windows"
+            return "Medya tuslari yalnizca Windows"
         keybd(vk, 0, _KEYEVENTF_EXTENDEDKEY, 0)
         keybd(vk, 0, _KEYEVENTF_EXTENDEDKEY | _KEYEVENTF_KEYUP, 0)
         return None
@@ -643,7 +647,7 @@ def volume_control(action: str, steps: int = 5) -> dict:
         act = "mute"
     steps_n = clamp_int(steps, default=5, lo=1, hi=50)
     if act == "mute":
-        err = _volume_key(_VK_VOLUME_MUTE)
+        err = _send_vk(_VK_VOLUME_MUTE)
         if err:
             return _fail("unsupported", err)
         return {"ok": True, "volume": "mute"}
@@ -651,10 +655,81 @@ def volume_control(action: str, steps: int = 5) -> dict:
     if vk is None:
         return _fail("invalid_action", f"Gecersiz ses eylemi: {action}")
     for _ in range(steps_n):
-        err = _volume_key(vk)
+        err = _send_vk(vk)
         if err:
             return _fail("unsupported", err)
     return {"ok": True, "volume": act, "steps": steps_n}
+
+
+def media_control(action: str) -> dict:
+    """next / prev / stop / play — Windows medya tuslari."""
+    act = (action or "play").strip().lower()
+    if act in {"pause", "toggle"}:
+        act = "play"
+    vk = {
+        "next": _VK_MEDIA_NEXT,
+        "prev": _VK_MEDIA_PREV,
+        "stop": _VK_MEDIA_STOP,
+        "play": _VK_MEDIA_PLAY,
+    }.get(act)
+    if vk is None:
+        return _fail("invalid_action", f"Gecersiz medya eylemi: {action}")
+    err = _send_vk(vk)
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "media": act}
+
+
+def _brightness_current() -> int | None:
+    r = run_powershell(
+        "Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness | "
+        "Select-Object CurrentBrightness | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return None
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return None
+    try:
+        data = json.loads(raw)
+        row = data[0] if isinstance(data, list) else data
+        if not isinstance(row, dict):
+            return None
+        val = row.get("CurrentBrightness")
+        if val is None:
+            return None
+        return clamp_int(val, default=0, lo=0, hi=100)
+    except json.JSONDecodeError:
+        return None
+
+
+def brightness_control(action: str, percent: int = 50) -> dict:
+    """up / down / set / get — dizustu ekran parlakligi (WMI)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read"}:
+        act = "get"
+    if act == "get":
+        cur = _brightness_current()
+        if cur is None:
+            return _fail("unsupported", "Parlaklik okunamadi (masaüstü ekran)")
+        return {"ok": True, "brightness": cur}
+    if act in {"up", "down"}:
+        cur = _brightness_current()
+        if cur is None:
+            cur = 50
+        delta = 10
+        target = min(100, cur + delta) if act == "up" else max(0, cur - delta)
+    elif act == "set":
+        target = clamp_int(percent, default=50, lo=0, hi=100)
+    else:
+        return _fail("invalid_action", f"Gecersiz parlaklik eylemi: {action}")
+    r = run_powershell(
+        "(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods)"
+        f".WmiSetBrightness(1,{target})"
+    )
+    if not r.get("ok"):
+        return _fail("unsupported", r.get("error") or r.get("stderr") or "Parlaklik ayarlanamadi")
+    return {"ok": True, "brightness": target}
 
 
 def rename_path(path: str, new_name: str) -> dict:

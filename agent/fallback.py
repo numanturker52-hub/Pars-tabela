@@ -382,6 +382,59 @@ def parse_volume(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+_MEDIA_KIND = r"(?:sarki|şarkı|parca|parça|muzik|müzik|track)"
+
+
+def parse_media(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    if re.match(rf"(?i)^(?:sonraki\s+{_MEDIA_KIND}|media\s+next)$", t):
+        return [("media_control", {"action": "next"})]
+    if re.match(rf"(?i)^(?:(?:onceki|önceki)\s+{_MEDIA_KIND}|media\s+prev)$", t):
+        return [("media_control", {"action": "prev"})]
+    if re.match(
+        r"(?i)^(?:(?:sarkiyi|şarkıyı|muzigi|müziği|medyayi|medyayı)\s+durdur|"
+        r"media\s+stop)$",
+        t,
+    ):
+        return [("media_control", {"action": "stop"})]
+    if re.match(
+        r"(?i)^(?:(?:sarkiyi|şarkıyı|muzigi|müziği|medyayi|medyayı)\s+oynat|"
+        r"media\s+play)$",
+        t,
+    ):
+        return [("media_control", {"action": "play"})]
+    return None
+
+
+def parse_brightness(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    if re.match(
+        r"(?i)^(?:parlakl\w*\s+(?:yukselt|yükselt|arttir|artır|ac|aç)|"
+        r"brightness\s+up)$",
+        t,
+    ):
+        return [("brightness_control", {"action": "up"})]
+    if re.match(
+        r"(?i)^(?:parlakl\w*\s+(?:kis|kıs|azalt|dusur|düşür)|brightness\s+down)$",
+        t,
+    ):
+        return [("brightness_control", {"action": "down"})]
+    m = re.match(
+        r"(?i)^(?:parlakl\w*|brightness)\s*(?:yuzde|yüzde|%)?\s*(\d{1,3})(?:\s*%)?$",
+        t,
+    )
+    if m:
+        n = min(100, max(0, int(m.group(1))))
+        return [("brightness_control", {"action": "set", "percent": n})]
+    if re.match(r"(?i)^(?:parlakl\w*(?:\s+durumu)?|brightness)$", t):
+        return [("brightness_control", {"action": "get"})]
+    return None
+
+
 def parse_wifi(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if re.match(r"(?i)^(?:wifi|wi-fi|wlan)(?:\s+durumu)?$", t):
@@ -497,6 +550,8 @@ def parse_print(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
         return None
+    if re.match(r"(?i)^(?:yazdir|yazdır|print)$", t):
+        return [("press_keys", {"keys": "ctrl+p"})]
     m = re.match(r"(?i)^(?:yazdir|yazdır|print)\s+(.+)$", t)
     if m:
         raw = _norm(m.group(1))
@@ -1341,6 +1396,12 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
             ),
         ]
 
+    media = parse_media(t)
+    if media:
+        return media
+    bright = parse_brightness(t)
+    if bright:
+        return bright
     ptr = parse_pointer(t)
     if ptr:
         return ptr
@@ -1738,6 +1799,7 @@ Ses
   • ajan dikte / dikteyi bitir; kaydet; bilgisayari kapat (onay)
   • masaustunu goster / gorev gorunumu / sonraki masaustu
   • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
+  • sonraki sarki / parlakligi arttir / yazdir
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir

@@ -213,6 +213,8 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "battery_status",
         "wifi_status",
         "volume_control",
+        "media_control",
+        "brightness_control",
         "copy_path_clipboard",
         "monitor_off",
         "file_info",

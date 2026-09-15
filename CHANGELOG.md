@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.28.0] — 2026-09-15
+
+Sesle sarki, parlaklik ve yazdir (aktif belge).
+
+- `ajan sonraki sarki` / `onceki sarki` / `sarkiyi oynat` / `sarkiyi durdur`
+- `ajan parlakligi arttir` / `parlakligi azalt` / `parlaklik 50`
+- `ajan yazdir` — acik belge (Ctrl+P); `yazdir rapor.txt` dosya
+
 ## [1.27.0] — 2026-09-15
 
 Sesle masaustu, gorev gorunumu, sanal masaustu, pencereye gec.

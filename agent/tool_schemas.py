@@ -67,6 +67,36 @@ class VolumeArgs(_StrictModel):
         return _coerce_int(v, 5)
 
 
+class MediaArgs(_StrictModel):
+    action: Literal["next", "prev", "stop", "play"] = "play"
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "play").strip().lower()
+        if s in {"pause", "toggle"}:
+            return "play"
+        return s
+
+
+class BrightnessArgs(_StrictModel):
+    action: Literal["up", "down", "set", "get"] = "get"
+    percent: int = Field(default=50, ge=0, le=100)
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read"}:
+            return "get"
+        return s
+
+    @field_validator("percent", mode="before")
+    @classmethod
+    def _percent(cls, v: Any) -> int:
+        return max(0, min(_coerce_int(v, 50), 100))
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -495,6 +525,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "unzip_path": ArchiveArgs,
     "battery_status": EmptyArgs,
     "volume_control": VolumeArgs,
+    "media_control": MediaArgs,
+    "brightness_control": BrightnessArgs,
     "wifi_status": EmptyArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
@@ -583,6 +615,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "unzip_path": "Zip arsivini ac",
     "battery_status": "Dizustu pil yuzdesi",
     "volume_control": "Ses: mute / up / down (Windows tuslari)",
+    "media_control": "Medya: next / prev / stop / play (Windows tuslari)",
+    "brightness_control": "Ekran parlakligi: up / down / set / get",
     "wifi_status": "Wi-Fi baglanti durumu",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
@@ -648,6 +682,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "zip_path": ["path"],
     "unzip_path": ["path"],
     "volume_control": ["action"],
+    "media_control": ["action"],
+    "brightness_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

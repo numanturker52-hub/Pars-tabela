@@ -52,6 +52,8 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "unzip_path": actions.unzip_path,
     "battery_status": actions.battery_status,
     "volume_control": actions.volume_control,
+    "media_control": actions.media_control,
+    "brightness_control": actions.brightness_control,
     "wifi_status": actions.wifi_status,
     "rename_path": actions.rename_path,
     "duplicate_path": actions.duplicate_path,

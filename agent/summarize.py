@@ -173,6 +173,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             )
             extra = f" ({o['steps']} adim)" if o.get("steps") else ""
             lines.append(f"Ses {label}{extra}")
+        elif o.get("media"):
+            label = {
+                "next": "sonraki parça",
+                "prev": "önceki parça",
+                "stop": "durduruldu",
+                "play": "oynat/duraklat",
+            }.get(str(o.get("media")), str(o.get("media")))
+            lines.append(f"Medya: {label}")
+        elif o.get("brightness") is not None:
+            lines.append(f"Parlaklık %{o.get('brightness')}")
         elif o.get("keys"):
             keys = str(o.get("keys") or "")
             say = {
@@ -190,6 +200,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "ctrl+c": "Kopyalandı",
                 "ctrl+s": "Kaydedildi",
                 "ctrl+v": "Yapıştırıldı",
+                "ctrl+p": "Yazdır",
                 "home": "Satır başı",
                 "end": "Satır sonu",
             }.get(keys, f"Tuş: {keys}")
