@@ -216,6 +216,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "copy_path_clipboard",
         "monitor_off",
         "file_info",
+        "disk_usage",
     ):
         return SafetyDecision(True, False)
 
@@ -248,6 +249,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "duplicate_path",
         "save_clipboard_image",
         "create_shortcut",
+        "copy_text_clipboard",
     ):
         auto = cfg.get("auto_confirm_write", False)
         return SafetyDecision(True, not auto, "Dosya/yazma islemi")

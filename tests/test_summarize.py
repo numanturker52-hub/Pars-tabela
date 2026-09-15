@@ -300,3 +300,21 @@ def test_summarize_shortcut_temp():
     assert "Kisayol" in text
     assert "Temp" in text
     assert "3" in text
+
+
+def test_summarize_disk_copy_text():
+    text = summarize_tool_outputs(
+        "disk",
+        [
+            {"ok": True, "disk": True, "free": 10 * 1024**3, "total": 100 * 1024**3},
+            {
+                "ok": True,
+                "copied_text": True,
+                "path": r"C:\t\a.txt",
+                "chars": 12,
+            },
+        ],
+    )
+    assert "GB bos" in text
+    assert "Panoya alindi" in text
+    assert "12" in text

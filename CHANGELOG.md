@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.22.0] — 2026-09-15
+
+Disk, yeni klasor, dosya ara, son video/resim/muzik, icerigi panoya.
+
+- `disk durumu` / `bos alan`
+- `yeni klasor notlar` / `masaustunde klasor olustur raporlar`
+- `indirilenlerde ara fatura` / `dosya ara rapor`
+- `son videoyu ac` / `son resmi ac` / `son muzigi ac`
+- `icerigi kopyala rapor.txt` / `bunu panoya kopyala`
+
 ## [1.21.0] — 2026-09-15
 
 Resimler/temp, kisayol, gecici temizle, gorev yoneticisi.

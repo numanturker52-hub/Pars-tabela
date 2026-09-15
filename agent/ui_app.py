@@ -225,6 +225,8 @@ class PCAgentApp(ctk.CTk):
             ("Resimleri listele", "resimleri listele"),
             ("Temp aç", "temp ac"),
             ("Görev yöneticisi", "gorev yoneticisi"),
+            ("Disk durumu", "disk durumu"),
+            ("Son videoyu aç", "son videoyu ac"),
             ("Ekranı anlat", "ekrani anlat"),
             ("Pencereleri listele", "pencereleri listele"),
             ("Sistem bilgisi", "sistem bilgisi"),

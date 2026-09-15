@@ -138,6 +138,8 @@ TOOL_PROGRESS: dict[str, str] = {
     "save_clipboard_image": "Pano resmi kaydediliyor",
     "create_shortcut": "Kısayol oluşturuluyor",
     "empty_temp": "Geçici klasör temizleniyor",
+    "disk_usage": "Disk alanı",
+    "copy_text_clipboard": "İçerik panoya kopyalanıyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -183,6 +185,8 @@ TOOL_DID: dict[str, str] = {
     "save_clipboard_image": "pano resmi",
     "create_shortcut": "kısayol",
     "empty_temp": "temp temizleme",
+    "disk_usage": "disk alanı",
+    "copy_text_clipboard": "içerik kopyalama",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

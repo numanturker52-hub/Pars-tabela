@@ -93,6 +93,10 @@ class TestNewCapabilityTools:
         assert d_sc.needs_confirm is True
         d_tmp = check_tool("empty_temp", {}, {})
         assert d_tmp.needs_confirm is True
+        d_disk = check_tool("disk_usage", {}, {})
+        assert d_disk.allowed is True and d_disk.needs_confirm is False
+        d_txt = check_tool("copy_text_clipboard", {"path": r"C:\t\a.txt"}, {})
+        assert d_txt.needs_confirm is True
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

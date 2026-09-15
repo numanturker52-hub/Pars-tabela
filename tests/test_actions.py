@@ -586,3 +586,37 @@ def test_empty_temp(monkeypatch, tmp_path):
     assert res.get("emptied_temp") is True
     assert res.get("count", 0) >= 1
     assert not junk.exists()
+
+
+def test_disk_usage(tmp_path):
+    from agent.tools.actions import disk_usage
+
+    res = disk_usage(str(tmp_path))
+    assert res["ok"] is True
+    assert res.get("disk") is True
+    assert res["total"] >= res["free"] >= 0
+
+
+def test_copy_text_clipboard(tmp_path, monkeypatch):
+    from agent.tools.actions import copy_text_clipboard
+
+    fp = tmp_path / "a.txt"
+    fp.write_text("merhaba", encoding="utf-8")
+    monkeypatch.setattr(
+        "agent.tools.actions.clipboard_write",
+        lambda text: {"ok": True, "stdout": text},
+    )
+    res = copy_text_clipboard(str(fp))
+    assert res["ok"] is True
+    assert res.get("copied_text") is True
+    assert res["chars"] == 7
+
+
+def test_copy_text_clipboard_binary(tmp_path):
+    from agent.tools.actions import copy_text_clipboard
+
+    fp = tmp_path / "a.bin"
+    fp.write_bytes(b"\x00\x01\x02\xff")
+    res = copy_text_clipboard(str(fp))
+    assert res["ok"] is False
+    assert res.get("error_code") == "not_text"

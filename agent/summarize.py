@@ -206,6 +206,13 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
         elif o.get("emptied_temp"):
             extra = f" ({o.get('skipped', 0)} atlandi)" if o.get("skipped") else ""
             lines.append(f"Temp temizlendi: {o.get('count', 0)} oge{extra}")
+        elif o.get("disk"):
+            free = int(o.get("free") or 0) / (1024**3)
+            total = int(o.get("total") or 0) / (1024**3)
+            lines.append(f"Disk: {free:.1f} GB bos / {total:.1f} GB toplam")
+        elif o.get("copied_text"):
+            extra = " (kesildi)" if o.get("truncated") else ""
+            lines.append(f"Panoya alindi: {o.get('path')} ({o.get('chars', 0)} karakter){extra}")
         elif o.get("deleted"):
             extra = " (geri donusum)" if o.get("trashed") else ""
             lines.append(f"Silindi: {o.get('deleted')}{extra}")

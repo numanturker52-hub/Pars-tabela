@@ -111,7 +111,26 @@ _LATEST_KINDS: dict[str, set[str]] = {
     "video": {".mp4", ".mkv", ".avi", ".webm"},
     "excel": {".xlsx", ".xls", ".csv"},
     "word": {".docx", ".doc"},
+    "muzik": {".mp3", ".wav", ".flac", ".m4a", ".ogg", ".aac"},
 }
+
+_KIND_RE = r"(müziği|muzigi|pdf|resmi|resim|foto|video|excel|word|dosya|muzik|müzik|sarki|şarkı)"
+
+_KIND_FOLDERS = {
+    "resim": "resimler",
+    "foto": "resimler",
+    "video": "videolar",
+    "muzik": "muzik",
+}
+
+
+def _latest_kind(word: str) -> str:
+    w = word.lower()
+    if w in {"müzik", "muzik", "sarki", "şarkı", "sarkı", "muzigi", "müziği"}:
+        return "muzik"
+    if w in {"resim", "resmi"}:
+        return "resim"
+    return w
 
 _WEEKDAYS_TR = (
     "Pazartesi",
@@ -180,7 +199,7 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
     if not m:
         m = re.match(
             r"(?i)^(?:indirilenler(?:de|deki)?\s+)?son\s+"
-            r"(pdf|resim|foto|video|excel|word|dosya)(?:['’]?[yıiuü])?\s*"
+            rf"{_KIND_RE}(?:['’]?(?:yu|yü|yı|yi|n[ıiuü]|[ıiuü]))?\s*"
             r"(?:ac|aç|open|goster|göster)?$",
             t,
         )
@@ -198,7 +217,7 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
     if not m:
         m = re.match(
             r"(?i)^masa[uü]st[uü]ndeki\s+son\s+"
-            r"(pdf|resim|foto|video|excel|word|dosya)(?:['’]?[yıiuü])?\s*"
+            rf"{_KIND_RE}(?:['’]?(?:yu|yü|yı|yi|n[ıiuü]|[ıiuü]))?\s*"
             r"(?:ac|aç|open|goster|göster)?$",
             t,
         )
@@ -225,7 +244,7 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
     if not m:
         m = re.match(
             r"(?i)^belgeler(?:de|deki)?\s+son\s+"
-            r"(pdf|resim|foto|video|excel|word|dosya)(?:['’]?[yıiuü])?\s*"
+            rf"{_KIND_RE}(?:['’]?(?:yu|yü|yı|yi|n[ıiuü]|[ıiuü]))?\s*"
             r"(?:ac|aç|open|goster|göster)?$",
             t,
         )
@@ -234,6 +253,15 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
             kind = m.group(1).lower()
     if not m:
         return None
+    kind = _latest_kind(kind) if kind else ""
+    low_t = t.lower()
+    if (
+        folder_alias == "indirilenler"
+        and kind in _KIND_FOLDERS
+        and "indirilen" not in low_t
+        and "download" not in low_t
+    ):
+        folder_alias = _KIND_FOLDERS[kind]
     suffixes = _LATEST_KINDS.get(kind)
     folder = resolve_path(folder_alias)
     path = latest_file(folder, suffixes)
@@ -529,8 +557,112 @@ def parse_empty_temp(instruction: str) -> list[tuple[str, dict]] | None:
     if re.search(
         r"(?i)(?:gecici|geçici|temp)\s+(?:dosyalar[iı](?:n[iı])?\s+)?(?:sil|temizle|bosalt|boşalt)",
         t,
-    ) or re.match(r"(?i)^(?:temp\s+temizle|temp\s+sil)$", t):
+    )     or re.match(r"(?i)^(?:temp\s+temizle|temp\s+sil)$", t):
         return [("empty_temp", {})]
+    return None
+
+
+def parse_disk(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(
+        r"(?i)^(?:disk(?:\s+(?:durumu|alani|alanı|boslugu|boşluğu))?|"
+        r"bos\s+alan|boş\s+alan)$",
+        t,
+    ):
+        return [("disk_usage", {})]
+    m = re.match(r"(?i)^disk(?:\s+(?:durumu|alani|alanı))?\s+(.+)$", t)
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() not in {"part", "partt", "partı"}:
+            return [("disk_usage", {"path": raw})]
+    return None
+
+
+def parse_copy_text(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    m = re.match(
+        r"(?i)^(?:(?:icerigi|içeriği|icerigini|içeriğini|metni|metnini)\s+kopyala|"
+        r"panoya\s+kopyala)\s+(.+)$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() not in {"bunu", "onu", "sunu", "şunu"}:
+            return [("copy_text_clipboard", {"path": raw})]
+    m = re.match(
+        r"(?i)^(.+?)\s+(?:icerigini|içeriğini|metnini)\s+kopyala$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() not in {"bunu", "onu", "sunu", "şunu", "icerigi", "içeriği"}:
+            return [("copy_text_clipboard", {"path": raw})]
+    return None
+
+
+def parse_mkdir(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    m = re.match(r"(?i)^(?:mkdir|create\s+dir|create\s+folder)\s+(.+)$", t)
+    if m:
+        return [("create_dir", {"path": _norm(m.group(1))})]
+    m = re.match(
+        r"(?i)^(?:yeni\s+)?klas(?:o|ö)r\s+(?:olustur|oluştur|yap)\s+(.+)$",
+        t,
+    )
+    if m:
+        return [("create_dir", {"path": _resolve_show_folder(m.group(1))})]
+    m = re.match(r"(?i)^yeni\s+klas(?:o|ö)r\s+(.+)$", t)
+    if m:
+        return [("create_dir", {"path": _resolve_show_folder(m.group(1))})]
+    m = re.match(
+        r"(?i)^(.+?)(?:nde|nda|[dt][ea])\s+(?:yeni\s+)?klas(?:o|ö)r\s+"
+        r"(?:olustur|oluştur|yap)\s+(.+)$",
+        t,
+    )
+    if m:
+        parent = _resolve_show_folder(m.group(1))
+        name = Path(_norm(m.group(2))).name
+        if not name or name in {".", ".."}:
+            return None
+        return [("create_dir", {"path": str(Path(parent) / name)})]
+    return None
+
+
+def parse_search(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    m = re.match(
+        r"(?i)^(?:ara|search)\s+(.+?)\s+(?:in|içinde|icinde|klasör|klasor)\s+(.+)$",
+        t,
+    )
+    if m:
+        return [("search_files", {"query": _norm(m.group(1)), "root": _norm(m.group(2))})]
+    m = re.match(
+        r"(?i)^(indirilenlerde|indirilenlerdeki|downloadsta|downloads['’]?ta|"
+        r"masa[uü]st[uü]nde|desktop['’]?te|"
+        r"resimlerde|picturesta|"
+        r"videolarda|videosta|"
+        r"muzikte|müzikte|musicte|"
+        r"tempte|gecicede|geçicide|appdata['’]?da)\s+"
+        r"(?:ara|bul)\s+(.+)$",
+        t,
+    )
+    if m:
+        folder = _folder_alias(m.group(1))
+        return [
+            (
+                "search_files",
+                {"query": _norm(m.group(2)), "root": resolve_path(folder)},
+            )
+        ]
+    m = re.match(
+        r"(?i)^(?:dosya\s+ara|dosyayi\s+ara|dosyayı\s+ara|bul)\s+(.+)$",
+        t,
+    )
+    if m:
+        return [("search_files", {"query": _norm(m.group(1)), "root": str(Path.home())})]
+    m = re.match(r"(?i)^(?:ara|search)\s+(.+)$", t)
+    if m:
+        return [("search_files", {"query": _norm(m.group(1)), "root": str(Path.home())})]
     return None
 
 
@@ -575,6 +707,16 @@ def is_followup_phrase(instruction: str) -> bool:
         rf"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
         rf"besinci|beşinci|sonuncu|son)"
         rf"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*{_FOLLOW_VERB}$",
+        t,
+    ):
+        return True
+    if re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu|"
+        r"ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son|"
+        r"\d+\s*[\.)])"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu|sini)?\s+"
+        r"(?:(?:icerigini|içeriğini|metnini)\s+kopyala|panoya\s+kopyala)$",
         t,
     ):
         return True
@@ -718,6 +860,36 @@ def parse_followup(
         else:
             return None
         return _tools_for_verb(m.group(2), _item_path(item))
+
+    m = re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu)\s+"
+        r"(?:(?:icerigini|içeriğini|metnini)\s+kopyala|panoya\s+kopyala)$",
+        t,
+    )
+    if m:
+        if not last_path:
+            return None
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("copy_text_clipboard", {"path": last_path})]
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+"
+        r"(?:(?:icerigini|içeriğini|metnini)\s+kopyala|panoya\s+kopyala)$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("copy_text_clipboard", {"path": _item_path(item)})]
 
     m = re.match(
         r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?"
@@ -1099,6 +1271,12 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     tmpc = parse_empty_temp(t)
     if tmpc:
         return tmpc
+    disk = parse_disk(t)
+    if disk:
+        return disk
+    copyt = parse_copy_text(t)
+    if copyt:
+        return copyt
 
     if re.match(
         r"(?i)^(?:pil|batarya|sarj|şarj)(?:\s+durumu|\s+ne\s+kadar|\s+kac|\s+kaç)?$",
@@ -1161,17 +1339,14 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("web_research", {"query": web_q})]
 
     # ara / search
-    m = re.match(r"(?i)(?:ara|search)\s+(.+?)\s+(?:in|içinde|icinde|klasör|klasor)\s+(.+)", t)
-    if m:
-        return [("search_files", {"query": _norm(m.group(1)), "root": _norm(m.group(2))})]
-    m = re.match(r"(?i)(?:ara|search)\s+(.+)", t)
-    if m:
-        return [("search_files", {"query": _norm(m.group(1)), "root": str(Path.home())})]
+    searched = parse_search(t)
+    if searched:
+        return searched
 
     # klasor olustur
-    m = re.match(r"(?i)(?:klasor olustur|klasör oluştur|mkdir|create dir)\s+(.+)", t)
-    if m:
-        return [("create_dir", {"path": _norm(m.group(1))})]
+    made = parse_mkdir(t)
+    if made:
+        return made
 
     # yaz / write
     m = re.match(r"(?i)(?:yaz|write)\s+(.+?)\s+(?:into|to|dosyaya|->)\s+(.+)", t, re.S)

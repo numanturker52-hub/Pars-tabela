@@ -126,6 +126,9 @@ class TestParseDirect:
             ("open_app", {"target": str(target)})
         ]
         assert parse_direct("son belgeyi ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("son videoyu ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("son resmi ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("son muzigi ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"})
         ]
@@ -197,6 +200,17 @@ class TestParseDirect:
         assert parse_direct("gecici dosyalari sil") == [("empty_temp", {})]
         assert parse_direct("gorev yoneticisi") == [("open_app", {"target": "taskmgr"})]
         assert parse_direct("hesap makinesi") == [("open_app", {"target": "calc"})]
+        assert parse_direct("disk durumu") == [("disk_usage", {})]
+        assert parse_direct("bos alan") == [("disk_usage", {})]
+        assert parse_direct("icerigi kopyala rapor.txt") == [
+            ("copy_text_clipboard", {"path": "rapor.txt"}),
+        ]
+        assert parse_direct("yeni klasor notlar")[0][0] == "create_dir"
+        src = parse_direct("indirilenlerde ara fatura")
+        assert src is not None
+        assert src[0][0] == "search_files"
+        assert src[0][1]["query"] == "fatura"
+        assert parse_direct("dosya ara rapor")[0][0] == "search_files"
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -219,6 +233,32 @@ class TestParseDirect:
     def test_create_dir(self):
         r = parse_direct("mkdir C:\\temp\\new")
         assert r == [("create_dir", {"path": "C:\\temp\\new"})]
+
+    def test_mkdir_on_desktop(self):
+        r = parse_direct("masaustunde klasor olustur raporlar")
+        assert r is not None
+        assert r[0][0] == "create_dir"
+        assert "raporlar" in r[0][1]["path"]
+        assert "Desktop" in r[0][1]["path"]
+
+    def test_latest_media_folder(self, monkeypatch, tmp_path):
+        seen: list[str] = []
+
+        def fake(folder, suffixes=None):
+            seen.append(folder)
+            return str(tmp_path / "x.bin")
+
+        monkeypatch.setattr("agent.fallback.latest_file", fake)
+        parse_direct("son videoyu ac")
+        assert seen and ("Video" in seen[0] or "video" in seen[0].lower())
+        seen.clear()
+        parse_direct("son pdf'i ac")
+        assert seen and "Download" in seen[0]
+
+    def test_ekranda_ara_not_search_files(self):
+        r = parse_direct("ekranda ara kaydet")
+        assert r is not None
+        assert r[0][0] == "find_on_screen"
 
     def test_move_and_copy(self):
         r = parse_direct("kopyala a.txt -> b.txt")
@@ -373,3 +413,10 @@ def test_parse_followup_ordinal_and_copy():
     assert sc is not None
     assert sc[0][0] == "create_shortcut"
     assert sc[0][1]["path"] == r"C:\t\a.txt"
+    assert parse_followup("bunu panoya kopyala", items, r"C:\t\a.txt") == [
+        ("copy_text_clipboard", {"path": r"C:\t\a.txt"}),
+    ]
+    assert parse_followup("ikinciyi icerigini kopyala", items, last) == [
+        ("copy_text_clipboard", {"path": r"C:\t\b.txt"}),
+    ]
+    assert parse_followup("bunu panoya kopyala", items, last) is None

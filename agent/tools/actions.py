@@ -511,6 +511,66 @@ def empty_temp() -> dict:
     }
 
 
+def disk_usage(path: str = "") -> dict:
+    """Surucude bos/toplam alan (shutil)."""
+    raw = (path or "").strip()
+    if raw:
+        target = Path(resolve_path(raw))
+        if target.is_file():
+            target = target.parent
+        probe = str(target)
+    else:
+        probe = str(Path.home())
+    try:
+        usage = shutil.disk_usage(probe)
+    except OSError as e:
+        return _fail("disk_failed", str(e), path=probe)
+    return {
+        "ok": True,
+        "disk": True,
+        "path": probe,
+        "total": usage.total,
+        "used": usage.used,
+        "free": usage.free,
+    }
+
+
+def copy_text_clipboard(path: str) -> dict:
+    """Metin dosyasinin icerigini panoya kopyala."""
+    src = Path(resolve_path(path))
+    if not src.exists() or not src.is_file():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    try:
+        sample = src.read_bytes()[:8192]
+    except OSError as e:
+        return _fail("read_failed", str(e))
+    if b"\x00" in sample:
+        return _fail("not_text", "Metin dosyasi degil")
+    text = ""
+    for enc in ("utf-8", "utf-8-sig", "cp1254"):
+        try:
+            text = src.read_text(encoding=enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        return _fail("not_text", "Metin dosyasi degil")
+    truncated = False
+    if len(text) > 1_000_000:
+        text = text[:1_000_000]
+        truncated = True
+    wr = clipboard_write(text)
+    if not wr.get("ok"):
+        return wr
+    return {
+        "ok": True,
+        "path": str(src),
+        "copied_text": True,
+        "chars": len(text),
+        "truncated": truncated,
+    }
+
+
 _VK_VOLUME_MUTE = 0xAD
 _VK_VOLUME_DOWN = 0xAE
 _VK_VOLUME_UP = 0xAF

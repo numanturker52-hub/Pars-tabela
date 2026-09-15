@@ -45,6 +45,10 @@ class DestArgs(_StrictModel):
     destination: str = ""
 
 
+class OptionalPathArgs(_StrictModel):
+    path: str = ""
+
+
 class VolumeArgs(_StrictModel):
     action: Literal["mute", "up", "down"] = "mute"
     steps: int = Field(default=5, ge=1, le=50)
@@ -498,6 +502,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "save_clipboard_image": DestArgs,
     "create_shortcut": ArchiveArgs,
     "empty_temp": EmptyArgs,
+    "disk_usage": OptionalPathArgs,
+    "copy_text_clipboard": PathArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -581,6 +587,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "save_clipboard_image": "Panodaki resmi PNG kaydet",
     "create_shortcut": "Masaustune kisayol olustur",
     "empty_temp": "Kullanici TEMP klasorunu temizle",
+    "disk_usage": "Disk bos/toplam alan",
+    "copy_text_clipboard": "Metin dosyasini panoya kopyala",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -636,6 +644,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "print_path": ["path"],
     "file_info": ["path"],
     "create_shortcut": ["path"],
+    "copy_text_clipboard": ["path"],
 }
 
 

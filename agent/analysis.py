@@ -90,6 +90,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "save_clipboard_image",
         "create_shortcut",
         "empty_temp",
+        "copy_text_clipboard",
         "minimize_all_windows",
         "create_dir",
         "run_powershell",
