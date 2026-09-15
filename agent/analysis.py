@@ -80,6 +80,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "open_app",
         "kill_process",
         "clipboard_write",
+        "clipboard_restore",
+        "clipboard_clear_history",
         "remember",
         "schedule_task",
         "remind",

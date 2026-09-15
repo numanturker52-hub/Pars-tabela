@@ -76,6 +76,28 @@ def test_task_lifecycle(cfg):
     assert db.delete_task(tid)
 
 
+def test_clipboard_history_roundtrip(cfg):
+    from agent.db.database import CLIP_KEEP
+
+    db = Database(cfg["database"])
+    assert db.add_clip("  ") is None
+    first = db.add_clip("alfa")
+    again = db.add_clip("alfa")
+    assert first == again
+    second = db.add_clip("beta")
+    assert second != first
+    clips = db.list_clips()
+    assert [c["text"] for c in clips] == ["beta", "alfa"]
+    assert db.get_clip_by_index(1)["text"] == "beta"
+    assert db.get_clip_by_index(2)["text"] == "alfa"
+    for i in range(CLIP_KEEP + 5):
+        db.add_clip(f"n{i}")
+    leftover = db.list_clips(limit=CLIP_KEEP)
+    assert len(leftover) == CLIP_KEEP
+    assert db.clear_clips() == CLIP_KEEP
+    assert db.list_clips() == []
+
+
 def test_migrate_legacy_logs_warning(cfg, caplog):
     import logging
 

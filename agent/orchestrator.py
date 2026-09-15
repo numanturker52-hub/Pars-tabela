@@ -32,6 +32,7 @@ from agent.scheduler import TaskScheduler
 from agent.startup import disable_startup, enable_startup, startup_status
 from agent.summarize import clean_llm_answer, summarize_tool_outputs
 from agent.tool_schemas import validate_tool_args
+from agent.tools.actions import clipboard_write
 from agent.tools.registry import TOOL_MAP
 from agent.tools.screen import screen_capture
 from agent.ui_helpers import schedule_created_hint
@@ -73,6 +74,7 @@ class AgentOrchestrator:
         if enable_scheduler:
             self.scheduler.start()
             self.watcher.start()
+            self.watcher.ensure_clipboard()
 
     def _setup_log(self, path: str) -> logging.Logger:
         logger = logging.getLogger("pc_agent")
@@ -236,6 +238,29 @@ class AgentOrchestrator:
         if name == "index_status":
             return self.indexer.status()
 
+        if name == "clipboard_history":
+            clips = self.db.list_clips(limit=int(args.get("limit") or 20))
+            return {"ok": True, "clips": clips, "count": len(clips)}
+
+        if name == "clipboard_restore":
+            row = self.db.get_clip_by_index(int(args.get("index") or 0))
+            if not row:
+                return {"ok": False, "error": "Pano gecmisi bu sirada yok"}
+            written = clipboard_write(str(row.get("text") or ""))
+            if not written.get("ok"):
+                return written
+            preview = str(row.get("text") or "").replace("\n", " ")[:120]
+            return {
+                "ok": True,
+                "restored": True,
+                "index": row["index"],
+                "text": preview,
+            }
+
+        if name == "clipboard_clear_history":
+            n = self.db.clear_clips()
+            return {"ok": True, "cleared_clips": n}
+
         if name == "notify":
             return show_toast(args.get("title") or "PC Agent", args.get("message") or "")
 
@@ -335,6 +360,11 @@ class AgentOrchestrator:
             if isinstance(result, dict) and result.get("ok") is False:
                 self._tool_errors = True
                 self._last_tool_error = result
+            if name == "clipboard_write" and isinstance(result, dict) and result.get("ok"):
+                try:
+                    self.db.add_clip(str(args.get("text") or ""))
+                except Exception:
+                    self.logger.exception("Pano gecmisi yazilamadi")
             return result
         except TypeError as e:
             return {"ok": False, "error": f"Parametre hatasi: {e}"}

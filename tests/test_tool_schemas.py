@@ -84,3 +84,8 @@ class TestNotifyStartupSchema:
         assert err is None
         assert args["minutes"] == 7
         assert args["hours"] == 0
+
+    def test_clipboard_restore_index(self):
+        args, err = validate_tool_args("clipboard_restore", {"index": "2"})
+        assert err is None
+        assert args["index"] == 2

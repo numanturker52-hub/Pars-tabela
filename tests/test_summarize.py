@@ -160,3 +160,21 @@ def test_summarize_notify_and_startup():
     assert "Bildirim:" in text
     assert "Windows acilisinda acik" in text
     assert "Baslangictan kaldirildi" in text
+
+
+def test_summarize_clipboard_history():
+    text = summarize_tool_outputs(
+        "pano",
+        [
+            {
+                "ok": True,
+                "count": 1,
+                "clips": [{"index": 1, "text": "kopya metin"}],
+            },
+            {"ok": True, "restored": True, "index": 1, "text": "kopya metin"},
+            {"ok": True, "cleared_clips": 3},
+        ],
+    )
+    assert "pano kaydi" in text.lower() or "1 pano" in text
+    assert "Panoya alindi" in text
+    assert "temizlendi" in text

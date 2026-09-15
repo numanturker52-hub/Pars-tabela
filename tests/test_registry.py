@@ -25,6 +25,9 @@ _SPECIAL = {
     "enable_startup",
     "disable_startup",
     "startup_status",
+    "clipboard_history",
+    "clipboard_restore",
+    "clipboard_clear_history",
 }
 
 

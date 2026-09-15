@@ -199,6 +199,10 @@ class WatchManager:
         )
         self._clip_thread.start()
 
+    def ensure_clipboard(self) -> None:
+        """Pano gecmisi icin izlemeyi izleyici olmasa da ac."""
+        self._start_clipboard()
+
     def _clipboard_loop(self) -> None:
         while not self._clip_stop.wait(1.5):
             self.poll_clipboard()
@@ -214,6 +218,12 @@ class WatchManager:
         if text == self._clip_last:
             return
         self._clip_last = text
+        add_clip = getattr(self.db, "add_clip", None)
+        if callable(add_clip) and str(text).strip():
+            try:
+                add_clip(text)
+            except Exception:
+                self.logger.exception("Pano gecmisi yazilamadi")
         try:
             watches = [w for w in self.db.list_watches(enabled_only=True) if is_clipboard_watch(w)]
         except Exception:

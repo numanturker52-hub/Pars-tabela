@@ -51,6 +51,10 @@ class TestNewCapabilityTools:
         assert d2.allowed is True and d2.needs_confirm is False
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
+        d4 = check_tool("clipboard_history", {}, {})
+        assert d4.allowed is True and d4.needs_confirm is False
+        d5 = check_tool("clipboard_restore", {"index": 1}, {})
+        assert d5.needs_confirm is False
 
     def test_startup_needs_confirm(self):
         d = check_tool("enable_startup", {"mode": "ui"}, {})

@@ -217,6 +217,7 @@ class PCAgentApp(ctk.CTk):
             ("İzleyiciler", "izleyiciler"),
             ("İndeks durumu", "indeks durumu"),
             ("Başlangıç durumu", "baslangic durumu"),
+            ("Pano geçmişi", "pano gecmisi"),
             ("Ne öğrendin?", "ne ogrendin"),
             ("İnternet araştır", "internette ara Python 3.12 yenilikleri"),
             ("Kod modu", "kod modu"),

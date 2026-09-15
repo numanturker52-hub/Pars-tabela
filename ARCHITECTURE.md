@@ -70,6 +70,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 ### Proaktif tetikleyiciler (`agent/watcher.py`)
 
 - `WatchManager` — `watchdog` ile klasor izler; `path=clipboard` kayitlari pano degisikliginde tetiklenir (`{text}`).
+- Pano gecmisi: `clipboard_history` tablosu (son 50). `ensure_clipboard()` zamanlayici acilinca kopyalari kaydeder.
 - Cekirdek mantik (`event_matches`, `_should_fire`) kutuphaneden bagimsiz ve birim testli.
 - Kayitlar SQL `watches` tablosunda; araclar: `watch_folder`, `list_watches`, `cancel_watch`, `enable_watch`, `disable_watch` (orchestrator'da ozel ele alinir, her degisiklikte `reload`).
 - Daemon acilista `scheduler.start()` + `watcher.start()`; Ctrl+C ikisini de durdurur.

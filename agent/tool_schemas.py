@@ -105,6 +105,24 @@ class ClipboardWriteArgs(_StrictModel):
     text: str
 
 
+class ClipboardHistoryArgs(_StrictModel):
+    limit: int = Field(default=20, ge=1, le=50)
+
+    @field_validator("limit", mode="before")
+    @classmethod
+    def _limit(cls, v: Any) -> int:
+        return _coerce_int(v, 20)
+
+
+class ClipboardRestoreArgs(_StrictModel):
+    index: int = Field(ge=1, le=50)
+
+    @field_validator("index", mode="before")
+    @classmethod
+    def _index(cls, v: Any) -> int:
+        return _coerce_int(v, 1)
+
+
 class WebSearchArgs(_StrictModel):
     query: str = Field(min_length=1)
     max_results: int = Field(default=5, ge=1, le=10)
@@ -379,6 +397,9 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "kill_process": KillProcessArgs,
     "clipboard_read": EmptyArgs,
     "clipboard_write": ClipboardWriteArgs,
+    "clipboard_history": ClipboardHistoryArgs,
+    "clipboard_restore": ClipboardRestoreArgs,
+    "clipboard_clear_history": EmptyArgs,
     "remember": RememberArgs,
     "schedule_task": ScheduleTaskArgs,
     "list_scheduled_tasks": EmptyArgs,
@@ -439,6 +460,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "kill_process": "Sureci PID ile sonlandir",
     "clipboard_read": "Panodaki metni oku",
     "clipboard_write": "Panoya metin yaz",
+    "clipboard_history": "Son kopyalanan metinleri listele",
+    "clipboard_restore": "Pano gecmisinden kaydi panoya geri al (1=en yeni)",
+    "clipboard_clear_history": "Pano gecmisini sil",
     "remember": "Kullanici tercihini kalici hafizaya kaydet",
     "schedule_task": "Talimati belirli saatte/tekrarla SQL gorev tablosuna kaydet",
     "list_scheduled_tasks": "Zamanlanmis gorevleri listele",
@@ -496,6 +520,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "open_app": ["target"],
     "kill_process": ["pid"],
     "clipboard_write": ["text"],
+    "clipboard_restore": ["index"],
     "remember": ["key", "value"],
     "schedule_task": ["instruction", "schedule_type", "schedule_value"],
     "cancel_scheduled_task": ["task_id"],

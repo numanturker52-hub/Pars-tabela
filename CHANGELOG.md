@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.10.0] — 2026-09-15
+
+Kisisel kullanim: kopyalanan metinler kaybolmasin.
+
+- Pano gecmisi (SQLite, son 50, tekrarlar birlestirilir)
+- Arayuz/daemon acikken kopyalar otomatik kaydolur
+- `pano gecmisi`, `pano 2` (1=en yeni), `pano gecmisini sil`
+- `clipboard_write` de gecmise eklenir
+
 ## [1.9.0] — 2026-09-15
 
 Kisisel kullanim: kisa hatirlatma, bildirim olarak duser.

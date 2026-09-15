@@ -36,6 +36,7 @@ KURALLAR:
 - Ekranda tiklama/yazma/pencere: mouse_click, click_text, type_text, press_keys, activate_window.
 - Ekranda bir sey yapmadan once genelde screen_describe veya find_on_screen kullan.
 - Bir klasorde degisiklikte watch_folder; panoda degisiklikte watch_clipboard.
+- Pano gecmisi: clipboard_history, clipboard_restore (1=en yeni).
 - Belgelerde anlam bazli arama icin once index_documents sonra search_documents.
 - Arka plan sonucu icin notify; Windows acilisinda baslatmak icin enable_startup.
 - Bir arac hata verirse ayni parametreyle tekrar deneme; duzelt veya baska yol dene.

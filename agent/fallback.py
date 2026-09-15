@@ -162,6 +162,15 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         )
         if m:
             return [("watch_clipboard", {"instruction": _norm(m.group(1))})]
+        if re.search(r"(?i)gecmisini\s+sil|gecmisi\s+sil|history\s+clear", t):
+            return [("clipboard_clear_history", {})]
+        if re.search(r"(?i)ge[cç]mi[sş]i|clipboard\s+history", t):
+            return [("clipboard_history", {})]
+        m = re.match(
+            r"(?i)(?:pano|clipboard)\s+(?:yapistir|yapıştır|geri|al|restore)?\s*#?(\d+)$", t
+        )
+        if m:
+            return [("clipboard_restore", {"index": int(m.group(1))})]
         if "yaz" in low or "write" in low:
             m = re.search(r"(?i)(?:yaz|write)\s+(.+)", t)
             if m:
@@ -275,6 +284,8 @@ Ekran ve masaustu:
   one getir Chrome
   tikla Kaydet
   panoyu izle icin belgelerde ara {{text}}
+  pano gecmisi
+  pano 2
   bildirim goster Gorev bitti
   baslangica ekle
   baslangic durumu
@@ -345,6 +356,7 @@ Belge indeksi
 Klasor izleme
   • izle <klasor> icin <talimat>
   • panoyu izle icin <talimat>
+  • pano gecmisi / pano 2 — son kopyalananlari geri al
   • izleyiciler
 
 Internet arastirma

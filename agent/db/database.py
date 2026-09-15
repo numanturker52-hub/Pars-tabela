@@ -9,6 +9,9 @@ from pathlib import Path
 
 logger = logging.getLogger("pc_agent.db")
 
+CLIP_KEEP = 50
+CLIP_MAX_CHARS = 4000
+
 
 class Database:
     """SQL veritabani katmani (SQLite)."""
@@ -449,3 +452,57 @@ class Database:
                 (limit,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def add_clip(self, text: str) -> int | None:
+        body = (text or "").strip()
+        if not body:
+            return None
+        body = body[:CLIP_MAX_CHARS]
+        now = self._now()
+        with self._connection() as c:
+            last = c.execute(
+                "SELECT id, text FROM clipboard_history ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if last and last["text"] == body:
+                return int(last["id"])
+            cur = c.execute(
+                "INSERT INTO clipboard_history(text, created_at) VALUES(?,?)",
+                (body, now),
+            )
+            clip_id = int(cur.lastrowid)
+            extras = c.execute("SELECT id FROM clipboard_history ORDER BY id DESC").fetchall()
+            if len(extras) > CLIP_KEEP:
+                drop = [int(r["id"]) for r in extras[CLIP_KEEP:]]
+                c.executemany(
+                    "DELETE FROM clipboard_history WHERE id=?",
+                    [(i,) for i in drop],
+                )
+        return clip_id
+
+    def list_clips(self, limit: int = 20) -> list[dict]:
+        n = max(1, min(int(limit or 20), CLIP_KEEP))
+        with self._connection() as c:
+            rows = c.execute(
+                "SELECT id, text, created_at FROM clipboard_history ORDER BY id DESC LIMIT ?",
+                (n,),
+            ).fetchall()
+        out: list[dict] = []
+        for i, row in enumerate(rows, 1):
+            item = dict(row)
+            item["index"] = i
+            out.append(item)
+        return out
+
+    def get_clip_by_index(self, index: int) -> dict | None:
+        clips = self.list_clips(limit=CLIP_KEEP)
+        for row in clips:
+            if int(row["index"]) == int(index):
+                return row
+        return None
+
+    def clear_clips(self) -> int:
+        with self._connection() as c:
+            cur = c.execute("SELECT COUNT(*) AS n FROM clipboard_history")
+            n = int(cur.fetchone()["n"])
+            c.execute("DELETE FROM clipboard_history")
+        return n

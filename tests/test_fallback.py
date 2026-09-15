@@ -131,6 +131,12 @@ class TestParseDirect:
         assert parse_direct("baslangictan kaldir") == [("disable_startup", {})]
         assert parse_direct("baslangic durumu") == [("startup_status", {})]
 
+    def test_clipboard_history_cmds(self):
+        assert parse_direct("pano gecmisi") == [("clipboard_history", {})]
+        assert parse_direct("pano 2") == [("clipboard_restore", {"index": 2})]
+        assert parse_direct("pano gecmisini sil") == [("clipboard_clear_history", {})]
+        assert parse_direct("pano") == [("clipboard_read", {})]
+
     def test_recursive_hint_in_klasorundeki(self):
         r = parse_direct("pas klasorundeki dosyalari alt klasorler dahil listele")
         assert r is not None

@@ -101,3 +101,11 @@ CREATE TABLE IF NOT EXISTS doc_chunks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_doc_chunks_path ON doc_chunks(path);
+
+CREATE TABLE IF NOT EXISTS clipboard_history (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    text        TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_clip_history_id ON clipboard_history(id DESC);

@@ -184,9 +184,13 @@ class _ClipDB(_ListDB):
     def __init__(self, watches):
         super().__init__(watches)
         self.fired = []
+        self.clips = []
 
     def mark_watch_fired(self, wid):
         self.fired.append(wid)
+
+    def add_clip(self, text):
+        self.clips.append(text)
 
 
 def test_poll_clipboard_fires_on_change(monkeypatch):
@@ -216,6 +220,7 @@ def test_poll_clipboard_fires_on_change(monkeypatch):
     mgr.poll_clipboard()  # change
     assert db.fired == [8]
     assert calls and "https://ornek.com" in calls[0]
+    assert db.clips == ["https://ornek.com"]
 
 
 def test_start_clipboard_without_watchdog(monkeypatch):

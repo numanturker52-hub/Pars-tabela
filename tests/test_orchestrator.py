@@ -426,6 +426,7 @@ def test_daemon_style_orchestrator_still_requires_confirm(cfg, tmp_path):
         assert result.get("error_code") == "confirm_required"
     finally:
         orch.scheduler.stop()
+        orch.watcher.stop()
 
 
 def test_remind_tool_schedules_notify(agent):
@@ -441,3 +442,23 @@ def test_run_relative_reminder(agent):
     out = agent.run("5 dakika sonra hatirlat kahve")
     assert "planlandi" in out.lower() or "Gorev" in out
     assert "bildirim goster kahve" in out.lower() or "kahve" in out.lower()
+
+
+def test_clipboard_history_tools(agent, monkeypatch):
+    agent.db.add_clip("bir")
+    agent.db.add_clip("iki")
+    listed = agent._execute_tool("clipboard_history", {})
+    assert listed["ok"] is True
+    assert listed["count"] == 2
+    assert listed["clips"][0]["text"] == "iki"
+    written: list[str] = []
+    monkeypatch.setattr(
+        "agent.orchestrator.clipboard_write",
+        lambda t: written.append(t) or {"ok": True},
+    )
+    restored = agent._execute_tool("clipboard_restore", {"index": 2})
+    assert restored["ok"] is True
+    assert written == ["bir"]
+    cleared = agent._execute_tool("clipboard_clear_history", {})
+    assert cleared["cleared_clips"] == 2
+    assert agent.db.list_clips() == []

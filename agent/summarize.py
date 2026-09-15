@@ -77,7 +77,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(o.get("description") or "")
             if o.get("path"):
                 lines.append(f"Goruntu: {o['path']}")
-        elif "text" in o and "url" not in o:
+        elif "text" in o and "url" not in o and not o.get("restored"):
             body = (o.get("text") or "").strip()
             lines.append(body[:2000] if body else "(Ekranda okunabilir metin yok)")
         elif "windows" in o:
@@ -153,6 +153,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(
                 "Baslangictan kaldirildi" if o.get("removed") else "Baslangicta zaten yoktu"
             )
+        elif "clips" in o:
+            clips = o.get("clips") or []
+            lines.append(f"{o.get('count', len(clips))} pano kaydi")
+            for c in clips[:20]:
+                preview = str(c.get("text") or "").replace("\n", " ")[:80]
+                lines.append(f"  {c.get('index')}. {preview}")
+        elif o.get("restored"):
+            lines.append(f"Panoya alindi #{o.get('index')}: {o.get('text', '')}")
+        elif "cleared_clips" in o:
+            lines.append(f"Pano gecmisi temizlendi ({o.get('cleared_clips', 0)} kayit)")
         elif "path" in o:
             lines.append(f"Tamam: {o.get('path') or o.get('destination') or o.get('opened')}")
         else:
