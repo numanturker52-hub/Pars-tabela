@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.17] — 2026-09-15
+
+### Guvenilirlik / Operasyon
+- Log rotasyonu: `agent.log` artik `RotatingFileHandler` (2 MB, 3 yedek)
+- `audit.jsonl` boyut tabanli dondurme (2 MB, 3 yedek); daemon uzun sure
+  calissa bile disk sinirsiz buyumez
+
 ## [1.1.16] — 2026-09-15
 
 ### Guvenlik

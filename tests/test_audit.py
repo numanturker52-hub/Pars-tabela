@@ -36,6 +36,20 @@ def test_audit_writes_jsonl(tmp_path):
     assert second["error_code"] == "file_not_found"
 
 
+def test_audit_rotates_when_oversized(tmp_path):
+    p = tmp_path / "audit.jsonl"
+    log = AuditLog(str(p), max_bytes=200, backups=2)
+    for _ in range(50):
+        log.record(tool="x", note="a" * 50)
+    # dondurulmus yedek olusmali, aktif dosya sinir civari kalmali
+    assert (tmp_path / "audit.jsonl.1").exists()
+    # backups=2 oldugundan .3 asla olusmamali
+    assert not (tmp_path / "audit.jsonl.3").exists()
+    # aktif dosya hala gecerli JSONL
+    last = p.read_text(encoding="utf-8").strip().splitlines()
+    assert json.loads(last[-1])["tool"] == "x"
+
+
 def test_orchestrator_writes_audit(agent):
     agent._execute_tool("list_scheduled_tasks", {})
     path = agent.cfg["audit_log"]

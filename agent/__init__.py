@@ -1,3 +1,3 @@
 """PC Agent — yerel talimat uygulayıcı."""
 
-__version__ = "1.1.16"
+__version__ = "1.1.17"

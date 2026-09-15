@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import time
+from logging.handlers import RotatingFileHandler
 
 from agent.analysis import (
     ANALYSIS_BLOCKED_TOOLS,
@@ -61,7 +62,7 @@ class AgentOrchestrator:
         logger = logging.getLogger("pc_agent")
         logger.setLevel(logging.INFO)
         if not logger.handlers:
-            fh = logging.FileHandler(path, encoding="utf-8")
+            fh = RotatingFileHandler(path, maxBytes=2_000_000, backupCount=3, encoding="utf-8")
             fh.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
             logger.addHandler(fh)
         return logger
