@@ -11,6 +11,8 @@ def test_defaults_keys():
     assert DEFAULTS["code_auto_run"] is False
     assert DEFAULTS["code_project"]
     assert DEFAULTS["notifications"] is True
+    assert DEFAULTS["hands_free"] is False
+    assert DEFAULTS["wake_word"] == "ajan"
 
 
 def test_load_config_paths(tmp_path, monkeypatch):
@@ -43,7 +45,7 @@ def test_star_keeps_unrestricted(tmp_path, monkeypatch):
 
 
 def test_version():
-    assert __version__ == "1.22.0"
+    assert __version__ == "1.23.0"
 
 
 def test_relative_code_project_is_absolute(tmp_path, monkeypatch):

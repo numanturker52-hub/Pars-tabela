@@ -40,6 +40,8 @@ class AgentSettings(BaseModel):
     scheduler_poll_seconds: int = Field(default=15, ge=5, le=3600)
     scheduled_auto_confirm: bool = False
     voice_reply: bool = False
+    hands_free: bool = False
+    wake_word: str = "ajan"
     voice_lang: str = "tr-TR"
     stt_engine: str = "auto"
     vosk_model_path: str = "models/vosk-tr"
@@ -152,6 +154,7 @@ RUNTIME_FLAG_KEYS = (
     "auto_confirm_delete",
     "auto_confirm_gui",
     "voice_reply",
+    "hands_free",
     "notifications",
 )
 

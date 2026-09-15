@@ -8,6 +8,7 @@ from pathlib import Path
 from agent.config import ROOT
 
 _tts_lock = threading.Lock()
+_speaking = threading.Event()
 _vosk_model = None
 _vosk_model_path: str | None = None
 
@@ -86,19 +87,16 @@ def _get_vosk_model(model_path: Path):
     return _vosk_model
 
 
-def speak(text: str, rate: int = 175) -> dict:
-    """Sesli yanit — Windows SAPI (pyttsx3, yerel)."""
-    try:
-        import pyttsx3
-    except ImportError:
-        return {"ok": False, "error": "pyttsx3 yok: pip install pyttsx3"}
+def is_speaking() -> bool:
+    return _speaking.is_set()
 
-    clean = _clean_for_speech(text)
-    if not clean:
-        return {"ok": False, "error": "Okunacak metin yok"}
 
-    def _run():
-        with _tts_lock:
+def _tts_say(clean: str, rate: int) -> None:
+    import pyttsx3
+
+    with _tts_lock:
+        _speaking.set()
+        try:
             engine = pyttsx3.init()
             engine.setProperty("rate", rate)
             for v in engine.getProperty("voices"):
@@ -108,8 +106,36 @@ def speak(text: str, rate: int = 175) -> dict:
                     break
             engine.say(clean[:2500])
             engine.runAndWait()
+        finally:
+            _speaking.clear()
 
-    threading.Thread(target=_run, daemon=True).start()
+
+def speak(text: str, rate: int = 175) -> dict:
+    """Sesli yanit — Windows SAPI (pyttsx3, yerel)."""
+    try:
+        import pyttsx3  # noqa: F401
+    except ImportError:
+        return {"ok": False, "error": "pyttsx3 yok: pip install pyttsx3"}
+
+    clean = _clean_for_speech(text)
+    if not clean:
+        return {"ok": False, "error": "Okunacak metin yok"}
+
+    threading.Thread(target=_tts_say, args=(clean, rate), daemon=True).start()
+    return {"ok": True, "spoken_chars": len(clean)}
+
+
+def speak_sync(text: str, rate: int = 175) -> dict:
+    """TTS bitene kadar bekler (sesli onay)."""
+    try:
+        import pyttsx3  # noqa: F401
+    except ImportError:
+        return {"ok": False, "error": "pyttsx3 yok: pip install pyttsx3"}
+
+    clean = _clean_for_speech(text)
+    if not clean:
+        return {"ok": False, "error": "Okunacak metin yok"}
+    _tts_say(clean, rate)
     return {"ok": True, "spoken_chars": len(clean)}
 
 

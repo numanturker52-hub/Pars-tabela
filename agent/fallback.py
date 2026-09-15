@@ -1595,8 +1595,12 @@ Ogrenme (otomatik)
   • ogrenmeyi sil <anahtar>
 
 Ses
+  • Eller serbest: 'eller serbest' / 'dinlemeyi baslat'
+  • Uyandirma: ajan <komut>  (sadece 'ajan' deyince sonraki cumle)
+  • Durdur: dinlemeyi durdur
+  • Onay: evet / hayir (fare gerekmez)
   • Mikrofon butonu veya sesli komut
-  • Sesli yanit: arayuzde "Sesli yanit" acin
+  • Sesli yanit otomatik (eller serbest)
   • ses durum — kontrol
 
 Ekran ve masaustu

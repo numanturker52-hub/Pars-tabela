@@ -1,0 +1,40 @@
+from agent.handsfree import (
+    extract_command,
+    parse_confirm_speech,
+    parse_handsfree_cmd,
+    wake_words,
+)
+
+
+def test_wake_words_default():
+    assert wake_words({}) == ["ajan"]
+    assert wake_words({"wake_word": "ajan, agent"}) == ["ajan", "agent"]
+    assert wake_words({"wake_word": ""}) == []
+
+
+def test_parse_handsfree_start_stop():
+    assert parse_handsfree_cmd("eller serbest") == "start"
+    assert parse_handsfree_cmd("dinlemeyi baslat") == "start"
+    assert parse_handsfree_cmd("ajan dinlemeyi durdur") == "stop"
+    assert parse_handsfree_cmd("dinlemeyi durdur") == "stop"
+    assert parse_handsfree_cmd("eller serbest kapat") == "stop"
+    assert parse_handsfree_cmd("chrome ac") is None
+
+
+def test_extract_command_requires_wake():
+    words = ["ajan"]
+    assert extract_command("pencereleri kucult", words) is None
+    assert extract_command("ajan", words) == ""
+    assert extract_command("ajan pencereleri kucult", words) == "pencereleri kucult"
+    assert extract_command("hey ajan chrome ac", words) == "chrome ac"
+    assert extract_command("pencereleri kucult", words, primed=True) == "pencereleri kucult"
+    assert extract_command("chrome ac", []) == "chrome ac"
+
+
+def test_parse_confirm_speech():
+    assert parse_confirm_speech("evet") is True
+    assert parse_confirm_speech("tamam") is True
+    assert parse_confirm_speech("hayir") is False
+    assert parse_confirm_speech("iptal") is False
+    assert parse_confirm_speech("") is None
+    assert parse_confirm_speech("belki") is None

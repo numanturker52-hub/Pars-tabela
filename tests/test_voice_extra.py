@@ -110,6 +110,12 @@ def test_speak_empty():
     assert speak("   ")["ok"] is False
 
 
+def test_speak_sync_empty():
+    from agent.voice import speak_sync
+
+    assert speak_sync("   ")["ok"] is False
+
+
 def test_speak_without_pyttsx3():
     import builtins
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.23.0] — 2026-09-15
+
+Eller serbest: surekli dinleme, ajan uyandirma, sesli onay.
+
+- `eller serbest` / `dinlemeyi baslat` — mikrofon acik kalir
+- `ajan pencereleri kucult` — wake kelimesi (varsayilan: ajan)
+- sadece `ajan` deyince sonraki cumle komuttur
+- `dinlemeyi durdur` / Mic ON — kapat
+- Onay: evet / hayir (fare yok)
+- Windows ile baslat + eller serbest = acilista dinler
+
 ## [1.22.0] — 2026-09-15
 
 Disk, yeni klasor, dosya ara, son video/resim/muzik, icerigi panoya.

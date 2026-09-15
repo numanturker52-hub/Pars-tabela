@@ -16,6 +16,7 @@ import customtkinter as ctk
 
 from agent.brain import ollama_available, ollama_models
 from agent.config import load_config, save_user_flags
+from agent.handsfree import extract_command, parse_confirm_speech, parse_handsfree_cmd, wake_words
 from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
@@ -26,7 +27,15 @@ from agent.ui_helpers import (
     format_tool_progress,
     system_panel_snapshot,
 )
-from agent.voice import listen, offline_stt_ready, speak, stt_available, tts_available
+from agent.voice import (
+    is_speaking,
+    listen,
+    offline_stt_ready,
+    speak,
+    speak_sync,
+    stt_available,
+    tts_available,
+)
 
 # ── Tema ──────────────────────────────────────────────────────
 ctk.set_appearance_mode("dark")
@@ -64,6 +73,10 @@ class PCAgentApp(ctk.CTk):
         self._busy = False
         self._listening = False
         self._voice_reply = bool(self.cfg.get("voice_reply", False))
+        self._hands_free = bool(self.cfg.get("hands_free", False))
+        self._hf_hold = False
+        self._hf_primed = False
+        self._hf_thread: threading.Thread | None = None
         self._confirm = ConfirmBridge()
         self._system_panel = None
 
@@ -72,13 +85,33 @@ class PCAgentApp(ctk.CTk):
         self._refresh_status()
         self._schedule_task_poll()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        if self._hands_free and stt_available(self.cfg):
+            self.after(800, lambda: self._set_hands_free(True, persist=False))
 
     # ── Onay (GUI thread) ─────────────────────────────────────
 
     def _thread_safe_confirm(self, description: str) -> bool:
+        if self._hands_free and stt_available(self.cfg):
+            return self._voice_confirm(description)
         self._confirm.begin()
         self.after(0, lambda: self._show_confirm_dialog(description))
         return self._confirm.wait()
+
+    def _voice_confirm(self, description: str) -> bool:
+        speak_sync(f"Onay gerekli. {description}. Evet veya hayır deyin.")
+        lang = self.cfg.get("voice_lang", "tr-TR")
+        for _ in range(2):
+            res = listen(timeout=10, phrase_limit=4, language=lang, cfg=self.cfg)
+            ans = parse_confirm_speech((res or {}).get("text") or "")
+            if ans is True:
+                speak_sync("Tamam.")
+                return True
+            if ans is False:
+                speak_sync("İptal.")
+                return False
+            speak_sync("Evet veya hayır deyin.")
+        speak_sync("Yanıt alınamadı, iptal.")
+        return False
 
     def _show_confirm_dialog(self, description: str) -> None:
         dlg = ctk.CTkToplevel(self)
@@ -225,6 +258,7 @@ class PCAgentApp(ctk.CTk):
             ("Resimleri listele", "resimleri listele"),
             ("Temp aç", "temp ac"),
             ("Görev yöneticisi", "gorev yoneticisi"),
+            ("Eller serbest", "eller serbest"),
             ("Disk durumu", "disk durumu"),
             ("Son videoyu aç", "son videoyu ac"),
             ("Ekranı anlat", "ekrani anlat"),
@@ -345,6 +379,16 @@ class PCAgentApp(ctk.CTk):
         if self._voice_reply:
             self.sw_voice.select()
 
+        self.sw_hands_free = ctk.CTkSwitch(
+            side,
+            text="Eller serbest (sürekli dinle)",
+            font=ctk.CTkFont(size=11),
+            command=self._toggle_hands_free,
+        )
+        self.sw_hands_free.pack(anchor="w", padx=16, pady=2)
+        if self._hands_free:
+            self.sw_hands_free.select()
+
         mic_ok = stt_available(self.cfg)
         tts_ok = tts_available()
         stt_mode = (
@@ -379,9 +423,10 @@ class PCAgentApp(ctk.CTk):
         self._add_message(
             "agent",
             "Merhaba! Ben PC Agent.\n\n"
-            "Yazı veya mikrofon ile talimat verin. Dosya işlemleri, internet araştırması, "
-            "zamanlama ve sesli yanıt desteklenir.\n\n"
-            "Örnek: internette ara yapay zeka haberleri",
+            "Yazı veya mikrofon ile talimat verin. Eller serbest: bir kez Mic'e "
+            "basıp 'eller serbest' deyin; sonra 'ajan' deyip komut verin. "
+            "Onay da sesle (evet / hayır).\n\n"
+            "Örnek: ajan pencereleri küçült",
         )
         self._restore_recent_chat()
 
@@ -522,6 +567,9 @@ class PCAgentApp(ctk.CTk):
         self._send()
 
     def _listen_voice(self):
+        if self._hands_free:
+            self._set_hands_free(False)
+            return
         if self._busy or self._listening:
             return
         self._listening = True
@@ -573,6 +621,17 @@ class PCAgentApp(ctk.CTk):
             lbl.configure(text=line)
 
     def _run_instruction(self, instruction: str):
+        mode = parse_handsfree_cmd(instruction)
+        if mode:
+            on = mode == "start"
+            self._set_hands_free(on)
+            msg = (
+                "Eller serbest açık. Ajan deyip komut verin. Durdurmak için: dinlemeyi durdur."
+                if on
+                else "Dinleme durdu."
+            )
+            self._on_result(msg)
+            return
         self.btn_send.configure(state="disabled", text="...")
         self.lbl_status.configure(text="İş yapılıyor...")
         self._add_typing()
@@ -590,8 +649,12 @@ class PCAgentApp(ctk.CTk):
         self._remove_typing()
         self._add_message("agent", result)
         self._busy = False
+        self._hf_hold = False
         self.btn_send.configure(state="normal", text="Gönder")
-        self.lbl_status.configure(text="Hazır")
+        if self._hands_free:
+            self.lbl_status.configure(text="Eller serbest — ajan + komut")
+        else:
+            self.lbl_status.configure(text="Hazır")
         self._load_tasks()
         self._refresh_system_panel()
         self._refresh_status()
@@ -778,7 +841,101 @@ class PCAgentApp(ctk.CTk):
         self.cfg["voice_reply"] = self._voice_reply
         save_user_flags(self.cfg)
 
+    def _toggle_hands_free(self):
+        self._set_hands_free(bool(self.sw_hands_free.get()))
+
+    def _set_hands_free(self, on: bool, persist: bool = True) -> None:
+        want = bool(on) and stt_available(self.cfg)
+        self._hands_free = want
+        self.cfg["hands_free"] = want
+        if want:
+            self._voice_reply = True
+            self.cfg["voice_reply"] = True
+            if hasattr(self, "sw_voice") and not bool(self.sw_voice.get()):
+                self.sw_voice.select()
+        if persist:
+            save_user_flags(self.cfg)
+        if hasattr(self, "sw_hands_free"):
+            self.sw_hands_free.configure(command=self._noop)
+            if want:
+                self.sw_hands_free.select()
+            else:
+                self.sw_hands_free.deselect()
+            self.sw_hands_free.configure(command=self._toggle_hands_free)
+        if hasattr(self, "btn_mic"):
+            if want:
+                self.btn_mic.configure(fg_color=COLORS["err"], text="ON")
+                self.lbl_status.configure(text="Eller serbest — ajan + komut")
+            else:
+                self.btn_mic.configure(fg_color=COLORS["surface2"], text="Mic")
+                self.lbl_status.configure(text="Hazır")
+        if want:
+            t = self._hf_thread
+            if t is None or not t.is_alive():
+                self._hf_thread = threading.Thread(target=self._hands_free_loop, daemon=True)
+                self._hf_thread.start()
+        else:
+            self._hf_primed = False
+            self._hf_hold = False
+
+    def _noop(self) -> None:
+        return None
+
+    def _hands_free_loop(self) -> None:
+        import time
+
+        while self._hands_free:
+            if self._hf_hold or self._busy or is_speaking():
+                time.sleep(0.2)
+                continue
+            lang = self.cfg.get("voice_lang", "tr-TR")
+            res = listen(timeout=4, phrase_limit=12, language=lang, cfg=self.cfg)
+            if not self._hands_free:
+                break
+            if not res.get("ok"):
+                continue
+            text = (res.get("text") or "").strip()
+            if not text:
+                continue
+            mode = parse_handsfree_cmd(text)
+            if mode == "stop":
+                self.after(0, lambda: self._hf_stop_from_voice())
+                break
+            if mode == "start":
+                continue
+            cmd = extract_command(text, wake_words(self.cfg), primed=self._hf_primed)
+            self._hf_primed = False
+            if cmd is None:
+                continue
+            if cmd == "":
+                self._hf_primed = True
+                self.after(0, lambda: self._hf_ack())
+                continue
+            self._hf_hold = True
+            self.after(0, lambda c=cmd: self._hf_dispatch(c))
+            while self._hf_hold and self._hands_free:
+                time.sleep(0.15)
+            time.sleep(0.35)
+
+    def _hf_ack(self) -> None:
+        self.lbl_status.configure(text="Dinliyorum — komutu söyleyin")
+        if tts_available():
+            speak("Dinliyorum")
+
+    def _hf_stop_from_voice(self) -> None:
+        self._set_hands_free(False)
+        self._on_result("Dinleme durdu.")
+
+    def _hf_dispatch(self, cmd: str) -> None:
+        self.input_box.delete("1.0", "end")
+        self.input_box.insert("1.0", cmd)
+        self._add_message("user", f"[ses] {cmd}")
+        self._busy = True
+        self._run_instruction(cmd)
+
     def _on_close(self):
+        self._hands_free = False
+        self._hf_hold = False
         self._close_system_panel()
         if self.agent.scheduler._thread and self.agent.scheduler._thread.is_alive():
             self.agent.scheduler.stop()
