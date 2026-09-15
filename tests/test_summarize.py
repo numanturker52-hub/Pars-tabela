@@ -226,3 +226,23 @@ def test_summarize_zip_battery_minimize():
     assert "4 pencere" in text
     assert "Pil yok" in text
     assert "Pil %81" in text
+
+
+def test_summarize_volume_wifi_rename():
+    text = summarize_tool_outputs(
+        "ses",
+        [
+            {"ok": True, "volume": "mute"},
+            {"ok": True, "volume": "up", "steps": 5},
+            {
+                "ok": True,
+                "connected": True,
+                "adapters": [{"name": "Wi-Fi", "status": "Up", "speed": "866 Mbps"}],
+            },
+            {"ok": True, "renamed": True, "destination": r"C:\t\yeni.txt"},
+        ],
+    )
+    assert "sessiz" in text
+    assert "yükseltildi" in text
+    assert "Wi-Fi" in text
+    assert "yeni.txt" in text

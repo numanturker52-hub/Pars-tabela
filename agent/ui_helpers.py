@@ -124,6 +124,9 @@ TOOL_PROGRESS: dict[str, str] = {
     "unzip_path": "Zip açılıyor",
     "minimize_all_windows": "Pencereler küçültülüyor",
     "battery_status": "Pil durumu",
+    "volume_control": "Ses",
+    "wifi_status": "Wi-Fi",
+    "rename_path": "Yeniden adlandırılıyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -155,6 +158,9 @@ TOOL_DID: dict[str, str] = {
     "unzip_path": "zip açma",
     "minimize_all_windows": "pencereleri küçültme",
     "battery_status": "pil durumu",
+    "volume_control": "ses",
+    "wifi_status": "Wi-Fi",
+    "rename_path": "yeniden adlandırma",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

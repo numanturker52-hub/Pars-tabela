@@ -211,6 +211,8 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "startup_status",
         "lock_workstation",
         "battery_status",
+        "wifi_status",
+        "volume_control",
     ):
         return SafetyDecision(True, False)
 
@@ -239,6 +241,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "clipboard_write",
         "zip_path",
         "unzip_path",
+        "rename_path",
     ):
         auto = cfg.get("auto_confirm_write", False)
         return SafetyDecision(True, not auto, "Dosya/yazma islemi")

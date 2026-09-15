@@ -67,6 +67,12 @@ class TestNewCapabilityTools:
         assert d_min.allowed is True and d_min.needs_confirm is True
         d_bat = check_tool("battery_status", {}, {})
         assert d_bat.allowed is True and d_bat.needs_confirm is False
+        d_vol = check_tool("volume_control", {"action": "mute"}, {})
+        assert d_vol.allowed is True and d_vol.needs_confirm is False
+        d_wifi = check_tool("wifi_status", {}, {})
+        assert d_wifi.allowed is True and d_wifi.needs_confirm is False
+        d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
+        assert d_ren.allowed is True and d_ren.needs_confirm is True
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

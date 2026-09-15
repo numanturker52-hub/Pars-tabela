@@ -326,3 +326,64 @@ def test_battery_status_percent(mock_ps):
     res = battery_status()
     assert res["ok"] is True
     assert res.get("percent") == 81
+
+
+def test_rename_path_keeps_suffix(tmp_path):
+    from agent.tools.actions import rename_path
+
+    src = tmp_path / "eski.txt"
+    src.write_text("x", encoding="utf-8")
+    res = rename_path(str(src), "yeni")
+    assert res["ok"] is True
+    dest = tmp_path / "yeni.txt"
+    assert dest.exists()
+    assert res.get("renamed") is True
+
+
+def test_rename_path_rejects_existing(tmp_path):
+    from agent.tools.actions import rename_path
+
+    a = tmp_path / "a.txt"
+    b = tmp_path / "b.txt"
+    a.write_text("1", encoding="utf-8")
+    b.write_text("2", encoding="utf-8")
+    res = rename_path(str(a), "b.txt")
+    assert res["ok"] is False
+    assert res.get("error_code") == "already_exists"
+
+
+def test_volume_control_mute(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import volume_control
+
+    calls: list[tuple] = []
+
+    def _keybd(vk, scan, flags, extra):
+        calls.append((vk, flags))
+
+    class User32:
+        keybd_event = staticmethod(_keybd)
+
+    class Windll:
+        user32 = User32()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = volume_control("mute")
+    assert res["ok"] is True
+    assert res.get("volume") == "mute"
+    assert calls
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_wifi_status_up(mock_ps):
+    from agent.tools.actions import wifi_status
+
+    mock_ps.return_value = {
+        "ok": True,
+        "stdout": '{"Name": "Wi-Fi", "Status": "Up", "LinkSpeed": "866 Mbps"}',
+    }
+    res = wifi_status()
+    assert res["ok"] is True
+    assert res.get("connected") is True
+    assert res["adapters"][0]["name"] == "Wi-Fi"

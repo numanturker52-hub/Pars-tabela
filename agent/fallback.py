@@ -58,6 +58,8 @@ def _folder_alias(word: str) -> str:
         return "masaustu"
     if w.startswith("belge") or w.startswith("document"):
         return "belgeler"
+    if "ekran" in w or w.startswith("screenshot"):
+        return "ekran_goruntuleri"
     return w
 
 
@@ -118,7 +120,9 @@ _CLOCK_RE = re.compile(
     r"\s*$"
 )
 
-_CLOSE_STOP = frozenset({"dosya", "klasor", "klasör", "pencere", "bunu", "onu", "program"})
+_CLOSE_STOP = frozenset(
+    {"dosya", "klasor", "klasör", "pencere", "bunu", "onu", "program", "sesi", "ses", "wifi"}
+)
 
 
 def instant_reply(instruction: str) -> str | None:
@@ -175,6 +179,15 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
         if m:
             folder_alias = "masaustu"
             kind = m.group(1).lower()
+    if not m:
+        m = re.match(
+            r"(?i)^son\s+(?:ekran\s*g[oö]r[uü]nt[uü]s[uü](?:n[uü])?|screenshot)\s*"
+            r"(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+        if m:
+            folder_alias = "ekran_goruntuleri"
+            kind = "resim"
     if not m:
         return None
     suffixes = _LATEST_KINDS.get(kind)
@@ -253,6 +266,50 @@ def parse_archive(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_volume(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    if re.match(r"(?i)^(?:sesi?\s+(?:kapat|kes|sustur)|sessize?\s+al|mute)$", t):
+        return [("volume_control", {"action": "mute"})]
+    if re.match(r"(?i)^(?:sesi?\s+(?:ac|aç)|unmute)$", t):
+        return [("volume_control", {"action": "mute"})]
+    if re.match(r"(?i)^(?:sesi?\s+(?:yukselt|yükselt|arttir|artır)|volume\s+up)$", t):
+        return [("volume_control", {"action": "up"})]
+    if re.match(r"(?i)^(?:sesi?\s+(?:kis|kıs|azalt)|volume\s+down)$", t):
+        return [("volume_control", {"action": "down"})]
+    return None
+
+
+def parse_wifi(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(r"(?i)^(?:wifi|wi-fi|wlan)(?:\s+durumu)?$", t):
+        return [("wifi_status", {})]
+    return None
+
+
+def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(
+        r'(?i)(?:yeniden\s+adland[iı]r|adland[iı]r|rename)\s+"([^"]+)"\s+"([^"]+)"',
+        t,
+    )
+    if m:
+        return [("rename_path", {"path": _norm(m.group(1)), "new_name": _norm(m.group(2))})]
+    m = re.match(
+        r"(?i)(?:yeniden\s+adland[iı]r|adland[iı]r|rename)\s+(.+?)\s+(?:olarak|->|=>)\s+(.+)$",
+        t,
+    )
+    if m:
+        return [("rename_path", {"path": _norm(m.group(1)), "new_name": _norm(m.group(2))})]
+    m = re.match(r"(?i)(?:yeniden\s+adland[iı]r|adland[iı]r|rename)\s+(\S+)\s+(\S+)$", t)
+    if m:
+        return [("rename_path", {"path": _norm(m.group(1)), "new_name": _norm(m.group(2))})]
+    return None
+
+
 _RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
 
 _ORDINALS = {
@@ -304,6 +361,16 @@ def is_followup_phrase(instruction: str) -> bool:
         return True
     if re.match(
         r"(?i)^(?:kopyala|tasi|taşı)\s+(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)$",
+        t,
+    ):
+        return True
+    if re.search(r"(?i)yeniden\s+adland", t):
+        return True
+    if re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu|"
+        r"ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+.+\s+yap$",
         t,
     ):
         return True
@@ -416,6 +483,61 @@ def parse_followup(
         if verb in {"tasi", "taşı"}:
             return _move_to_alias(last_path, alias)
         return _copy_to_alias(last_path, alias)
+
+    m = re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:yeniden\s+adland[iı]r|adland[iı]r)\s+(.+)$",
+        t,
+    )
+    if m and last_path:
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("rename_path", {"path": last_path, "new_name": _norm(m.group(1))})]
+    m = re.match(r"(?i)^(?:bunu|onu|sunu|şunu)\s+(.+?)\s+yap$", t)
+    if m and last_path:
+        name = _norm(m.group(1))
+        if name.lower() in {"ac", "aç", "sil", "oku", "open", "delete"}:
+            return None
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("rename_path", {"path": last_path, "new_name": name})]
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+"
+        r"(?:yeniden\s+adland[iı]r|adland[iı]r)\s+(.+)$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("rename_path", {"path": _item_path(item), "new_name": _norm(m.group(2))})]
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+(.+?)\s+yap$",
+        t,
+    )
+    if m and items:
+        name = _norm(m.group(2))
+        if name.lower() in {"ac", "aç", "sil", "oku", "open", "delete"}:
+            return None
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("rename_path", {"path": _item_path(item), "new_name": name})]
 
     m = re.match(rf"(?i)^(.+?)\s+{_FOLLOW_VERB}$", t)
     if m and items:
@@ -546,6 +668,13 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if latest:
         return latest
 
+    vol = parse_volume(t)
+    if vol:
+        return vol
+    wifi = parse_wifi(t)
+    if wifi:
+        return wifi
+
     closed = parse_close_window(t)
     if closed:
         return closed
@@ -557,6 +686,10 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     arch = parse_archive(t)
     if arch:
         return arch
+
+    renamed = parse_rename(t)
+    if renamed:
+        return renamed
 
     if re.match(
         r"(?i)^(?:pil|batarya|sarj|şarj)(?:\s+durumu|\s+ne\s+kadar|\s+kac|\s+kaç)?$",
@@ -784,8 +917,10 @@ Ekran ve masaustu:
   bilgisayari kilitle
   pencereleri kucult / chrome kucult
   pil durumu
-  pas zipla / cikar rapor.zip
-  son masaustu dosyasini ac
+  wifi durumu
+  sesi kapat / sesi yukselt / sesi kis
+  son ekran goruntusunu ac
+  yeniden adlandir a.txt olarak b.txt
   chrome kapat
   saat kac
   hava durumu istanbul

@@ -31,6 +31,29 @@ class ArchiveArgs(_StrictModel):
     destination: str = ""
 
 
+class RenameArgs(_StrictModel):
+    path: str
+    new_name: str
+
+
+class VolumeArgs(_StrictModel):
+    action: Literal["mute", "up", "down"] = "mute"
+    steps: int = Field(default=5, ge=1, le=50)
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "mute").strip().lower()
+        if s in {"unmute", "toggle", "off", "on"}:
+            return "mute"
+        return s
+
+    @field_validator("steps", mode="before")
+    @classmethod
+    def _steps(cls, v: Any) -> int:
+        return _coerce_int(v, 5)
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -452,6 +475,9 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "zip_path": ArchiveArgs,
     "unzip_path": ArchiveArgs,
     "battery_status": EmptyArgs,
+    "volume_control": VolumeArgs,
+    "wifi_status": EmptyArgs,
+    "rename_path": RenameArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -521,6 +547,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "zip_path": "Dosya veya klasoru zip arsivi yap",
     "unzip_path": "Zip arsivini ac",
     "battery_status": "Dizustu pil yuzdesi",
+    "volume_control": "Ses: mute / up / down (Windows tuslari)",
+    "wifi_status": "Wi-Fi baglanti durumu",
+    "rename_path": "Dosya veya klasor adini degistir",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -567,6 +596,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "remind": ["message"],
     "zip_path": ["path"],
     "unzip_path": ["path"],
+    "volume_control": ["action"],
+    "rename_path": ["path", "new_name"],
 }
 
 

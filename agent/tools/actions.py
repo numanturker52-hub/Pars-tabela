@@ -287,6 +287,102 @@ def lock_workstation() -> dict:
         return _fail("lock_failed", str(e))
 
 
+_VK_VOLUME_MUTE = 0xAD
+_VK_VOLUME_DOWN = 0xAE
+_VK_VOLUME_UP = 0xAF
+_KEYEVENTF_EXTENDEDKEY = 0x0001
+_KEYEVENTF_KEYUP = 0x0002
+
+
+def _volume_key(vk: int) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        keybd = getattr(user32, "keybd_event", None) if user32 is not None else None
+        if keybd is None:
+            return "Ses tuslari yalnizca Windows"
+        keybd(vk, 0, _KEYEVENTF_EXTENDEDKEY, 0)
+        keybd(vk, 0, _KEYEVENTF_EXTENDEDKEY | _KEYEVENTF_KEYUP, 0)
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def volume_control(action: str, steps: int = 5) -> dict:
+    """mute (toggle), up, down — Windows ses tuslari."""
+    act = (action or "mute").strip().lower()
+    if act in {"unmute", "toggle"}:
+        act = "mute"
+    steps_n = clamp_int(steps, default=5, lo=1, hi=50)
+    if act == "mute":
+        err = _volume_key(_VK_VOLUME_MUTE)
+        if err:
+            return _fail("unsupported", err)
+        return {"ok": True, "volume": "mute"}
+    vk = {"up": _VK_VOLUME_UP, "down": _VK_VOLUME_DOWN}.get(act)
+    if vk is None:
+        return _fail("invalid_action", f"Gecersiz ses eylemi: {action}")
+    for _ in range(steps_n):
+        err = _volume_key(vk)
+        if err:
+            return _fail("unsupported", err)
+    return {"ok": True, "volume": act, "steps": steps_n}
+
+
+def rename_path(path: str, new_name: str) -> dict:
+    """Dosya/klasor adini ayni klasorde degistir."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    raw = (new_name or "").strip().strip("\"'`")
+    name = Path(raw.replace("\\", "/")).name
+    if not name or name in {".", ".."}:
+        return _fail("invalid_name", "Gecersiz yeni ad")
+    if not Path(name).suffix and src.suffix:
+        name = f"{name}{src.suffix}"
+    dest = src.parent / name
+    if dest.resolve() == src.resolve():
+        return {"ok": True, "path": str(src), "destination": str(dest), "renamed": True}
+    if dest.exists():
+        return _fail("already_exists", f"Hedef var: {dest}")
+    try:
+        src.rename(dest)
+        return {"ok": True, "path": str(src), "destination": str(dest), "renamed": True}
+    except Exception as e:
+        return _fail("rename_failed", str(e))
+
+
+def wifi_status() -> dict:
+    """Wi-Fi / ag baglantisi (salt okunur)."""
+    r = run_powershell(
+        "Get-NetAdapter | Where-Object Name -Match 'Wi-Fi|WiFi|WLAN' | "
+        "Select-Object Name,Status,LinkSpeed | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return r
+    raw = (r.get("stdout") or "").strip()
+    adapters: list[dict] = []
+    if raw and raw not in {"null", "[]"}:
+        try:
+            data = json.loads(raw)
+            rows = data if isinstance(data, list) else [data]
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                adapters.append(
+                    {
+                        "name": row.get("Name") or "",
+                        "status": row.get("Status") or "",
+                        "speed": str(row.get("LinkSpeed") or ""),
+                    }
+                )
+        except json.JSONDecodeError:
+            return {"ok": True, "connected": False, "adapters": [], "raw": raw[:500]}
+    connected = any(str(a.get("status") or "").lower() == "up" for a in adapters)
+    return {"ok": True, "connected": connected, "adapters": adapters}
+
+
 def empty_recycle_bin() -> dict:
     """Geri donusum kutusunu bosalt (onay gerektirir)."""
     r = run_powershell("Clear-RecycleBin -Force -ErrorAction SilentlyContinue")

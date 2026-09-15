@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.18.0] — 2026-09-15
+
+Ses, Wi-Fi, yeniden adlandir, son ekran goruntusu.
+
+- `sesi kapat` / `sesi ac` / `sesi yukselt` / `sesi kis`
+- `wifi durumu`
+- `yeniden adlandir a.txt olarak b.txt` / `bunu rapor yap` / `ikinciyi yeni.txt yap`
+- `son ekran goruntusunu ac`
+
 ## [1.17.0] — 2026-09-15
 
 Zip, pencereleri kucult, pil, masaustundeki son dosya.

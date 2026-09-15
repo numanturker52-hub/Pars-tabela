@@ -78,6 +78,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "lock_workstation",
         "zip_path",
         "unzip_path",
+        "rename_path",
+        "volume_control",
         "minimize_all_windows",
         "create_dir",
         "run_powershell",

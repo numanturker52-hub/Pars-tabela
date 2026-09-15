@@ -70,3 +70,8 @@ def test_latest_file_picks_newest(tmp_path):
     assert Path(latest_file(str(tmp_path))).name == "yeni.pdf"
     assert Path(latest_file(str(tmp_path), suffixes={".pdf"})).name == "yeni.pdf"
     assert latest_file(str(tmp_path), suffixes={".png"}) is None
+
+
+def test_screenshots_alias_resolves():
+    path = resolve_path("ekran_goruntuleri")
+    assert "Screenshot" in path or "Ekran" in path or "Pictures" in path

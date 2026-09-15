@@ -74,6 +74,17 @@ def builtin_aliases() -> dict[str, str]:
     home_downloads = r"%USERPROFILE%\Downloads"
     home_desktop = r"%USERPROFILE%\Desktop"
     home_docs = r"%USERPROFILE%\Documents"
+    home = Path.home()
+    shots = _first_existing(
+        [
+            str(home / "Pictures" / "Screenshots"),
+            str(home / "Pictures" / "Ekran Görüntüleri"),
+            str(home / "OneDrive" / "Pictures" / "Screenshots"),
+            str(home / "OneDrive" / "Pictures" / "Ekran Görüntüleri"),
+            r"%USERPROFILE%\Pictures\Screenshots",
+        ],
+        r"%USERPROFILE%\Pictures\Screenshots",
+    )
     return {
         "pas": pas,
         "c pas": pas,
@@ -86,6 +97,8 @@ def builtin_aliases() -> dict[str, str]:
         "desktop": home_desktop,
         "belgeler": home_docs,
         "documents": home_docs,
+        "ekran_goruntuleri": shots,
+        "screenshots": shots,
     }
 
 

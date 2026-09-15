@@ -116,6 +116,9 @@ class TestParseDirect:
         assert parse_direct("son masaustu dosyasini ac") == [
             ("open_app", {"target": str(target)})
         ]
+        assert parse_direct("son ekran goruntusunu ac") == [
+            ("open_app", {"target": str(target)})
+        ]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"})
         ]
@@ -157,6 +160,13 @@ class TestParseDirect:
         unzip_cmd = parse_direct("cikar rapor.zip")
         assert unzip_cmd is not None
         assert unzip_cmd[0][0] == "unzip_path"
+        assert parse_direct("sesi kapat") == [("volume_control", {"action": "mute"})]
+        assert parse_direct("sesi yukselt") == [("volume_control", {"action": "up"})]
+        assert parse_direct("sesi kis") == [("volume_control", {"action": "down"})]
+        assert parse_direct("wifi durumu") == [("wifi_status", {})]
+        assert parse_direct("yeniden adlandir a.txt olarak b.txt") == [
+            ("rename_path", {"path": "a.txt", "new_name": "b.txt"}),
+        ]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -297,3 +307,10 @@ def test_parse_followup_ordinal_and_copy():
     assert parse_followup("ikinciyi cikar", items, last) == [
         ("unzip_path", {"path": r"C:\t\b.txt"}),
     ]
+    assert parse_followup("bunu rapor yap", items, r"C:\t\a.txt") == [
+        ("rename_path", {"path": r"C:\t\a.txt", "new_name": "rapor"}),
+    ]
+    assert parse_followup("ikinciyi yeni.txt yap", items, last) == [
+        ("rename_path", {"path": r"C:\t\b.txt", "new_name": "yeni.txt"}),
+    ]
+    assert parse_followup("bunu rapor yap", items, last) is None

@@ -159,6 +159,22 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append("Pil yok (masaüstü)")
         elif o.get("percent") is not None and "present" in o:
             lines.append(f"Pil %{o.get('percent')}")
+        elif "adapters" in o:
+            ads = o.get("adapters") or []
+            if not ads:
+                lines.append("Wi-Fi bağlı değil")
+            else:
+                for a in ads[:6]:
+                    speed = f" {a.get('speed')}" if a.get("speed") else ""
+                    lines.append(f"Wi-Fi: {a.get('name', '?')} {a.get('status', '')}{speed}")
+        elif o.get("volume"):
+            label = {"mute": "sessiz", "up": "yükseltildi", "down": "kısildi"}.get(
+                str(o.get("volume")), str(o.get("volume"))
+            )
+            extra = f" ({o['steps']} adim)" if o.get("steps") else ""
+            lines.append(f"Ses {label}{extra}")
+        elif o.get("renamed"):
+            lines.append(f"Yeni ad: {o.get('destination') or o.get('path')}")
         elif o.get("deleted"):
             extra = " (geri donusum)" if o.get("trashed") else ""
             lines.append(f"Silindi: {o.get('deleted')}{extra}")
