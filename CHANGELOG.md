@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.36.0] — 2026-09-15
+
+Sesle Word, Excel, Edge, Spotify; ses karisimi ve buyutec.
+
+- `ajan word` / `excel` / `edge` / `spotify` / `vscode`
+- `ajan ses karisimi` / `buyutec`
+- `ajan tum sekmeleri kapat` / `zorla yenile` / `yakinlastirmayi sifirla`
+
 ## [1.35.0] — 2026-09-15
 
 Sesle terminal, denetim masasi ve gezgin (ust klasor, ozellikler).

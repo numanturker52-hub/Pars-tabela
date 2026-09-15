@@ -374,6 +374,8 @@ def test_summarize_press_keys():
             {"ok": True, "keys": "ctrl+tab"},
             {"ok": True, "keys": "alt+up"},
             {"ok": True, "keys": "f2"},
+            {"ok": True, "keys": "ctrl+shift+w"},
+            {"ok": True, "keys": "ctrl+f5"},
         ],
     )
     assert "Masaüstü" in text
@@ -384,6 +386,7 @@ def test_summarize_press_keys():
     assert "sekme" in text.lower()
     assert "Üst" in text or "ust" in text.lower()
     assert "Adlandır" in text or "adland" in text.lower()
+    assert "Zorla" in text
 
 
 def test_summarize_start_search():

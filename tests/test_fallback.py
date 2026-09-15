@@ -216,6 +216,16 @@ class TestParseDirect:
         assert parse_direct("powershell ac") == [("open_app", {"target": "powershell"})]
         assert parse_direct("denetim masasi") == [("open_app", {"target": "control"})]
         assert parse_direct("cihaz yoneticisi") == [("open_app", {"target": "devmgmt.msc"})]
+        assert parse_direct("word") == [("open_app", {"target": "winword"})]
+        assert parse_direct("excel ac") == [("open_app", {"target": "excel"})]
+        assert parse_direct("edge") == [("open_app", {"target": "msedge"})]
+        assert parse_direct("spotify") == [("open_app", {"target": "spotify"})]
+        assert parse_direct("vscode") == [("open_app", {"target": "code"})]
+        assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
+        assert parse_direct("buyutec") == [("open_app", {"target": "magnify"})]
+        assert parse_direct("word ile ac rapor.docx") == [
+            ("open_with", {"app": "word", "path": "rapor.docx"}),
+        ]
         assert parse_direct("ust klasor") == [("press_keys", {"keys": "alt+up"})]
         assert parse_direct("ozellikler") == [("press_keys", {"keys": "alt+enter"})]
         assert parse_direct("seciliyi adlandir") == [("press_keys", {"keys": "f2"})]
@@ -269,6 +279,9 @@ class TestParseDirect:
         assert parse_direct("oynat") == [("press_keys", {"keys": "space"})]
         assert parse_direct("yeni sekme") == [("press_keys", {"keys": "ctrl+t"})]
         assert parse_direct("sekmeyi kapat") == [("press_keys", {"keys": "ctrl+w"})]
+        assert parse_direct("tum sekmeleri kapat") == [
+            ("press_keys", {"keys": "ctrl+shift+w"}),
+        ]
         assert parse_direct("sonraki sekme") == [("press_keys", {"keys": "ctrl+tab"})]
         assert parse_direct("onceki sekme") == [("press_keys", {"keys": "ctrl+shift+tab"})]
         assert parse_direct("kesit al") == [("press_keys", {"keys": "win+shift+s"})]
@@ -280,6 +293,10 @@ class TestParseDirect:
         assert parse_direct("kaydet") == [("press_keys", {"keys": "ctrl+s"})]
         assert parse_direct("geri git") == [("press_keys", {"keys": "alt+left"})]
         assert parse_direct("yenile") == [("press_keys", {"keys": "f5"})]
+        assert parse_direct("zorla yenile") == [("press_keys", {"keys": "ctrl+f5"})]
+        assert parse_direct("yakinlastirmayi sifirla") == [("press_keys", {"keys": "ctrl+0"})]
+        assert parse_direct("yakinlastir") == [("press_keys", {"keys": "ctrl+="})]
+        assert parse_direct("sesi kapat") == [("volume_control", {"action": "mute"})]
         assert parse_direct("tam ekran") == [("press_keys", {"keys": "f11"})]
         assert parse_direct("baslat menusu") == [("press_keys", {"keys": "win"})]
         assert parse_direct("sonraki") == [("press_keys", {"keys": "tab"})]

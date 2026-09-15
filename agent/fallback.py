@@ -726,6 +726,31 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?:\s+(?:ac|aç|open))?$",
         "devmgmt.msc",
     ),
+    (
+        r"(?i)^(?:(?:microsoft\s+)?word)(?:\s+(?:ac|aç|open))?$",
+        "winword",
+    ),
+    (
+        r"(?i)^(?:(?:microsoft\s+)?excel)(?:\s+(?:ac|aç|open))?$",
+        "excel",
+    ),
+    (
+        r"(?i)^(?:(?:microsoft\s+)?edge)(?:\s+(?:ac|aç|open))?$",
+        "msedge",
+    ),
+    (r"(?i)^(?:spotify)(?:\s+(?:ac|aç|open))?$", "spotify"),
+    (
+        r"(?i)^(?:vscode|visual\s+studio\s+code)(?:\s+(?:ac|aç|open))?$",
+        "code",
+    ),
+    (
+        r"(?i)^(?:ses\s+kar[iı]s[iı]m[iı]|ses\s+mixer(?:i)?|volume\s+mixer)$",
+        "sndvol",
+    ),
+    (
+        r"(?i)^(?:b[uü]y[uü]te[cç]|magnifier|ekran\s+b[uü]y[uü]te[cç]i)$",
+        "magnify",
+    ),
 )
 
 
@@ -968,14 +993,19 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yeni\s+sekme|sekme\s+ac|sekme\s+aç)$", "ctrl+t"),
         (r"(?i)^(?:sonraki\s+sekme|sekme\s+ileri)$", "ctrl+tab"),
         (r"(?i)^(?:onceki\s+sekme|önceki\s+sekme)$", "ctrl+shift+tab"),
+        (r"(?i)^(?:t[uü]m\s+sekmeleri\s+kapat|sekmelerin\s+hepsini\s+kapat)$",
+         "ctrl+shift+w"),
         (r"(?i)^(?:sekmeyi\s+kapat|sekme\s+kapat)$", "ctrl+w"),
         (r"(?i)^(?:adres\s+cubugu|adres\s+çubuğu|adresi\s+sec|adresi\s+seç)$", "ctrl+l"),
+        (r"(?i)^(?:zorla\s+yenile|sert\s+yenile|hard\s+refresh)$", "ctrl+f5"),
         (r"(?i)^(?:yenile|sayfayi\s+yenile|sayfayı\s+yenile)$", "f5"),
         (r"(?i)^(?:tam\s+ekran)$", "f11"),
         (r"(?i)^(?:kaydet|dosyayi\s+kaydet|dosyayı\s+kaydet|ctrl\s*\+?\s*s)$", "ctrl+s"),
         (r"(?i)^(?:tumunu\s+sec|tümünü\s+seç|hepsini\s+sec)$", "ctrl+a"),
         (r"(?i)^(?:sayfada\s+bul|ctrl\s*\+?\s*f)$", "ctrl+f"),
         (r"(?i)^(?:kes|ctrl\s*\+?\s*x)$", "ctrl+x"),
+        (r"(?i)^(?:yakinlastirmayi\s+sifirla|yakınlaştırmayı\s+sıfırla|"
+         r"zoom\s+sifirla|zoom\s+sıfırla)$", "ctrl+0"),
         (r"(?i)^(?:yakinlastir|yakınlaştır)$", "ctrl+="),
         (r"(?i)^(?:uzaklastir|uzaklaştır)$", "ctrl+-"),
         (r"(?i)^(?:yeni\s+satir|yeni\s+satır)$", "enter"),
@@ -1911,6 +1941,8 @@ Program ve sistem
   • saat uygulamasi / posta
   • terminal / komut satiri / powershell
   • denetim masasi / cihaz yoneticisi
+  • word / excel / edge / spotify / vscode
+  • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
 
@@ -1953,6 +1985,7 @@ Ses
   • gizli pencere / favoriler / sayfa gecmisi
   • kesit al / hizli ayarlar / emoji / sonraki sekme / ekran kaydi
   • ust klasor / ozellikler / seciliyi adlandir
+  • tum sekmeleri kapat / zorla yenile / yakinlastirmayi sifirla
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
