@@ -145,6 +145,12 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("get_processes", {"top": 15})]
 
     if "pano" in low or "clipboard" in low:
+        m = re.match(
+            r"(?i)(?:panoyu\s+izle|izle\s+pano|izle\s+clipboard)\s+(?:icin|için|ile)\s+(.+)",
+            t,
+        )
+        if m:
+            return [("watch_clipboard", {"instruction": _norm(m.group(1))})]
         if "yaz" in low or "write" in low:
             m = re.search(r"(?i)(?:yaz|write)\s+(.+)", t)
             if m:
@@ -162,6 +168,12 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("screen_read_text", {})]
     if re.search(r"(?i)ekran\s+goruntusu|screenshot|ekran[ıi]?\s+al", t):
         return [("screen_capture", {})]
+    m = re.match(r"(?i)(?:ekranda\s+tikla|ekranda\s+tıkla|tikla|tıkla)\s+(.+)", t)
+    if m:
+        return [("click_text", {"text": _norm(m.group(1))})]
+    m = re.match(r"(?i)(?:ekranda\s+bul|ekranda\s+ara)\s+(.+)", t)
+    if m:
+        return [("find_on_screen", {"text": _norm(m.group(1))})]
     m = re.match(r"(?i)(?:one getir|öne getir|aktif et|odaklan)\s+(.+)", t)
     if m:
         return [("activate_window", {"title": _norm(m.group(1))})]
@@ -175,13 +187,21 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("index_documents", {"path": resolve_path(_norm(m.group(1)))})]
     if re.search(r"(?i)izleyici(?:ler)?|list.?watch", t) and "izle " not in low:
         return [("list_watches", {})]
+    m = re.match(
+        r"(?i)(?:panoyu\s+izle|izle\s+pano|izle\s+clipboard)\s+(?:icin|için|ile)\s+(.+)", t
+    )
+    if m:
+        return [("watch_clipboard", {"instruction": _norm(m.group(1))})]
     m = re.match(r"(?i)(?:izle|watch)\s+(.+?)\s+(?:icin|için|ile|talimat)\s+(.+)", t)
     if m:
+        raw_path = _norm(m.group(1))
+        if raw_path.lower() in {"pano", "clipboard"}:
+            return [("watch_clipboard", {"instruction": _norm(m.group(2))})]
         return [
             (
                 "watch_folder",
                 {
-                    "path": resolve_path(_norm(m.group(1))),
+                    "path": resolve_path(raw_path),
                     "instruction": _norm(m.group(2)),
                 },
             )
@@ -240,6 +260,8 @@ Ekran ve masaustu:
   ekran goruntusu al
   pencereleri listele
   one getir Chrome
+  tikla Kaydet
+  panoyu izle icin belgelerde ara {{text}}
 
 Belge indeksi / izleme:
   indeksle {pas}
@@ -293,6 +315,7 @@ Ses
 Ekran ve masaustu
   • ekrani anlat / ekrani oku / ekran goruntusu al
   • pencereleri listele, one getir Chrome
+  • tikla Kaydet — ekrandaki yaziya tikla
   • fare/klavye (Ollama ile dogal dil)
 
 Belge indeksi
@@ -301,6 +324,7 @@ Belge indeksi
 
 Klasor izleme
   • izle <klasor> icin <talimat>
+  • panoyu izle icin <talimat>
   • izleyiciler
 
 Internet arastirma

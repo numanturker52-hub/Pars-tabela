@@ -98,6 +98,8 @@ class TestParseDirect:
         assert parse_direct("pencereleri listele") == [("list_windows", {})]
         assert parse_direct("listele pencereler") == [("list_windows", {})]
         assert parse_direct("one getir Chrome") == [("activate_window", {"title": "Chrome"})]
+        assert parse_direct("tikla Kaydet") == [("click_text", {"text": "Kaydet"})]
+        assert parse_direct("ekranda bul Tamam") == [("find_on_screen", {"text": "Tamam"})]
 
     def test_index_and_watch(self):
         r = parse_direct("belgelerde ara fatura")
@@ -106,6 +108,10 @@ class TestParseDirect:
         assert r == [("index_status", {})]
         r = parse_direct("izleyiciler")
         assert r == [("list_watches", {})]
+        r = parse_direct("izle pano icin belgelerde ara {text}")
+        assert r == [("watch_clipboard", {"instruction": "belgelerde ara {text}"})]
+        r = parse_direct("panoyu izle icin ozetle {text}")
+        assert r == [("watch_clipboard", {"instruction": "ozetle {text}"})]
         r = parse_direct("izle pas icin isle {path}")
         assert r is not None
         assert r[0][0] == "watch_folder"

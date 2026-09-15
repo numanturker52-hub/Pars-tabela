@@ -96,3 +96,108 @@ def screen_read_text(region: str | None = None, lang: str = "tur+eng") -> dict:
         return {"ok": False, "error": f"OCR hatasi: {e}"}
     text = (text or "").strip()
     return {"ok": True, "text": text, "length": len(text), "region": region or "full"}
+
+
+def _ocr_matches(data: dict, query: str, origin: tuple[int, int]) -> list[dict]:
+    """pytesseract image_to_data sozlugunden metin kutulari uretir."""
+    q = (query or "").strip().lower()
+    if not q:
+        return []
+    texts = data.get("text") or []
+    words: list[tuple[str, int]] = []
+    for i, raw in enumerate(texts):
+        word = str(raw or "").strip()
+        if word:
+            words.append((word, i))
+    found: list[dict] = []
+    seen: set[tuple[int, int]] = set()
+    for start in range(len(words)):
+        parts: list[str] = []
+        for j in range(start, len(words)):
+            parts.append(words[j][0])
+            joined = " ".join(parts)
+            low = joined.lower()
+            if q not in low:
+                if len(low) > len(q) + 24:
+                    break
+                continue
+            idxs = [words[k][1] for k in range(start, j + 1)]
+            lefts = [int(data["left"][i]) for i in idxs]
+            tops = [int(data["top"][i]) for i in idxs]
+            rights = [int(data["left"][i]) + int(data["width"][i]) for i in idxs]
+            bottoms = [int(data["top"][i]) + int(data["height"][i]) for i in idxs]
+            left = min(lefts) + origin[0]
+            top = min(tops) + origin[1]
+            width = max(rights) - min(lefts)
+            height = max(bottoms) - min(tops)
+            key = (left, top)
+            if key in seen:
+                break
+            seen.add(key)
+            found.append(
+                {
+                    "text": joined,
+                    "x": left + width // 2,
+                    "y": top + height // 2,
+                    "left": left,
+                    "top": top,
+                    "width": width,
+                    "height": height,
+                }
+            )
+            break
+    return found
+
+
+def find_on_screen(text: str, region: str | None = None, lang: str = "tur+eng") -> dict:
+    """Ekranda metni OCR ile bulur; merkez x,y dondurur."""
+    if _PIL is None:
+        return {"ok": False, "error": "Pillow kurulu degil: pip install pillow"}
+    if _TESS is None:
+        return {
+            "ok": False,
+            "error": "pytesseract kurulu degil. Alternatif: screen_describe + mouse_click.",
+        }
+    query = (text or "").strip()
+    if not query:
+        return {"ok": False, "error": "Aranacak metin bos"}
+    try:
+        bbox = _parse_region(region)
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    origin = (bbox[0], bbox[1]) if bbox else (0, 0)
+    try:
+        img = _PIL.grab(bbox=bbox, all_screens=True)
+        data = _TESS.image_to_data(img, lang=lang, output_type=_TESS.Output.DICT)
+    except Exception as e:
+        return {"ok": False, "error": f"OCR hatasi: {e}"}
+    matches = _ocr_matches(data, query, origin)
+    return {
+        "ok": True,
+        "query": query,
+        "count": len(matches),
+        "matches": matches[:15],
+        "region": region or "full",
+    }
+
+
+def click_text(
+    text: str,
+    button: str = "left",
+    region: str | None = None,
+    lang: str = "tur+eng",
+) -> dict:
+    """Ekrandaki yaziya OCR ile tiklar (ilk eslesme)."""
+    from agent.tools.desktop import mouse_click
+
+    found = find_on_screen(text, region=region, lang=lang)
+    if not found.get("ok"):
+        return found
+    matches = found.get("matches") or []
+    if not matches:
+        return {"ok": False, "error": f"Ekranda metin bulunamadi: {text}"}
+    hit = matches[0]
+    clicked = mouse_click(int(hit["x"]), int(hit["y"]), button=button)
+    if not clicked.get("ok"):
+        return clicked
+    return {"ok": True, "clicked": hit["text"], "x": hit["x"], "y": hit["y"], "button": button}

@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
 import customtkinter as ctk
 
 from agent.brain import ollama_available, ollama_models
-from agent.config import load_config
+from agent.config import load_config, save_user_flags
 from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
@@ -463,10 +463,6 @@ class PCAgentApp(ctk.CTk):
         self.input_box.insert("1.0", cmd)
         self._send()
 
-    def _toggle_voice_reply(self):
-        self._voice_reply = bool(self.sw_voice.get())
-        self.cfg["voice_reply"] = self._voice_reply
-
     def _listen_voice(self):
         if self._busy or self._listening:
             return
@@ -699,6 +695,12 @@ class PCAgentApp(ctk.CTk):
         if hasattr(self, "sw_auto_gui"):
             self.cfg["auto_confirm_gui"] = bool(self.sw_auto_gui.get())
         self.agent.cfg = self.cfg
+        save_user_flags(self.cfg)
+
+    def _toggle_voice_reply(self):
+        self._voice_reply = bool(self.sw_voice.get())
+        self.cfg["voice_reply"] = self._voice_reply
+        save_user_flags(self.cfg)
 
     def _on_close(self):
         self._close_system_panel()

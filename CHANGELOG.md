@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.0] — 2026-09-15
+
+Kisisel kullanim: ekrandaki yaziya tikla, panoyu izle, ayarlar kalsin.
+
+- `click_text` / `find_on_screen` — OCR ile ekrandaki yaziya tikla veya konumunu bul
+- `watch_clipboard` — panoya kopyalaninca talimat calistir (`{text}`)
+- GUI onay/ses anahtarlari `config.json`'a yazilir (yeniden acilista kalir)
+- Acik komutlar: `tikla Kaydet`, `panoyu izle icin ...`
+
 ## [1.6.1] — 2026-09-15
 
 Gunluk kullanim baglantisi: yeni yetenekler acik komut, ozet ve hizli butonlara girdi.

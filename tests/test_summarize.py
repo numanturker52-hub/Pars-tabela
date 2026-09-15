@@ -130,3 +130,19 @@ def test_summarize_screen_windows_index_watch():
     assert "Indekslendi" in text
     assert "Belge aramasi" in text
     assert "odeme" in text
+
+
+def test_summarize_click_and_find():
+    text = summarize_tool_outputs(
+        "tikla",
+        [
+            {"ok": True, "clicked": "Kaydet", "x": 10, "y": 20},
+            {
+                "ok": True,
+                "query": "Tamam",
+                "matches": [{"text": "Tamam", "x": 1, "y": 2}],
+            },
+        ],
+    )
+    assert "Tiklandi" in text
+    assert "Ekranda" in text

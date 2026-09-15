@@ -148,6 +148,17 @@ def test_watch_folder_tool_flow(agent, tmp_path):
     assert cancelled["deleted"] == wid
 
 
+def test_watch_clipboard_tool(agent):
+    created = agent._execute_tool(
+        "watch_clipboard",
+        {"instruction": "belgelerde ara {text}", "patterns": "http"},
+    )
+    assert created["ok"] is True
+    assert created["path"] == "clipboard"
+    listed = agent._execute_tool("list_watches", {})
+    assert any(w["id"] == created["watch_id"] for w in listed["watches"])
+
+
 def test_summarize_web_search(agent):
     outputs = [
         {

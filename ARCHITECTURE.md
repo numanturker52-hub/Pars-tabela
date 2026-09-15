@@ -62,14 +62,14 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 
 ### Ekrani gorme ve GUI otomasyonu
 
-- `tools/screen.py` — `screen_capture` (Pillow), `screen_read_text` (pytesseract OCR). Salt-okunur.
+- `tools/screen.py` — `screen_capture` (Pillow), `screen_read_text` / `find_on_screen` / `click_text` (OCR). `click_text` onay ister.
 - `tools/desktop.py` — fare/klavye (`pyautogui`) ve pencere yonetimi (`pygetwindow`). Etkilesimli oldugundan `check_tool` onay ister; `auto_confirm_gui` ile otomatiklestirilir.
 - `Brain.describe_image` — ekran goruntusunu Ollama gorsel modeline (base64) gonderir; `vision_model` config anahtari.
 - Bagimliliklar opsiyoneldir (`.[desktop]`); kurulu degilse araclar zarif hata dondurur.
 
 ### Proaktif tetikleyiciler (`agent/watcher.py`)
 
-- `WatchManager` — `watchdog` ile klasor izler; dosya olayi desen+tip filtresinden gecince debounce uygulayip runner'i (`orchestrator.run_internal`, `source=watch#N`, silent) tetikler.
+- `WatchManager` — `watchdog` ile klasor izler; `path=clipboard` kayitlari pano degisikliginde tetiklenir (`{text}`).
 - Cekirdek mantik (`event_matches`, `_should_fire`) kutuphaneden bagimsiz ve birim testli.
 - Kayitlar SQL `watches` tablosunda; araclar: `watch_folder`, `list_watches`, `cancel_watch`, `enable_watch`, `disable_watch` (orchestrator'da ozel ele alinir, her degisiklikte `reload`).
 - Daemon acilista `scheduler.start()` + `watcher.start()`; Ctrl+C ikisini de durdurur.
@@ -94,7 +94,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - Sidebar "Sistem Paneli" penceresi: izleyiciler, son `audit.jsonl` kayitlari, indeks ozeti.
 - Gorunum metinleri `system_panel_snapshot` / `format_watch_card` / `format_audit_line` ile uretilir (Tk bagimsiz, testli).
 - GUI kapanisinda `scheduler.stop()` + `watcher.stop()`.
-- `auto_confirm_gui` fare/klavye/pencere onayini atlar.
+- `auto_confirm_gui` fare/klavye/pencere onayini atlar; anahtarlar `save_user_flags` ile config.json'a yazilir.
 
 ### Brain (`agent/brain.py`)
 

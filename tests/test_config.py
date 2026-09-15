@@ -42,7 +42,7 @@ def test_star_keeps_unrestricted(tmp_path, monkeypatch):
 
 
 def test_version():
-    assert __version__ == "1.6.1"
+    assert __version__ == "1.7.0"
 
 
 def test_relative_code_project_is_absolute(tmp_path, monkeypatch):
@@ -68,3 +68,18 @@ def test_unknown_config_keys_dropped(tmp_path, monkeypatch):
     loaded = cfgmod.load_config()
     assert loaded["code_auto_run"] is True
     assert "unknown_xyz" not in loaded
+
+
+def test_save_user_flags_merges(tmp_path, monkeypatch):
+    from agent import config as cfgmod
+
+    p = tmp_path / "config.json"
+    p.write_text('{"model": "keep-me", "auto_confirm_write": false}', encoding="utf-8")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", p)
+    cfgmod.save_user_flags({"auto_confirm_gui": True, "voice_reply": True, "model": "ignore"})
+    import json
+
+    saved = json.loads(p.read_text(encoding="utf-8"))
+    assert saved["model"] == "keep-me"
+    assert saved["auto_confirm_gui"] is True
+    assert saved["voice_reply"] is True

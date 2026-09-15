@@ -17,6 +17,7 @@ class TestNewCapabilityTools:
             "screen_capture",
             "screen_read_text",
             "screen_describe",
+            "find_on_screen",
             "get_screen_size",
             "get_mouse_position",
             "list_windows",
@@ -30,6 +31,7 @@ class TestNewCapabilityTools:
             "mouse_click",
             "type_text",
             "press_keys",
+            "click_text",
             "activate_window",
             "window_action",
         ):

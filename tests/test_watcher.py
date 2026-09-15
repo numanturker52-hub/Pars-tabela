@@ -1,5 +1,5 @@
 import agent.watcher as watcher_mod
-from agent.watcher import WatchManager, event_matches
+from agent.watcher import WatchManager, clipboard_text_matches, event_matches
 
 
 def test_event_matches_type_and_pattern():
@@ -148,3 +148,85 @@ def test_start_and_stop_with_valid_dir(monkeypatch, tmp_path):
     assert scheduled == [(str(tmp_path), True)]  # olmayan klasor atlandi
     mgr.stop()
     assert mgr._observer is None
+
+
+def test_clipboard_text_matches():
+    assert clipboard_text_matches("*", "her sey") is True
+    assert clipboard_text_matches("http", "https://x.com") is True
+    assert clipboard_text_matches("pdf", "merhaba") is False
+
+
+class _ClipDB(_ListDB):
+    def __init__(self, watches):
+        super().__init__(watches)
+        self.fired = []
+
+    def mark_watch_fired(self, wid):
+        self.fired.append(wid)
+
+
+def test_poll_clipboard_fires_on_change(monkeypatch):
+    calls = []
+    db = _ClipDB(
+        [
+            {
+                "id": 8,
+                "path": "clipboard",
+                "patterns": "http",
+                "instruction": "oku {text}",
+                "debounce_secs": 0,
+                "enabled": 1,
+                "auto_confirm": 0,
+            }
+        ]
+    )
+    seq = iter(["eski", "https://ornek.com"])
+    mgr = WatchManager(db, runner=lambda instr, **k: calls.append(instr) or "")
+    mgr._clipboard_reader = lambda: next(seq)
+    monkeypatch.setattr(
+        watcher_mod.threading,
+        "Thread",
+        lambda target, args, daemon, name: type("T", (), {"start": lambda self: target(*args)})(),
+    )
+    mgr.poll_clipboard()  # baseline
+    mgr.poll_clipboard()  # change
+    assert db.fired == [8]
+    assert calls and "https://ornek.com" in calls[0]
+
+
+def test_start_clipboard_without_watchdog(monkeypatch):
+    monkeypatch.setattr(watcher_mod, "_wd", None)
+    monkeypatch.setattr(watcher_mod, "_Observer", None)
+    started = []
+
+    class _T:
+        def __init__(self, target=None, daemon=False, name=""):
+            started.append(name)
+
+        def start(self):
+            return None
+
+        def is_alive(self):
+            return False
+
+        def join(self, timeout=None):
+            return None
+
+    monkeypatch.setattr(watcher_mod.threading, "Thread", _T)
+    mgr = WatchManager(
+        _ListDB(
+            [
+                {
+                    "id": 1,
+                    "path": "clipboard",
+                    "enabled": 1,
+                    "instruction": "x",
+                    "patterns": "*",
+                }
+            ]
+        ),
+        runner=lambda *a, **k: "",
+    )
+    assert mgr.start() is True
+    assert "ClipboardWatch" in started
+    mgr.stop()

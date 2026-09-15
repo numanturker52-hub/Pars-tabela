@@ -180,6 +180,19 @@ class ScreenDescribeArgs(_StrictModel):
     region: str = ""
 
 
+class FindOnScreenArgs(_StrictModel):
+    text: str = Field(min_length=1)
+    region: str = ""
+    lang: str = "tur+eng"
+
+
+class ClickTextArgs(_StrictModel):
+    text: str = Field(min_length=1)
+    button: Literal["left", "right", "middle"] = "left"
+    region: str = ""
+    lang: str = "tur+eng"
+
+
 # --- GUI otomasyonu ---
 
 
@@ -273,6 +286,18 @@ class WatchFolderArgs(_StrictModel):
         return _coerce_int(v, 5)
 
 
+class WatchClipboardArgs(_StrictModel):
+    instruction: str = Field(min_length=1)
+    patterns: str = "*"
+    debounce_secs: int = Field(default=5, ge=0, le=3600)
+    name: str = ""
+
+    @field_validator("debounce_secs", mode="before")
+    @classmethod
+    def _debounce(cls, v: Any) -> int:
+        return _coerce_int(v, 5)
+
+
 class WatchIdArgs(_StrictModel):
     watch_id: int
 
@@ -334,6 +359,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "screen_capture": ScreenCaptureArgs,
     "screen_read_text": ScreenReadTextArgs,
     "screen_describe": ScreenDescribeArgs,
+    "find_on_screen": FindOnScreenArgs,
+    "click_text": ClickTextArgs,
     "get_screen_size": EmptyArgs,
     "get_mouse_position": EmptyArgs,
     "mouse_move": MouseMoveArgs,
@@ -347,6 +374,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "resize_window": ResizeWindowArgs,
     "window_action": WindowActionArgs,
     "watch_folder": WatchFolderArgs,
+    "watch_clipboard": WatchClipboardArgs,
     "list_watches": EmptyArgs,
     "cancel_watch": WatchIdArgs,
     "enable_watch": WatchIdArgs,
@@ -386,6 +414,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "screen_capture": "Ekranin (veya bir bolgenin) goruntusunu PNG olarak al",
     "screen_read_text": "Ekrandaki metni OCR ile oku",
     "screen_describe": "Ekran goruntusunu gorsel modele gonderip ne oldugunu anlat",
+    "find_on_screen": "Ekranda yaziyi OCR ile bul (konum dondurur, tiklamaz)",
+    "click_text": "Ekrandaki yaziya OCR ile tikla",
     "get_screen_size": "Ekran cozunurlugunu ver",
     "get_mouse_position": "Fare imlecinin konumunu ver",
     "mouse_move": "Fareyi belirtilen x,y konumuna tasi",
@@ -399,6 +429,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "resize_window": "Pencereyi genislik,yukseklik olarak boyutlandir",
     "window_action": "Pencereyi kucult/buyut/eski hal/kapat",
     "watch_folder": "Klasoru izle: dosya olayinda talimat calistir ({path} kullanilabilir)",
+    "watch_clipboard": "Panoyu izle: kopyalanan metinde talimat calistir ({text} kullanilabilir)",
     "list_watches": "Tanimli klasor izleyicilerini listele",
     "cancel_watch": "Klasor izleyiciyi sil",
     "enable_watch": "Klasor izleyiciyi aktif et",
@@ -440,6 +471,9 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "resize_window": ["title", "width", "height"],
     "window_action": ["title", "action"],
     "watch_folder": ["path", "instruction"],
+    "watch_clipboard": ["instruction"],
+    "click_text": ["text"],
+    "find_on_screen": ["text"],
     "cancel_watch": ["watch_id"],
     "enable_watch": ["watch_id"],
     "disable_watch": ["watch_id"],

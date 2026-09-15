@@ -85,6 +85,13 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"{o.get('count', len(wins))} acik pencere")
             for w in wins[:20]:
                 lines.append(f"  {w.get('title', '?')}")
+        elif "clicked" in o:
+            lines.append(f"Tiklandi: {o.get('clicked')} @ {o.get('x')},{o.get('y')}")
+        elif "matches" in o and o.get("query") and not o.get("url"):
+            hits = o.get("matches") or []
+            lines.append(f"Ekranda {len(hits)} eslesme: {o.get('query')}")
+            for h in hits[:8]:
+                lines.append(f"  {h.get('text')} @ {h.get('x')},{h.get('y')}")
         elif "watches" in o:
             watches = o.get("watches") or []
             lines.append(f"{o.get('count', len(watches))} klasor izleyici")

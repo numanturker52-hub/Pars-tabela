@@ -11,6 +11,7 @@ _SPECIAL = {
     "disable_scheduled_task",
     "screen_describe",
     "watch_folder",
+    "watch_clipboard",
     "list_watches",
     "cancel_watch",
     "enable_watch",
@@ -38,6 +39,7 @@ def test_tool_schemas_generated_for_all():
 
 
 def test_new_capability_tools_present():
-    for name in ("screen_capture", "mouse_click", "activate_window", "type_text"):
+    for name in ("screen_capture", "mouse_click", "activate_window", "type_text", "click_text"):
         assert name in TOOL_MAP
     assert "screen_describe" in TOOL_ARG_MODELS
+    assert "watch_clipboard" in TOOL_ARG_MODELS

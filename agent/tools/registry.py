@@ -31,6 +31,8 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "web_research": web_actions.web_research,
     "screen_capture": screen.screen_capture,
     "screen_read_text": screen.screen_read_text,
+    "find_on_screen": screen.find_on_screen,
+    "click_text": screen.click_text,
     "get_screen_size": desktop.get_screen_size,
     "get_mouse_position": desktop.get_mouse_position,
     "mouse_move": desktop.mouse_move,

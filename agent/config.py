@@ -135,3 +135,27 @@ def load_config() -> dict:
     cfg["allowed_roots"] = normalize_allowed_roots(cfg.get("allowed_roots"))
     set_config_aliases(cfg.get("path_aliases") or {})
     return cfg
+
+
+RUNTIME_FLAG_KEYS = (
+    "auto_confirm_write",
+    "auto_confirm_exec",
+    "auto_confirm_delete",
+    "auto_confirm_gui",
+    "voice_reply",
+)
+
+
+def save_user_flags(cfg: dict) -> None:
+    """GUI anahtarlarini config.json'a yazar; diger ayarlari korur."""
+    flags = {key: bool(cfg.get(key, False)) for key in RUNTIME_FLAG_KEYS}
+    data: dict[str, Any] = {}
+    if CONFIG_PATH.exists():
+        try:
+            loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except (OSError, json.JSONDecodeError):
+            data = {}
+    data.update(flags)
+    CONFIG_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

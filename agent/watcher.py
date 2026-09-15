@@ -31,6 +31,27 @@ except ImportError:
 # Runner imzasi: runner(instruction, auto_confirm=bool, source=str) -> str
 Runner = Callable[..., str]
 
+CLIPBOARD_SENTINEL = "clipboard"
+
+
+def is_clipboard_watch(watch: dict) -> bool:
+    return str(watch.get("path") or "").strip().lower() == CLIPBOARD_SENTINEL
+
+
+def clipboard_text_matches(patterns_csv: str, text: str) -> bool:
+    """Pano metni desenlerden birine uyuyor mu? '*' her seye uyar."""
+    patterns = _parse_csv(patterns_csv) or ["*"]
+    body = text or ""
+    low = body.lower()
+    for pat in patterns:
+        if pat == "*":
+            return True
+        if pat.lower() in low:
+            return True
+        if fnmatch.fnmatch(body, pat) or fnmatch.fnmatch(low, pat.lower()):
+            return True
+    return False
+
 
 def _parse_csv(text: str) -> list[str]:
     return [p.strip() for p in (text or "").replace(";", ",").split(",") if p.strip()]
@@ -44,6 +65,18 @@ def event_matches(events_csv: str, patterns_csv: str, event_type: str, src_path:
     patterns = _parse_csv(patterns_csv) or ["*"]
     name = Path(src_path).name
     return any(fnmatch.fnmatch(name, pat) for pat in patterns)
+
+
+def _default_clipboard_text() -> str | None:
+    try:
+        from agent.tools.actions import clipboard_read
+
+        result = clipboard_read()
+    except Exception:
+        return None
+    if not result.get("ok"):
+        return None
+    return str(result.get("content") or "")
 
 
 class _WatchHandler(_FileSystemEventHandler):  # type: ignore[misc,valid-type]
@@ -70,6 +103,10 @@ class WatchManager:
         self._observer: Any = None
         self._last_fired: dict[int, float] = {}
         self._lock = threading.Lock()
+        self._clip_stop = threading.Event()
+        self._clip_thread: threading.Thread | None = None
+        self._clip_last: str | None = None
+        self._clipboard_reader: Callable[[], str | None] = _default_clipboard_text
 
     def _should_fire(self, watch_id: int, debounce_secs: int, now: float | None = None) -> bool:
         """Debounce: son tetiklemeden bu yana yeterli sure gecti mi?"""
@@ -89,7 +126,9 @@ class WatchManager:
             self.db.mark_watch_fired(watch["id"])
         except Exception:
             self.logger.exception("mark_watch_fired hatasi")
-        instruction = watch["instruction"].replace("{path}", src_path)
+        instruction = (
+            watch["instruction"].replace("{path}", src_path).replace("{text}", src_path[:2000])
+        )
         auto_confirm = bool(watch.get("auto_confirm", 0))
         threading.Thread(
             target=self._run_instruction,
@@ -105,32 +144,86 @@ class WatchManager:
             self.logger.exception("Watch #%s calistirma hatasi", watch_id)
 
     def start(self) -> bool:
-        if _wd is None or _Observer is None:
-            self.logger.warning("watchdog kurulu degil; izleme devre disi (pip install watchdog)")
-            return False
         watches = self.db.list_watches(enabled_only=True)
-        if not watches:
+        files = [w for w in watches if not is_clipboard_watch(w)]
+        clips = [w for w in watches if is_clipboard_watch(w)]
+        if not files and not clips:
             self.logger.info("Etkin watch yok")
             return False
-        observer = _Observer()
+
         scheduled = 0
+        if files:
+            if _wd is None or _Observer is None:
+                self.logger.warning(
+                    "watchdog kurulu degil; klasor izleme devre disi (pip install watchdog)"
+                )
+            else:
+                observer = _Observer()
+                for watch in files:
+                    path = watch["path"]
+                    if not Path(path).is_dir():
+                        self.logger.warning(
+                            "Watch #%s: klasor yok, atlaniyor: %s", watch["id"], path
+                        )
+                        continue
+                    handler = _WatchHandler(self, watch)
+                    observer.schedule(handler, path, recursive=bool(watch.get("recursive", 0)))
+                    scheduled += 1
+                if scheduled:
+                    observer.start()
+                    self._observer = observer
+                else:
+                    self.logger.info("Izlenecek gecerli klasor yok")
+
+        if clips:
+            self._start_clipboard()
+
+        if scheduled or clips:
+            self.logger.info("%s klasor + %s pano izleniyor", scheduled, len(clips))
+            return True
+        return False
+
+    def _start_clipboard(self) -> None:
+        if self._clip_thread and self._clip_thread.is_alive():
+            return
+        self._clip_stop.clear()
+        self._clip_last = None
+        self._clip_thread = threading.Thread(
+            target=self._clipboard_loop, daemon=True, name="ClipboardWatch"
+        )
+        self._clip_thread.start()
+
+    def _clipboard_loop(self) -> None:
+        while not self._clip_stop.wait(1.5):
+            self.poll_clipboard()
+
+    def poll_clipboard(self) -> None:
+        """Tek pano ornegi; testler dogrudan cagirabilir."""
+        text = self._clipboard_reader()
+        if text is None:
+            return
+        if self._clip_last is None:
+            self._clip_last = text
+            return
+        if text == self._clip_last:
+            return
+        self._clip_last = text
+        try:
+            watches = [w for w in self.db.list_watches(enabled_only=True) if is_clipboard_watch(w)]
+        except Exception:
+            self.logger.exception("Pano watch listesi okunamadi")
+            return
+        snippet = text[:2000]
         for watch in watches:
-            path = watch["path"]
-            if not Path(path).is_dir():
-                self.logger.warning("Watch #%s: klasor yok, atlaniyor: %s", watch["id"], path)
+            if not clipboard_text_matches(str(watch.get("patterns") or "*"), text):
                 continue
-            handler = _WatchHandler(self, watch)
-            observer.schedule(handler, path, recursive=bool(watch.get("recursive", 0)))
-            scheduled += 1
-        if scheduled == 0:
-            self.logger.info("Izlenecek gecerli klasor yok")
-            return False
-        observer.start()
-        self._observer = observer
-        self.logger.info("%s watch izleniyor", scheduled)
-        return True
+            self.handle_event(watch, snippet)
 
     def stop(self) -> None:
+        self._clip_stop.set()
+        if self._clip_thread is not None:
+            self._clip_thread.join(timeout=3)
+            self._clip_thread = None
         if self._observer is not None:
             try:
                 self._observer.stop()

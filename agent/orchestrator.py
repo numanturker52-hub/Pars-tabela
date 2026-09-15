@@ -162,6 +162,18 @@ class AgentOrchestrator:
                 "patterns": args.get("patterns", "*"),
             }
 
+        if name == "watch_clipboard":
+            watch_id = self.db.add_watch(
+                path="clipboard",
+                instruction=args["instruction"],
+                events="modified",
+                patterns=args.get("patterns", "*"),
+                name=args.get("name", "") or "pano",
+                debounce_secs=int(args.get("debounce_secs", 5)),
+            )
+            self.watcher.reload()
+            return {"ok": True, "watch_id": watch_id, "path": "clipboard"}
+
         if name == "list_watches":
             watches = self.db.list_watches()
             return {"ok": True, "watches": watches, "count": len(watches)}
