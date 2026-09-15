@@ -173,6 +173,27 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             )
             extra = f" ({o['steps']} adim)" if o.get("steps") else ""
             lines.append(f"Ses {label}{extra}")
+        elif o.get("keys"):
+            keys = str(o.get("keys") or "")
+            say = {
+                "win+d": "Masaüstü",
+                "win+tab": "Görev görünümü",
+                "win+ctrl+right": "Sonraki masaüstü",
+                "win+ctrl+left": "Önceki masaüstü",
+                "win+ctrl+d": "Yeni masaüstü",
+                "win+ctrl+f4": "Masaüstü kapatıldı",
+                "win+n": "Bildirimler",
+                "win+e": "Dosya gezgini",
+                "ctrl+y": "Yinelendi",
+                "ctrl+shift+t": "Sekme geri açıldı",
+                "ctrl+n": "Yeni pencere",
+                "ctrl+c": "Kopyalandı",
+                "ctrl+s": "Kaydedildi",
+                "ctrl+v": "Yapıştırıldı",
+                "home": "Satır başı",
+                "end": "Satır sonu",
+            }.get(keys, f"Tuş: {keys}")
+            lines.append(say)
         elif o.get("renamed"):
             lines.append(f"Yeni ad: {o.get('destination') or o.get('path')}")
         elif o.get("duplicated"):

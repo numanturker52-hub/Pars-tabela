@@ -240,6 +240,30 @@ class TestParseDirect:
         assert parse_direct("bilgisayari kapat") == [("shutdown_workstation", {})]
         assert parse_direct("yeniden baslat") == [("restart_workstation", {})]
         assert parse_direct("kapatmayi iptal") == [("abort_shutdown", {})]
+        assert parse_direct("masaustunu goster") == [("press_keys", {"keys": "win+d"})]
+        assert parse_direct("masaustune gec") == [("press_keys", {"keys": "win+d"})]
+        assert parse_direct("gorev gorunumu") == [("press_keys", {"keys": "win+tab"})]
+        assert parse_direct("sonraki masaustu") == [("press_keys", {"keys": "win+ctrl+right"})]
+        assert parse_direct("onceki masaustu") == [("press_keys", {"keys": "win+ctrl+left"})]
+        assert parse_direct("yeni masaustu") == [("press_keys", {"keys": "win+ctrl+d"})]
+        assert parse_direct("yinele") == [("press_keys", {"keys": "ctrl+y"})]
+        assert parse_direct("ileri al") == [("press_keys", {"keys": "ctrl+y"})]
+        assert parse_direct("ileri") == [("press_keys", {"keys": "alt+right"})]
+        assert parse_direct("sekmeyi geri ac") == [("press_keys", {"keys": "ctrl+shift+t"})]
+        assert parse_direct("yeni pencere") == [("press_keys", {"keys": "ctrl+n"})]
+        assert parse_direct("bildirimler") == [("press_keys", {"keys": "win+n"})]
+        assert parse_direct("dosya gezgini") == [("press_keys", {"keys": "win+e"})]
+        assert parse_direct("kopyala") == [("press_keys", {"keys": "ctrl+c"})]
+        assert parse_direct("kopyala rapor.txt") == [
+            ("duplicate_path", {"path": "rapor.txt"}),
+        ]
+        assert parse_direct("chrome'a gec") == [
+            ("activate_window", {"title": "chrome"}),
+        ]
+        assert parse_direct("gec notepad") == [
+            ("activate_window", {"title": "notepad"}),
+        ]
+        assert parse_direct("sonraki") == [("press_keys", {"keys": "tab"})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")

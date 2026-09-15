@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.27.0] — 2026-09-15
+
+Sesle masaustu, gorev gorunumu, sanal masaustu, pencereye gec.
+
+- `ajan masaustunu goster` / `masaustune gec` (Win+D)
+- `ajan gorev gorunumu` / `sonraki masaustu` / `yeni masaustu`
+- `ajan chrome'a gec` / `gec notepad`
+- `ajan yinele` / `sekmeyi geri ac` / `yeni pencere` / `dosya gezgini`
+
 ## [1.26.0] — 2026-09-15
 
 Dikte, kaydet/sec, bilgisayari kapat (60 sn, onay).

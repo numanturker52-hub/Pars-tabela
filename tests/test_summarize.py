@@ -332,3 +332,15 @@ def test_summarize_shutdown():
     assert "Kapatma" in text
     assert "Yeniden" in text
     assert "iptal" in text.lower()
+
+
+def test_summarize_press_keys():
+    text = summarize_tool_outputs(
+        "masaustunu goster",
+        [
+            {"ok": True, "keys": "win+d"},
+            {"ok": True, "keys": "ctrl+y"},
+        ],
+    )
+    assert "Masaüstü" in text
+    assert "Yinelendi" in text

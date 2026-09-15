@@ -321,6 +321,27 @@ def parse_window_cmd(instruction: str) -> list[tuple[str, dict]] | None:
             title = _norm(m.group(1))
     if title and title.lower() not in _CLOSE_STOP and "pencere" not in title.lower():
         return [("window_action", {"title": title, "action": "maximize"})]
+    m = re.match(
+        r"(?i)^(?:pencereye\s+ge[cç]|one getir|öne getir|aktif et|odaklan)\s+(.+)$",
+        t,
+    )
+    if m:
+        title = _norm(m.group(1))
+        if title and title.lower() not in _CLOSE_STOP:
+            return [("activate_window", {"title": title})]
+    m = re.match(r"(?i)^ge[cç]\s+(.+)$", t)
+    if m:
+        title = _norm(m.group(1))
+        if title and title.lower() not in _CLOSE_STOP:
+            return [("activate_window", {"title": title})]
+    m = re.match(
+        r"(?i)^(.+?)(?:['’][aeıiuü]|['’]?\s+[aeıiuü]|ya|ye)\s+ge[cç]$",
+        t,
+    )
+    if m:
+        title = _norm(m.group(1))
+        if title and title.lower() not in _CLOSE_STOP and "masa" not in title.lower():
+            return [("activate_window", {"title": title})]
     return None
 
 
@@ -731,6 +752,24 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
     if m:
         return [("type_text", {"text": m.group(1).strip()})]
     key_map = (
+        (r"(?i)^(?:masaustun[uü]\s+goster|masaüstünü\s+göster|show\s+desktop|"
+         r"masaustune\s+gec|masaüstüne\s+geç)$", "win+d"),
+        (r"(?i)^(?:gorev\s+gorunumu|görev\s+görünümü|"
+         r"gorev\s+gorunumunu\s+ac|görev\s+görünümünü\s+aç|task\s+view)$", "win+tab"),
+        (r"(?i)^(?:sonraki\s+masa[uü]st[uü]|diger\s+masa[uü]st[uü]|diğer\s+masaüstü)$",
+         "win+ctrl+right"),
+        (r"(?i)^(?:onceki\s+masa[uü]st[uü]|önceki\s+masaüstü)$", "win+ctrl+left"),
+        (r"(?i)^(?:yeni\s+masa[uü]st[uü])$", "win+ctrl+d"),
+        (r"(?i)^(?:sanal\s+masa[uü]st[uü]n[uü]\s+kapat)$", "win+ctrl+f4"),
+        (r"(?i)^(?:bildirimler|bildirim\s+merkezi)$", "win+n"),
+        (r"(?i)^(?:dosya\s+gezgini|gezgini\s+ac|gezgini\s+aç)$", "win+e"),
+        (r"(?i)^(?:yinele|ileri\s+al|ctrl\s*\+?\s*y)$", "ctrl+y"),
+        (r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
+         "ctrl+shift+t"),
+        (r"(?i)^(?:yeni\s+pencere)$", "ctrl+n"),
+        (r"(?i)^(?:satir\s+basi|satır\s+başı|basa\s+git|başa\s+git)$", "home"),
+        (r"(?i)^(?:satir\s+sonu|satır\s+sonu)$", "end"),
+        (r"(?i)^(?:kopyala)$", "ctrl+c"),
         (r"(?i)^(?:enter(?:['’]?a)?\s+bas|enter|giris(?:\s+tusu(?:na)?)?\s+bas)$", "enter"),
         (r"(?i)^(?:escape|esc)$", "escape"),
         (r"(?i)^(?:tab(?:['’]?a)?\s+bas|sekme|sonraki(?:\s+alan)?)$", "tab"),
@@ -1302,6 +1341,10 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
             ),
         ]
 
+    ptr = parse_pointer(t)
+    if ptr:
+        return ptr
+
     show = parse_show_folder(t)
     if show:
         return [
@@ -1510,9 +1553,6 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("screen_read_text", {})]
     if re.search(r"(?i)ekran\s+goruntusu|screenshot|ekran[ıi]?\s+al", t):
         return [("screen_capture", {})]
-    ptr = parse_pointer(t)
-    if ptr:
-        return ptr
     m = re.match(r"(?i)(?:ekranda\s+bul|ekranda\s+ara)\s+(.+)", t)
     if m:
         return [("find_on_screen", {"text": _norm(m.group(1))})]
@@ -1696,6 +1736,8 @@ Ogrenme (otomatik)
 
 Ses
   • ajan dikte / dikteyi bitir; kaydet; bilgisayari kapat (onay)
+  • masaustunu goster / gorev gorunumu / sonraki masaustu
+  • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir
