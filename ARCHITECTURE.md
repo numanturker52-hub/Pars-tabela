@@ -82,6 +82,13 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - Artimli indeksleme: `mtime` degismeyen dosyalar atlanir. `embed` disindaki mantik kutuphaneden bagimsiz ve testli.
 - Araclar: `index_documents`, `search_documents`, `clear_index`, `index_status` (orchestrator'da ozel ele alinir). Model: `embed_model` config.
 
+### Akilli beyin (`agent/brain.py`)
+
+- Cok turlu arac dongusu: tool sonuclari (hatalar dahil) modele geri beslenir; ayni cagri 3 kez tekrarlanirsa dongu kirilir.
+- `_final_synthesis` — adim limiti veya dongu kirilinca araclarsiz tek cagri ile toparlayici cevap uretir (kalip mesaj yerine).
+- Kendini duzeltme: bir arac ust uste (2.) hata verince modele duzeltme yonlendirmesi (`system`) eklenir.
+- `describe_image` — ekran goruntusunu gorsel modele gonderir (vision).
+
 ### Brain (`agent/brain.py`)
 
 Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama yoksa `fallback.parse_direct()` devreye girer.

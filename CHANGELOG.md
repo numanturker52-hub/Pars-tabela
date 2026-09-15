@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.0] — 2026-09-15
+
+Faz 4/6: Daha akilli beyin (planlama + kendini duzeltme).
+
+### Beyin iyilestirmeleri
+- Adim limiti/dongu tespitinde artik kalip mesaj yerine araclarsiz "final sentez"
+  cagrisi yapilir; simdiye kadarki sonuclarla net cevap uretir
+- Kendini duzeltme: bir arac ust uste hata verirse modele parametreleri gozden
+  gecirip farkli yaklasim denemesi icin yonlendirme eklenir
+- Sistem promptu yeni yeteneklerle guncellendi (ekran/GUI/watch/indeks)
+
 ## [1.4.0] — 2026-09-15
 
 Faz 3/6: Yerel dosya zekasi (anlamsal arama / RAG temeli).

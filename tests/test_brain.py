@@ -137,6 +137,36 @@ class TestToolPayloadTagging:
         assert "untrusted" not in out
 
 
+class TestDescribeImage:
+    def test_missing_file(self, cfg):
+        brain = Brain(cfg)
+        res = brain.describe_image("yok_boyle_dosya.png")
+        assert res["ok"] is False
+        assert "bulunamadi" in res["error"]
+
+    @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
+    def test_no_vision_model(self, _models, cfg, tmp_path):
+        img = tmp_path / "a.png"
+        img.write_bytes(b"\x89PNG\r\n")
+        brain = Brain(cfg)
+        brain.vision_model = "llama3.2-vision"
+        res = brain.describe_image(str(img))
+        assert res["ok"] is False
+        assert "Gorsel model yok" in res["error"]
+
+    @patch("agent.brain.ollama_models", return_value=["llama3.2-vision:latest"])
+    @patch.object(Brain, "_chat_api")
+    def test_describe_success(self, mock_chat, _models, cfg, tmp_path):
+        img = tmp_path / "a.png"
+        img.write_bytes(b"\x89PNG\r\n")
+        mock_chat.return_value = {"message": {"content": "Ekranda bir tarayici var."}}
+        brain = Brain(cfg)
+        res = brain.describe_image(str(img), prompt="ne var?")
+        assert res["ok"] is True
+        assert "tarayici" in res["description"]
+        assert res["model"] == "llama3.2-vision:latest"
+
+
 class TestBrainChatWithTools:
     @patch("agent.brain.ollama_available", return_value=False)
     def test_raises_when_offline(self, _avail, cfg):
@@ -227,34 +257,83 @@ class TestBrainChatWithTools:
     @patch("agent.brain.ollama_available", return_value=True)
     @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
     @patch.object(Brain, "_chat_api")
-    def test_max_rounds(self, mock_chat, _models, _avail, cfg):
-        mock_chat.return_value = {
+    def test_max_rounds_triggers_final_synthesis(self, mock_chat, _models, _avail, cfg):
+        toolcall = {
             "message": {
                 "content": "",
                 "tool_calls": [{"function": {"name": "list_dir", "arguments": "{}"}}],
             }
         }
+        # 2 tur arac cagrisi + adim limiti sonrasi final sentez cagrisi
+        mock_chat.side_effect = [
+            toolcall,
+            toolcall,
+            {"message": {"content": "Ozet: klasor listelendi.", "tool_calls": []}},
+        ]
         brain = Brain(cfg)
         brain.max_rounds = 2
         result = brain.chat_with_tools("x", "", lambda n, a: {"ok": True})
-        assert "Maksimum" in result
+        assert "Ozet" in result
 
     @patch("agent.brain.ollama_available", return_value=True)
     @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
     @patch.object(Brain, "_chat_api")
-    def test_loop_detection_breaks(self, mock_chat, _models, _avail, cfg):
-        mock_chat.return_value = {
+    def test_loop_detection_final_synthesis(self, mock_chat, _models, _avail, cfg):
+        toolcall = {
             "message": {
                 "content": "",
                 "tool_calls": [{"function": {"name": "list_dir", "arguments": '{"path":"."}'}}],
             }
         }
+        # 3. ayni cagride dongu kirilir, ardindan final sentez cagrisi gelir
+        mock_chat.side_effect = [
+            toolcall,
+            toolcall,
+            toolcall,
+            {"message": {"content": "Elde edilen sonucla cevap.", "tool_calls": []}},
+        ]
         calls = []
         brain = Brain(cfg)
         brain.max_rounds = 10
         result = brain.chat_with_tools("x", "", lambda n, a: calls.append(n) or {"ok": True})
-        assert "dongu" in result.lower()
+        assert "cevap" in result.lower()
         assert len(calls) == 2  # 3. tekrar calistirilmadan kirilir
+
+    @patch("agent.brain.ollama_available", return_value=True)
+    @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
+    @patch.object(Brain, "_chat_api")
+    def test_self_correction_then_success(self, mock_chat, _models, _avail, cfg):
+        bad = {
+            "message": {
+                "content": "",
+                "tool_calls": [{"function": {"name": "read_file", "arguments": '{"path":"a"}'}}],
+            }
+        }
+        good = {
+            "message": {
+                "content": "",
+                "tool_calls": [{"function": {"name": "read_file", "arguments": '{"path":"b"}'}}],
+            }
+        }
+        mock_chat.side_effect = [
+            bad,
+            bad,
+            good,
+            {"message": {"content": "Dosya sonunda okundu.", "tool_calls": []}},
+        ]
+        results = [
+            {"ok": False, "error": "yok"},
+            {"ok": False, "error": "yok"},
+            {"ok": True, "content": "x"},
+        ]
+
+        def tool_fn(name, args):
+            return results.pop(0)
+
+        brain = Brain(cfg)
+        brain.max_rounds = 6
+        out = brain.chat_with_tools("oku", "", tool_fn)
+        assert "okundu" in out.lower()
 
     @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
     def test_model_resolution_cached(self, mock_models, cfg):
