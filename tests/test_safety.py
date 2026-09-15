@@ -89,6 +89,10 @@ class TestNewCapabilityTools:
         assert d_pr.needs_confirm is True
         d_img = check_tool("save_clipboard_image", {}, {})
         assert d_img.needs_confirm is True
+        d_sc = check_tool("create_shortcut", {"path": r"C:\t\a.txt"}, {})
+        assert d_sc.needs_confirm is True
+        d_tmp = check_tool("empty_temp", {}, {})
+        assert d_tmp.needs_confirm is True
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

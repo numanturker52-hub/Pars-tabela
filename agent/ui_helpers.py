@@ -136,6 +136,8 @@ TOOL_PROGRESS: dict[str, str] = {
     "print_path": "Yazdırılıyor",
     "file_info": "Dosya bilgisi",
     "save_clipboard_image": "Pano resmi kaydediliyor",
+    "create_shortcut": "Kısayol oluşturuluyor",
+    "empty_temp": "Geçici klasör temizleniyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -179,6 +181,8 @@ TOOL_DID: dict[str, str] = {
     "print_path": "yazdırma",
     "file_info": "dosya bilgisi",
     "save_clipboard_image": "pano resmi",
+    "create_shortcut": "kısayol",
+    "empty_temp": "temp temizleme",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

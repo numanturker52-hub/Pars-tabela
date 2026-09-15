@@ -85,6 +85,36 @@ def builtin_aliases() -> dict[str, str]:
         ],
         r"%USERPROFILE%\Pictures\Screenshots",
     )
+    pics = _first_existing(
+        [
+            str(home / "Pictures"),
+            str(home / "OneDrive" / "Pictures"),
+            r"%USERPROFILE%\Pictures",
+        ],
+        r"%USERPROFILE%\Pictures",
+    )
+    vids = _first_existing(
+        [
+            str(home / "Videos"),
+            str(home / "OneDrive" / "Videos"),
+            r"%USERPROFILE%\Videos",
+        ],
+        r"%USERPROFILE%\Videos",
+    )
+    mus = _first_existing(
+        [
+            str(home / "Music"),
+            str(home / "OneDrive" / "Music"),
+            r"%USERPROFILE%\Music",
+        ],
+        r"%USERPROFILE%\Music",
+    )
+    temp_dir = (
+        os.environ.get("TEMP")
+        or os.environ.get("TMP")
+        or str(home / "AppData" / "Local" / "Temp")
+    )
+    appdata = os.environ.get("APPDATA") or str(home / "AppData" / "Roaming")
     return {
         "pas": pas,
         "c pas": pas,
@@ -99,6 +129,17 @@ def builtin_aliases() -> dict[str, str]:
         "documents": home_docs,
         "ekran_goruntuleri": shots,
         "screenshots": shots,
+        "resimler": pics,
+        "pictures": pics,
+        "videolar": vids,
+        "videos": vids,
+        "muzik": mus,
+        "müzik": mus,
+        "music": mus,
+        "temp": temp_dir,
+        "gecici": temp_dir,
+        "geçici": temp_dir,
+        "appdata": appdata,
     }
 
 

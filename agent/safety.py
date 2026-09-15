@@ -247,6 +247,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "rename_path",
         "duplicate_path",
         "save_clipboard_image",
+        "create_shortcut",
     ):
         auto = cfg.get("auto_confirm_write", False)
         return SafetyDecision(True, not auto, "Dosya/yazma islemi")
@@ -257,6 +258,9 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     if tool_name == "empty_recycle_bin":
         auto = cfg.get("auto_confirm_delete", False)
         return SafetyDecision(True, not auto, "Geri donusum kutusunu bosalt")
+    if tool_name == "empty_temp":
+        auto = cfg.get("auto_confirm_delete", False)
+        return SafetyDecision(True, not auto, "Gecici klasoru temizle")
     if tool_name == "sleep_workstation":
         auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "Bilgisayari uykuya al")

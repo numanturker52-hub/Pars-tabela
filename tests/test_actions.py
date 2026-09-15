@@ -557,3 +557,32 @@ def test_save_clipboard_image_empty(monkeypatch):
     res = save_clipboard_image()
     assert res["ok"] is False
     assert res.get("error_code") == "empty_clipboard"
+
+
+def test_create_shortcut(tmp_path):
+    from agent.tools.actions import create_shortcut
+
+    src = tmp_path / "a.txt"
+    src.write_text("x", encoding="utf-8")
+    dest_dir = tmp_path / "desk"
+    dest_dir.mkdir()
+    res = create_shortcut(str(src), str(dest_dir))
+    assert res["ok"] is True
+    shortcut = tmp_path / "desk" / "a.txt.url"
+    assert shortcut.exists()
+    assert "InternetShortcut" in shortcut.read_text(encoding="utf-8")
+    assert "file:" in shortcut.read_text(encoding="utf-8")
+
+
+def test_empty_temp(monkeypatch, tmp_path):
+    from agent.tools.actions import empty_temp
+
+    junk = tmp_path / "junk.txt"
+    junk.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("TEMP", str(tmp_path))
+    monkeypatch.setenv("TMP", str(tmp_path))
+    res = empty_temp()
+    assert res["ok"] is True
+    assert res.get("emptied_temp") is True
+    assert res.get("count", 0) >= 1
+    assert not junk.exists()

@@ -60,6 +60,16 @@ def _folder_alias(word: str) -> str:
         return "belgeler"
     if "ekran" in w or w.startswith("screenshot"):
         return "ekran_goruntuleri"
+    if w.startswith("resim") or w.startswith("picture") or w.startswith("foto"):
+        return "resimler"
+    if w.startswith("video"):
+        return "videolar"
+    if "muzik" in w or "müzik" in w or w.startswith("music"):
+        return "muzik"
+    if w.startswith("temp") or "gecici" in w or "geçici" in w:
+        return "temp"
+    if "appdata" in w:
+        return "appdata"
     return w
 
 
@@ -475,6 +485,55 @@ def parse_clipboard_image(instruction: str) -> list[tuple[str, dict]] | None:
     return [("save_clipboard_image", {"destination": dest})]
 
 
+def parse_shortcut(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(
+        r"(?i)^(?:masa[uü]st[uü]ne\s+)?k[iı]sayol(?:unu\s+olustur|unu\s+oluştur)?\s+(.+)$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("create_shortcut", {"path": raw, "destination": ""})]
+    m = re.match(
+        r"(?i)^(.+?)\s+(?:masa[uü]st[uü]ne\s+)?k[iı]sayol(?:\s+olustur|\s+oluştur)?$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("create_shortcut", {"path": raw, "destination": ""})]
+    return None
+
+
+def parse_quick_app(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(
+        r"(?i)^(?:g[oö]rev\s*y[oö]neticisi|task\s*mgr|taskmgr)(?:\s+(?:ac|aç|open))?$",
+        t,
+    ):
+        return [("open_app", {"target": "taskmgr"})]
+    if re.match(r"(?i)^(?:hesap\s*makinesi|calculator)(?:\s+(?:ac|aç|open))?$", t):
+        return [("open_app", {"target": "calc"})]
+    if re.match(r"(?i)^(?:windows\s+)?ayarlar(?:[iı])?(?:\s+(?:ac|aç|open))?$", t):
+        return [("open_app", {"target": "ms-settings:"})]
+    return None
+
+
+def parse_empty_temp(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.search(
+        r"(?i)(?:gecici|geçici|temp)\s+(?:dosyalar[iı](?:n[iı])?\s+)?(?:sil|temizle|bosalt|boşalt)",
+        t,
+    ) or re.match(r"(?i)^(?:temp\s+temizle|temp\s+sil)$", t):
+        return [("empty_temp", {})]
+    return None
+
+
 _RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
 
 _ORDINALS = {
@@ -494,7 +553,8 @@ _ORDINALS = {
 
 _FOLLOW_VERB = (
     r"(ac|aç|open|goster|göster|oku|read|sil|delete|"
-    r"zipla|zip['’]?le|cikar|çıkar|unzip|kopyala|yedekle|yazdir|yazdır)"
+    r"zipla|zip['’]?le|cikar|çıkar|unzip|kopyala|yedekle|yazdir|yazdır|"
+    r"k[iı]sayol)"
 )
 
 
@@ -520,12 +580,13 @@ def is_followup_phrase(instruction: str) -> bool:
         return True
     if re.search(
         r"(?i)(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)\s+"
-        r"(?:kopyala|tasi|taşı)$",
+        r"(?:kopyala|tasi|taşı|k[iı]sayol)$",
         t,
     ):
         return True
     if re.match(
-        r"(?i)^(?:kopyala|tasi|taşı)\s+(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)$",
+        r"(?i)^(?:kopyala|tasi|taşı|k[iı]sayol)\s+"
+        r"(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)$",
         t,
     ):
         return True
@@ -594,6 +655,8 @@ def _tools_for_verb(verb: str, path: str) -> list[tuple[str, dict]]:
         return [("duplicate_path", {"path": path})]
     if v in {"yazdir", "yazdır"}:
         return [("print_path", {"path": path})]
+    if v in {"kisayol", "kısayol"}:
+        return [("create_shortcut", {"path": path, "destination": ""})]
     return []
 
 
@@ -622,6 +685,8 @@ def parse_followup(
             "yedekle",
             "yazdir",
             "yazdır",
+            "kisayol",
+            "kısayol",
         } and items:
             p = Path(last_path)
             if not p.suffix:
@@ -657,20 +722,27 @@ def parse_followup(
     m = re.match(
         r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?"
         r"(masaustune|masaüstüne|desktop['’]?e|indirilenlere)\s+"
-        r"(kopyala|tasi|taşı)$",
+        r"(kopyala|tasi|taşı|k[iı]sayol)$",
         t,
     ) or re.match(
-        r"(?i)^(kopyala|tasi|taşı)\s+"
+        r"(?i)^(kopyala|tasi|taşı|k[iı]sayol)\s+"
         r"(masaustune|masaüstüne|desktop['’]?e|indirilenlere)$",
         t,
     )
     if m and last_path:
         a, b = m.group(1).lower(), m.group(2).lower()
-        if a in {"kopyala", "tasi", "taşı"}:
+        if a in {"kopyala", "tasi", "taşı", "kisayol", "kısayol"}:
             verb, destw = a, b
         else:
             destw, verb = a, b
         alias = _dest_alias(destw)
+        if verb in {"kisayol", "kısayol"}:
+            return [
+                (
+                    "create_shortcut",
+                    {"path": last_path, "destination": resolve_path(alias)},
+                )
+            ]
         if verb in {"tasi", "taşı"}:
             return _move_to_alias(last_path, alias)
         return _copy_to_alias(last_path, alias)
@@ -874,7 +946,9 @@ def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
 
     m = re.match(
         r"(?i)^(indirilenler[iı]?|downloads|masa[uü]st[uü](?:n[uü])?|desktop|"
-        r"belgeler[iı]?|documents)\s+(listele|goster|göster|ac|aç|open)$",
+        r"belgeler[iı]?|documents|resimler[iı]?|pictures|"
+        r"videolar[iı]?|videos|muzik|müzik|music|"
+        r"temp|gecici|geçici|appdata)\s+(listele|goster|göster|ac|aç|open)$",
         t,
     )
     if m:
@@ -1015,6 +1089,16 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     info = parse_file_info(t)
     if info:
         return info
+
+    short = parse_shortcut(t)
+    if short:
+        return short
+    quick = parse_quick_app(t)
+    if quick:
+        return quick
+    tmpc = parse_empty_temp(t)
+    if tmpc:
+        return tmpc
 
     if re.match(
         r"(?i)^(?:pil|batarya|sarj|şarj)(?:\s+durumu|\s+ne\s+kadar|\s+kac|\s+kaç)?$",
@@ -1249,6 +1333,11 @@ Ekran ve masaustu:
   sesi kapat / sesi yukselt / sesi kis
   uyku / ekrani kapat
   panodaki resmi kaydet
+  resimleri listele / temp ac
+  kisayol rapor.txt
+  gecici dosyalari sil
+  gorev yoneticisi
+  notepad ile ac rapor.txt
   notepad ile ac rapor.txt
   yazdir rapor.txt
   rapor.txt ozellikleri

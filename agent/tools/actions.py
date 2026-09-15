@@ -459,6 +459,58 @@ def save_clipboard_image(destination: str = "") -> dict:
         return _fail("save_failed", str(e))
 
 
+def create_shortcut(path: str, destination: str = "") -> dict:
+    """Masaustune (veya verilen klasore) .url kisayolu yaz."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    dest_raw = (destination or "").strip()
+    dest_base = Path(resolve_path(dest_raw or "masaustu"))
+    if dest_base.exists() and dest_base.is_dir():
+        dest = dest_base / f"{src.name}.url"
+    elif dest_base.suffix.lower() == ".url":
+        dest = dest_base
+    else:
+        dest = dest_base.parent / f"{dest_base.name}.url"
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(f"[InternetShortcut]\nURL={src.resolve().as_uri()}\n", encoding="utf-8")
+        return {
+            "ok": True,
+            "path": str(src),
+            "shortcut": str(dest),
+            "created_shortcut": True,
+        }
+    except Exception as e:
+        return _fail("shortcut_failed", str(e))
+
+
+def empty_temp() -> dict:
+    """Kullanici TEMP klasorundeki ogeleri siler (onay)."""
+    root = Path(os.environ.get("TEMP") or os.environ.get("TMP") or resolve_path("temp"))
+    if not root.exists() or not root.is_dir():
+        return _fail("path_not_found", f"Temp yok: {root}")
+    removed = 0
+    skipped = 0
+    for child in list(root.iterdir()):
+        try:
+            if not _send_to_trash(child):
+                if child.is_dir():
+                    shutil.rmtree(child)
+                else:
+                    child.unlink()
+            removed += 1
+        except OSError:
+            skipped += 1
+    return {
+        "ok": True,
+        "emptied_temp": True,
+        "count": removed,
+        "skipped": skipped,
+        "path": str(root),
+    }
+
+
 _VK_VOLUME_MUTE = 0xAD
 _VK_VOLUME_DOWN = 0xAE
 _VK_VOLUME_UP = 0xAF

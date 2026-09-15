@@ -102,6 +102,12 @@ class TestParseDirect:
         assert r3 is not None
         assert r3[0][0] == "list_dir"
         assert "Documents" in r3[0][1]["path"]
+        r4 = parse_direct("resimleri listele")
+        assert r4 is not None
+        assert r4[0][0] == "list_dir"
+        r5 = parse_direct("temp ac")
+        assert r5 is not None
+        assert r5[0][0] == "open_app"
         assert parse_direct("ekrana bak") == [("screen_describe", {})]
 
     def test_latest_open_close_weather_translate(self, monkeypatch, tmp_path):
@@ -185,6 +191,12 @@ class TestParseDirect:
         assert parse_direct("yazdir rapor.txt") == [("print_path", {"path": "rapor.txt"})]
         assert parse_direct("rapor.txt ozellikleri") == [("file_info", {"path": "rapor.txt"})]
         assert parse_direct("sistem bilgisi") == [("system_info", {})]
+        assert parse_direct("kisayol rapor.txt") == [
+            ("create_shortcut", {"path": "rapor.txt", "destination": ""}),
+        ]
+        assert parse_direct("gecici dosyalari sil") == [("empty_temp", {})]
+        assert parse_direct("gorev yoneticisi") == [("open_app", {"target": "taskmgr"})]
+        assert parse_direct("hesap makinesi") == [("open_app", {"target": "calc"})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -354,3 +366,10 @@ def test_parse_followup_ordinal_and_copy():
     assert parse_followup("ikinciyi ozellikleri", items, last) == [
         ("file_info", {"path": r"C:\t\b.txt"}),
     ]
+    assert parse_followup("bunu kisayol", items, r"C:\t\a.txt") == [
+        ("create_shortcut", {"path": r"C:\t\a.txt", "destination": ""}),
+    ]
+    sc = parse_followup("bunu masaustune kisayol", items, r"C:\t\a.txt")
+    assert sc is not None
+    assert sc[0][0] == "create_shortcut"
+    assert sc[0][1]["path"] == r"C:\t\a.txt"

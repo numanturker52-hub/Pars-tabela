@@ -496,6 +496,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "print_path": PathArgs,
     "file_info": PathArgs,
     "save_clipboard_image": DestArgs,
+    "create_shortcut": ArchiveArgs,
+    "empty_temp": EmptyArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -577,6 +579,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "print_path": "Dosyayi yazdir",
     "file_info": "Dosya boyutu ve tarihi",
     "save_clipboard_image": "Panodaki resmi PNG kaydet",
+    "create_shortcut": "Masaustune kisayol olustur",
+    "empty_temp": "Kullanici TEMP klasorunu temizle",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -631,6 +635,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "open_with": ["path", "app"],
     "print_path": ["path"],
     "file_info": ["path"],
+    "create_shortcut": ["path"],
 }
 
 

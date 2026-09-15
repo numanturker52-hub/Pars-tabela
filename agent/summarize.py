@@ -201,6 +201,11 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"{kind} {size_s} — {o.get('modified', '')}")
             if o.get("path"):
                 lines.append(str(o.get("path")))
+        elif o.get("created_shortcut"):
+            lines.append(f"Kisayol: {o.get('shortcut') or o.get('path')}")
+        elif o.get("emptied_temp"):
+            extra = f" ({o.get('skipped', 0)} atlandi)" if o.get("skipped") else ""
+            lines.append(f"Temp temizlendi: {o.get('count', 0)} oge{extra}")
         elif o.get("deleted"):
             extra = " (geri donusum)" if o.get("trashed") else ""
             lines.append(f"Silindi: {o.get('deleted')}{extra}")

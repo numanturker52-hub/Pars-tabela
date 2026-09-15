@@ -72,6 +72,13 @@ def test_latest_file_picks_newest(tmp_path):
     assert latest_file(str(tmp_path), suffixes={".png"}) is None
 
 
+def test_media_and_temp_aliases():
+    pic = resolve_path("resimler")
+    assert "Pictures" in pic or "Resimler" in pic
+    tmp = resolve_path("temp")
+    assert tmp
+
+
 def test_screenshots_alias_resolves():
     path = resolve_path("ekran_goruntuleri")
     assert "Screenshot" in path or "Ekran" in path or "Pictures" in path

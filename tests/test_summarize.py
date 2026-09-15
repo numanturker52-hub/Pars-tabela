@@ -287,3 +287,16 @@ def test_summarize_print_info_image():
     assert "KB" in text
     assert "pano.png" in text
     assert "notepad" in text
+
+
+def test_summarize_shortcut_temp():
+    text = summarize_tool_outputs(
+        "kisayol",
+        [
+            {"ok": True, "created_shortcut": True, "shortcut": r"C:\t\a.url"},
+            {"ok": True, "emptied_temp": True, "count": 3, "skipped": 1},
+        ],
+    )
+    assert "Kisayol" in text
+    assert "Temp" in text
+    assert "3" in text

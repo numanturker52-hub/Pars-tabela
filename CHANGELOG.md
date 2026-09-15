@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.21.0] — 2026-09-15
+
+Resimler/temp, kisayol, gecici temizle, gorev yoneticisi.
+
+- `resimleri listele` / `temp ac` / `videolari ac`
+- `kisayol rapor.txt` / `bunu kisayol` / `bunu masaustune kisayol`
+- `gecici dosyalari sil` (onay)
+- `gorev yoneticisi` / `hesap makinesi` / `ayarlar`
+
 ## [1.20.0] — 2026-09-15
 
 Pano resmi, programla ac, yazdir, dosya bilgisi.
