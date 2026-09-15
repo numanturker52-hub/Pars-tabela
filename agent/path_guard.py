@@ -6,6 +6,8 @@ from agent.paths import resolve_path
 
 PATH_ARG_KEYS = frozenset({"path", "source", "root", "destination", "target"})
 UNRESTRICTED_ROOT = "*"
+# Listelemek yikici degil; kullanicinin yazdigi klasor gunluk kullanimda acilsin.
+PATH_GUARD_SKIP_TOOLS = frozenset({"list_dir"})
 
 
 def _looks_like_path(raw: str) -> bool:
@@ -62,12 +64,20 @@ def is_path_allowed(raw_path: str, cfg: dict) -> bool:
 def validate_paths_in_args(tool_name: str, args: dict, cfg: dict) -> str | None:
     if is_unrestricted(cfg):
         return None
+    if tool_name in PATH_GUARD_SKIP_TOOLS:
+        return None
     for key in PATH_ARG_KEYS:
         val = args.get(key)
         if not val or not isinstance(val, str):
             continue
         if key == "target" and not _looks_like_path(val):
             continue
+        if tool_name == "open_app":
+            try:
+                if Path(resolve_path(val)).is_dir():
+                    continue
+            except (OSError, ValueError):
+                pass
         if str(val).strip().lower() == "clipboard":
             continue
         if not is_path_allowed(val, cfg):

@@ -76,6 +76,19 @@ class TestParseDirect:
         assert r2[0][0] == "list_dir"
         assert Path(r2[0][1]["path"]).resolve() == project_root().parent.resolve()
 
+    def test_inside_what_and_open_folder(self):
+        r = parse_direct("pas icinde ne var")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+        assert "PAS" in r[0][1]["path"].upper()
+        r2 = parse_direct("pas klasorunde neler var")
+        assert r2 is not None
+        assert r2[0][0] == "list_dir"
+        r3 = parse_direct(f"{project_root().parent} klasorunu ac")
+        assert r3 is not None
+        assert r3[0][0] == "open_app"
+        assert Path(r3[0][1]["target"]).resolve() == project_root().parent.resolve()
+
     def test_folder_shortcuts_and_ekrana_bak(self):
         r = parse_direct("indirilenleri listele")
         assert r is not None

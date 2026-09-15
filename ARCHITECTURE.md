@@ -127,7 +127,7 @@ Builtin alias'lar mevcut disk/home/proje adaylarindan cozulur (`pas` yoksa `E:\P
 
 ### Path guard (`agent/path_guard.py`)
 
-Opsiyonel `allowed_roots` config ile yol sinirlamasi. Bos liste = `default_allowed_roots()` (proje koku + ust klasor, PAS, kullanici klasorleri); yalnizca `["*"]` kisitlamayi kapatir.
+Opsiyonel `allowed_roots` config ile yol sinirlamasi. Bos liste = `default_allowed_roots()` (proje koku + ust klasor, PAS, kullanici klasorleri); yalnizca `["*"]` kisitlamayi kapatir. `list_dir` ve var olan klasoru `open_app` ile acmak guard disindadir (yikici degil).
 
 ### Veritabani (`agent/db/`)
 

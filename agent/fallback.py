@@ -60,19 +60,22 @@ def _folder_alias(word: str) -> str:
     return w
 
 
-_LIST_VERBS = r"(?:listele|sirala|sırala|goster|göster)"
 _CONTENT_WORDS = r"(?:dosyalar[iı]?|dosya|icerigin[iı]|içeriğin[iı]|icerigi|içeriği|icerik|içerik)"
 _KLASOR_WORD = r"(?:klas(?:o|ö)r\S*)"
+_LIST_TAILS = (
+    r"(?:listele|sirala|sırala|goster|göster|"
+    r"(?:icinde|içinde)\s+ne(?:ler)?\s+var|ne(?:ler)?\s+var)"
+)
 
 
 def parse_show_folder(instruction: str) -> str | None:
-    """'X klasoru icerigini goster' / 'D:\\FOO BAR icerigini goster' yolunu ayiklar."""
+    """'X klasoru icerigini goster' / 'X icinde ne var' yolunu ayiklar."""
     t = instruction.strip().rstrip("?.!")
     if not t:
         return None
     m = re.match(
         rf"(?i)^(?P<path>.+?)\s+(?:{_KLASOR_WORD}\s+)?(?:{_CONTENT_WORDS}\s+)*"
-        rf"(?:alt\s+klas(?:o|ö)r(?:ler)?\s+dahil\s+)?{_LIST_VERBS}$",
+        rf"(?:alt\s+klas(?:o|ö)r(?:ler)?\s+dahil\s+)?{_LIST_TAILS}$",
         t,
     )
     if not m:
@@ -108,6 +111,13 @@ def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
         if act in ("ac", "aç", "open"):
             return [("open_app", {"target": path})]
         return [("list_dir", {"path": path})]
+
+    m = re.match(
+        r"(?i)^(.+?)\s+klas(?:o|ö)r(?:[uü]n[uü]|[uü])\s+(?:ac|aç|open)$",
+        t,
+    )
+    if m:
+        return [("open_app", {"target": _resolve_show_folder(m.group(1))})]
 
     m = re.match(r"(?i)^(.+?)\s+(?:nedir|kimdir|ne\s+demek)$", t)
     if m:
@@ -155,7 +165,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     # ac / open
     m = re.match(r"(?i)(?:ac|aç|open)\s+(.+)", t)
     if m:
-        return [("open_app", {"target": _norm(m.group(1))})]
+        return [("open_app", {"target": _resolve_show_folder(_norm(m.group(1)))})]
 
     if re.search(r"(?i)pencere(?:leri)?\s+listele|listele\s+pencere", t):
         return [("list_windows", {})]
@@ -384,7 +394,9 @@ Ekran ve masaustu:
   ekrani oku
   ekran goruntusu al
   indirilenleri listele
+  pas icinde ne var
   masaustunu ac
+  D:\\klasor klasorunu ac
   pencereleri listele
   one getir Chrome
   tikla Kaydet
@@ -431,6 +443,7 @@ Zamanlama
 Ozel yollar
   • pas = {pas} | indirilenler = Downloads | masaustu = Desktop
   • indirilenleri listele / masaustunu ac / belgeleri goster
+  • <klasor> icinde ne var  /  <klasor> klasorunu ac
 
 Sohbet
   • Dogal dilde talimat (Ollama ile)

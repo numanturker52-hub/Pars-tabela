@@ -169,8 +169,11 @@ def format_tool_progress(name: str, args: dict | None = None) -> str:
     return f"{label}..."
 
 
-def action_preamble(tools: list[tuple[str, dict]] | None) -> str:
-    """Ozet basina 'Yaptim' satiri — sohbetin tarif gibi gorunmesini onler."""
+def action_preamble(
+    tools: list[tuple[str, dict]] | None,
+    outputs: list[dict] | None = None,
+) -> str:
+    """Ozet basina 'Yaptim' satiri — basarisizsa yalan soyleme."""
     if not tools:
         return ""
     parts: list[str] = []
@@ -178,7 +181,14 @@ def action_preamble(tools: list[tuple[str, dict]] | None) -> str:
         label = TOOL_DID.get(name, name.replace("_", " "))
         extra = _tool_extra(args)
         parts.append(f"{label}: {extra}" if extra else label)
-    return "Yaptım — " + "; ".join(parts)
+    prefix = "Yaptım — "
+    if outputs:
+        oks = [bool(o.get("ok")) for o in outputs]
+        if oks and not any(oks):
+            prefix = "Yapılamadı — "
+        elif oks and not all(oks):
+            prefix = "Kısmen yaptım — "
+    return prefix + "; ".join(parts)
 
 
 def allowed_roots_status_line(cfg: dict) -> str:

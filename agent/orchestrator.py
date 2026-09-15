@@ -599,7 +599,7 @@ class AgentOrchestrator:
 
     def _summarize(self, instruction: str, outputs: list[dict]) -> str:
         body = summarize_tool_outputs(instruction, outputs)
-        head = action_preamble(getattr(self, "_current_tools", None))
+        head = action_preamble(getattr(self, "_current_tools", None), outputs)
         if head:
             return f"{head}\n{body}"
         return body

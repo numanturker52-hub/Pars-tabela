@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.13.0] — 2026-09-15
+
+Klasoru sorunca listele veya ac; hata varsa Yaptim deme.
+
+- Basarisiz arac: `Yapılamadı —` (basarili: `Yaptım —`)
+- `pas icinde ne var` / `klasorunde neler var` — list_dir
+- `D:\\PARS TABELA klasorunu ac` — Explorer
+- `list_dir` izin duvarinda takilmaz; silme/yazma ayni
+
 ## [1.12.1] — 2026-09-15
 
 Bosluklu klasor yolunu kesmeden listele.

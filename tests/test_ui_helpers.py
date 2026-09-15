@@ -147,3 +147,8 @@ def test_format_tool_progress_and_preamble():
     assert "caravella" in head
     assert action_preamble([]) == ""
     assert action_preamble(None) == ""
+    failed = action_preamble(
+        [("list_dir", {"path": r"D:\\x"})],
+        [{"ok": False, "error": "yok"}],
+    )
+    assert failed.startswith("Yapılamadı")

@@ -539,6 +539,13 @@ def test_on_tool_callback_and_preamble(agent):
     assert "caravella" in text
 
 
+def test_preamble_failed_tool(agent):
+    agent._current_tools = [("list_dir", {"path": r"D:\\x"})]
+    text = agent._summarize("listele", [{"ok": False, "error": "Izin yok"}])
+    assert text.startswith("Yapılamadı")
+    assert "Izin yok" in text
+
+
 def test_on_tool_skipped_when_silent(agent):
     seen: list[str] = []
     agent.on_tool = lambda n, a: seen.append(n)

@@ -36,10 +36,13 @@ def test_validate_paths_in_args(cfg, tmp_path):
     root = tmp_path / "data"
     root.mkdir()
     cfg["allowed_roots"] = [str(root)]
-    err = validate_paths_in_args("list_dir", {"path": r"C:\secret"}, cfg)
+    err = validate_paths_in_args("read_file", {"path": r"C:\secret"}, cfg)
     assert err is not None
-    err_ok = validate_paths_in_args("list_dir", {"path": str(root)}, cfg)
+    inside = root / "a.txt"
+    inside.write_text("x", encoding="utf-8")
+    err_ok = validate_paths_in_args("read_file", {"path": str(inside)}, cfg)
     assert err_ok is None
+    assert validate_paths_in_args("list_dir", {"path": r"C:\secret"}, cfg) is None
 
 
 def test_open_app_target_restricted(cfg, tmp_path):
@@ -51,6 +54,9 @@ def test_open_app_target_restricted(cfg, tmp_path):
     err_ok = validate_paths_in_args("open_app", {"target": str(root / "tool.exe")}, cfg)
     assert err_ok is None
     assert validate_paths_in_args("open_app", {"target": "notepad"}, cfg) is None
+    outside = tmp_path / "otherdir"
+    outside.mkdir()
+    assert validate_paths_in_args("open_app", {"target": str(outside)}, cfg) is None
 
 
 def test_clipboard_sentinel_skips_path_guard(cfg):
