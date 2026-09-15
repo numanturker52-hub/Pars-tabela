@@ -173,12 +173,16 @@ class Brain:
         self.url = cfg["ollama_url"].rstrip("/")
         self.model = cfg["model"]
         self.max_rounds = int(cfg.get("max_tool_rounds", 12))
+        self._resolved_model: str | None = None
 
     def _resolve_model(self) -> str:
+        if self._resolved_model is not None:
+            return self._resolved_model
         models = ollama_models(self.url)
         picked = _model_matches(models, self.model)
         if not picked:
             raise RuntimeError(f"Ollama'da model yok. Once indirin: ollama pull {self.model}")
+        self._resolved_model = picked
         return picked
 
     def _chat_api(self, payload: dict) -> dict | None:
@@ -241,6 +245,15 @@ class Brain:
         ]
 
         use_generate_fallback = False
+        call_counts: dict[str, int] = {}
+
+        def is_looping(name: str, args: dict) -> bool:
+            try:
+                sig = name + json.dumps(args, sort_keys=True, ensure_ascii=False)
+            except (TypeError, ValueError):
+                sig = name + repr(args)
+            call_counts[sig] = call_counts.get(sig, 0) + 1
+            return call_counts[sig] >= 3
 
         for _ in range(self.max_rounds):
             if not use_generate_fallback:
@@ -272,6 +285,8 @@ class Brain:
                 if not parsed:
                     return reply or "Tamamlandi."
                 name, args = parsed
+                if is_looping(name, args):
+                    return "Ayni arac tekrar tekrar cagrildi; dongu durduruldu."
                 result = tool_executor(name, args)
                 messages.append({"role": "assistant", "content": reply})
                 messages.append(
@@ -303,6 +318,8 @@ class Brain:
                         args = {}
                 else:
                     args = raw_args or {}
+                if is_looping(name, args):
+                    return "Ayni arac tekrar tekrar cagrildi; dongu durduruldu."
                 result = tool_executor(name, args)
                 messages.append(
                     {

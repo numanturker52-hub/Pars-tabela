@@ -239,6 +239,30 @@ class TestBrainChatWithTools:
         result = brain.chat_with_tools("x", "", lambda n, a: {"ok": True})
         assert "Maksimum" in result
 
+    @patch("agent.brain.ollama_available", return_value=True)
+    @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
+    @patch.object(Brain, "_chat_api")
+    def test_loop_detection_breaks(self, mock_chat, _models, _avail, cfg):
+        mock_chat.return_value = {
+            "message": {
+                "content": "",
+                "tool_calls": [{"function": {"name": "list_dir", "arguments": '{"path":"."}'}}],
+            }
+        }
+        calls = []
+        brain = Brain(cfg)
+        brain.max_rounds = 10
+        result = brain.chat_with_tools("x", "", lambda n, a: calls.append(n) or {"ok": True})
+        assert "dongu" in result.lower()
+        assert len(calls) == 2  # 3. tekrar calistirilmadan kirilir
+
+    @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
+    def test_model_resolution_cached(self, mock_models, cfg):
+        brain = Brain(cfg)
+        assert brain._resolve_model() == "llama3.2:3b"
+        assert brain._resolve_model() == "llama3.2:3b"
+        mock_models.assert_called_once()
+
     @patch("agent.brain.requests.post")
     def test_chat_api_404_returns_none(self, mock_post, cfg):
         mock_post.return_value.status_code = 404

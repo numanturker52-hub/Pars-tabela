@@ -52,6 +52,30 @@ def test_due_task_run_status(cfg, agent):
     assert any(r["task_id"] == task_id and r["status"] == "ok" for r in runs)
 
 
+def test_overlap_prevention_skips_running_task(cfg, agent):
+    sched = TaskScheduler(agent.db, runner=agent.run_internal, poll_seconds=5)
+    future = datetime.now().isoformat(timespec="seconds")
+    task_id = agent.db.add_task(
+        instruction="help",
+        schedule_type="daily",
+        schedule_value="09:00",
+        next_run_at=future,
+    )
+    task = agent.db.get_task(task_id)
+    executed = []
+    sched._execute_task = lambda t: executed.append(t["id"])  # type: ignore[assignment]
+
+    with sched._running_lock:
+        sched._running.add(task_id)
+    sched._run_task(task)  # calisiyor kabul edilir, atlanir
+    assert executed == []
+
+    with sched._running_lock:
+        sched._running.discard(task_id)
+    sched._run_task(task)
+    assert executed == [task_id]
+
+
 def test_scheduled_delete_requires_confirm(cfg):
     agent = AgentOrchestrator(cfg, auto_yes=False)
     sched = TaskScheduler(agent.db, runner=agent.run_internal, poll_seconds=5)

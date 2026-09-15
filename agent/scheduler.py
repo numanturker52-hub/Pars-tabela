@@ -25,14 +25,27 @@ class TaskScheduler:
         self.logger = logging.getLogger("pc_agent.scheduler")
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._running: set[int] = set()
+        self._running_lock = threading.Lock()
 
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
             return
+        self._log_missed_tasks()
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, daemon=True, name="TaskScheduler")
         self._thread.start()
         self.logger.info("Scheduler basladi (poll=%ss)", self.poll_seconds)
+
+    def _log_missed_tasks(self) -> None:
+        """Uygulama kapaliyken vakti gecmis gorevleri gorunur kilar."""
+        now_iso = datetime.now().isoformat(timespec="seconds")
+        missed = self.db.due_tasks(now_iso)
+        if missed:
+            ids = ", ".join(f"#{t['id']}" for t in missed)
+            self.logger.info(
+                "%s kacirilmis/vakti gecmis gorev calistirilacak: %s", len(missed), ids
+            )
 
     def stop(self) -> None:
         self._stop.set()
@@ -55,6 +68,21 @@ class TaskScheduler:
             self._run_task(task)
 
     def _run_task(self, task: dict) -> None:
+        task_id = task["id"]
+        # Es zamanli tekrar calismayi engelle: uzun suren gorev bir sonraki tick'te
+        # next_run_at henuz guncellenmemis olabilir.
+        with self._running_lock:
+            if task_id in self._running:
+                self.logger.info("Gorev #%s zaten calisiyor, atlaniyor", task_id)
+                return
+            self._running.add(task_id)
+        try:
+            self._execute_task(task)
+        finally:
+            with self._running_lock:
+                self._running.discard(task_id)
+
+    def _execute_task(self, task: dict) -> None:
         task_id = task["id"]
         instruction = task["instruction"]
         auto_confirm = bool(task.get("auto_confirm", 0)) and self.scheduled_auto_confirm

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.15] — 2026-09-15
+
+### Dayaniklilik
+- Zamanlayici: uzun suren gorevin es zamanli tekrar calismasi engellendi (`_running` kilidi)
+- Zamanlayici baslangicta vakti gecmis/kacirilmis gorevleri loglar
+- Brain: ayni `(arac, arguman)` 3. kez gelince dongu kirilir (3B model tekrarina karsi)
+- Brain: cozulen model artik cache'lenir (her istekte `/api/tags` cagrilmaz)
+
 ## [1.1.14] — 2026-09-15
 
 ### Guvenlik / Dayaniklilik
