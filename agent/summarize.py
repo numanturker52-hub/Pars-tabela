@@ -175,6 +175,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"Ses {label}{extra}")
         elif o.get("renamed"):
             lines.append(f"Yeni ad: {o.get('destination') or o.get('path')}")
+        elif o.get("duplicated"):
+            lines.append(f"Kopya: {o.get('destination') or o.get('path')}")
+        elif o.get("revealed"):
+            lines.append(f"Explorer: {o.get('revealed')}")
+        elif o.get("copied_path"):
+            lines.append(f"Yol kopyalandi: {o.get('copied_path')}")
+        elif o.get("sleeping"):
+            lines.append("Uyku")
+        elif o.get("monitor_off"):
+            lines.append("Ekran kapatildi")
         elif o.get("deleted"):
             extra = " (geri donusum)" if o.get("trashed") else ""
             lines.append(f"Silindi: {o.get('deleted')}{extra}")

@@ -478,6 +478,11 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "volume_control": VolumeArgs,
     "wifi_status": EmptyArgs,
     "rename_path": RenameArgs,
+    "duplicate_path": PathArgs,
+    "reveal_in_explorer": PathArgs,
+    "copy_path_clipboard": PathArgs,
+    "sleep_workstation": EmptyArgs,
+    "monitor_off": EmptyArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -550,6 +555,11 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "volume_control": "Ses: mute / up / down (Windows tuslari)",
     "wifi_status": "Wi-Fi baglanti durumu",
     "rename_path": "Dosya veya klasor adini degistir",
+    "duplicate_path": "Ayni klasorde kopya olustur",
+    "reveal_in_explorer": "Explorer'da dosyayi goster",
+    "copy_path_clipboard": "Tam yolu panoya kopyala",
+    "sleep_workstation": "Bilgisayari uykuya al",
+    "monitor_off": "Ekrani kapat",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -598,6 +608,9 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "unzip_path": ["path"],
     "volume_control": ["action"],
     "rename_path": ["path", "new_name"],
+    "duplicate_path": ["path"],
+    "reveal_in_explorer": ["path"],
+    "copy_path_clipboard": ["path"],
 }
 
 

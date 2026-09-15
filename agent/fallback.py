@@ -121,7 +121,23 @@ _CLOCK_RE = re.compile(
 )
 
 _CLOSE_STOP = frozenset(
-    {"dosya", "klasor", "klasör", "pencere", "bunu", "onu", "program", "sesi", "ses", "wifi"}
+    {
+        "dosya",
+        "klasor",
+        "klasör",
+        "pencere",
+        "bunu",
+        "onu",
+        "program",
+        "sesi",
+        "ses",
+        "wifi",
+        "ekran",
+        "ekrani",
+        "ekranı",
+        "monitor",
+        "monitör",
+    }
 )
 
 
@@ -188,6 +204,24 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
         if m:
             folder_alias = "ekran_goruntuleri"
             kind = "resim"
+    if not m:
+        m = re.match(
+            r"(?i)^son\s+belge(?:yi|ler[iı])?(?:\s+dosya(?:s[iı]n[iı]|y[iı])?)?\s*"
+            r"(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+        if m:
+            folder_alias = "belgeler"
+    if not m:
+        m = re.match(
+            r"(?i)^belgeler(?:de|deki)?\s+son\s+"
+            r"(pdf|resim|foto|video|excel|word|dosya)(?:['’]?[yıiuü])?\s*"
+            r"(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+        if m:
+            folder_alias = "belgeler"
+            kind = m.group(1).lower()
     if not m:
         return None
     suffixes = _LATEST_KINDS.get(kind)
@@ -310,6 +344,48 @@ def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_power(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    if re.match(
+        r"(?i)^(?:(?:bilgisayar[iı]y[iı]|pc['’]?yi|pc)\s+)?"
+        r"(?:uykuya\s+al|uyku(?:ya)?|sleep)$",
+        t,
+    ):
+        return [("sleep_workstation", {})]
+    if re.match(
+        r"(?i)^(?:ekran[iı]|monit[oö]r[uü])\s+(?:kapat|kapa|off)$",
+        t,
+    ):
+        return [("monitor_off", {})]
+    return None
+
+
+def parse_reveal(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(
+        r"(?i)^(?:klas(?:o|ö)rde\s+goster|klas(?:o|ö)rde\s+göster|"
+        r"yerini\s+ac|yerini\s+aç|explorerda\s+goster|explorerda\s+göster)\s+(.+)$",
+        t,
+    )
+    if m:
+        return [("reveal_in_explorer", {"path": _resolve_show_folder(_norm(m.group(1)))})]
+    m = re.match(
+        r"(?i)^(.+?)\s+(?:klas(?:o|ö)rde\s+goster|klas(?:o|ö)rde\s+göster|"
+        r"yerini\s+ac|yerini\s+aç)$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("reveal_in_explorer", {"path": _resolve_show_folder(raw)})]
+    return None
+
+
 _RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
 
 _ORDINALS = {
@@ -329,7 +405,7 @@ _ORDINALS = {
 
 _FOLLOW_VERB = (
     r"(ac|aç|open|goster|göster|oku|read|sil|delete|"
-    r"zipla|zip['’]?le|cikar|çıkar|unzip)"
+    r"zipla|zip['’]?le|cikar|çıkar|unzip|kopyala|yedekle)"
 )
 
 
@@ -374,6 +450,12 @@ def is_followup_phrase(instruction: str) -> bool:
         t,
     ):
         return True
+    if re.search(
+        r"(?i)(?:klas(?:o|ö)rde\s+goster|klas(?:o|ö)rde\s+göster|"
+        r"yerini\s+ac|yerini\s+aç|explorerda\s+goster|yolunu\s+kopyala|yolu\s+kopyala)",
+        t,
+    ):
+        return True
     return False
 
 
@@ -412,6 +494,8 @@ def _tools_for_verb(verb: str, path: str) -> list[tuple[str, dict]]:
         return [("zip_path", {"path": path})]
     if v in {"cikar", "çıkar", "unzip"}:
         return [("unzip_path", {"path": path})]
+    if v in {"kopyala", "yedekle"}:
+        return [("duplicate_path", {"path": path})]
     return []
 
 
@@ -431,7 +515,7 @@ def parse_followup(
         if not last_path:
             return None
         verb = m.group(1)
-        if verb.lower() in {"sil", "delete", "oku", "read"} and items:
+        if verb.lower() in {"sil", "delete", "oku", "read", "kopyala", "yedekle"} and items:
             p = Path(last_path)
             if not p.suffix:
                 return None
@@ -483,6 +567,61 @@ def parse_followup(
         if verb in {"tasi", "taşı"}:
             return _move_to_alias(last_path, alias)
         return _copy_to_alias(last_path, alias)
+
+    m = re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu)\s+"
+        r"(?:klas(?:o|ö)rde\s+goster|klas(?:o|ö)rde\s+göster|"
+        r"yerini\s+ac|yerini\s+aç|explorerda\s+goster|explorerda\s+göster)$",
+        t,
+    )
+    if m and last_path:
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("reveal_in_explorer", {"path": last_path})]
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+"
+        r"(?:klas(?:o|ö)rde\s+goster|klas(?:o|ö)rde\s+göster|"
+        r"yerini\s+ac|yerini\s+aç)$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("reveal_in_explorer", {"path": _item_path(item)})]
+    m = re.match(
+        r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?(?:yolunu|yolu)\s+kopyala$",
+        t,
+    )
+    if m and last_path:
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("copy_path_clipboard", {"path": last_path})]
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+(?:yolunu|yolu)\s+kopyala$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("copy_path_clipboard", {"path": _item_path(item)})]
 
     m = re.match(
         r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:yeniden\s+adland[iı]r|adland[iı]r)\s+(.+)$",
@@ -675,6 +814,10 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if wifi:
         return wifi
 
+    power = parse_power(t)
+    if power:
+        return power
+
     closed = parse_close_window(t)
     if closed:
         return closed
@@ -690,6 +833,10 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     renamed = parse_rename(t)
     if renamed:
         return renamed
+
+    revealed = parse_reveal(t)
+    if revealed:
+        return revealed
 
     if re.match(
         r"(?i)^(?:pil|batarya|sarj|şarj)(?:\s+durumu|\s+ne\s+kadar|\s+kac|\s+kaç)?$",
@@ -737,6 +884,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     m = re.match(r"(?i)(?:kopyala|copy)\s+(.+?)\s+(?:to|->|=>| 'ye |'a | e )\s*(.+)", t)
     if m:
         return [("copy_path", {"source": _norm(m.group(1)), "destination": _norm(m.group(2))})]
+    m = re.match(r"(?i)^(?:kopyala|yedekle|kopyasini\s+al|kopyasını\s+al)\s+(.+)$", t)
+    if m:
+        return [("duplicate_path", {"path": _norm(m.group(1))})]
 
     # sil / delete
     m = re.match(r"(?i)(?:sil|delete)\s+(.+)", t)
@@ -919,6 +1069,11 @@ Ekran ve masaustu:
   pil durumu
   wifi durumu
   sesi kapat / sesi yukselt / sesi kis
+  uyku / ekrani kapat
+  kopyala rapor.txt
+  klasorde goster rapor.txt
+  son belgeyi ac
+  chrome kapat
   son ekran goruntusunu ac
   yeniden adlandir a.txt olarak b.txt
   chrome kapat

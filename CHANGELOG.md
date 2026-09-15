@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.19.0] — 2026-09-15
+
+Kopya, klasorde goster, yol, uyku, ekran kapat.
+
+- `bunu kopyala` / `ikinciyi kopyala` / `kopyala rapor.txt` — yanina kopya
+- `klasorde goster rapor.txt` / `ikinciyi yerini ac`
+- `yolunu kopyala`
+- `uyku` (onay) / `ekrani kapat`
+- `son belgeyi ac`
+
 ## [1.18.0] — 2026-09-15
 
 Ses, Wi-Fi, yeniden adlandir, son ekran goruntusu.

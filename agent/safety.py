@@ -213,6 +213,8 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "battery_status",
         "wifi_status",
         "volume_control",
+        "copy_path_clipboard",
+        "monitor_off",
     ):
         return SafetyDecision(True, False)
 
@@ -242,6 +244,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "zip_path",
         "unzip_path",
         "rename_path",
+        "duplicate_path",
     ):
         auto = cfg.get("auto_confirm_write", False)
         return SafetyDecision(True, not auto, "Dosya/yazma islemi")
@@ -252,6 +255,12 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     if tool_name == "empty_recycle_bin":
         auto = cfg.get("auto_confirm_delete", False)
         return SafetyDecision(True, not auto, "Geri donusum kutusunu bosalt")
+    if tool_name == "sleep_workstation":
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "Bilgisayari uykuya al")
+    if tool_name == "reveal_in_explorer":
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "Explorer'da goster")
 
     if tool_name in ("run_powershell", "run_cmd"):
         command = args.get("command", "")

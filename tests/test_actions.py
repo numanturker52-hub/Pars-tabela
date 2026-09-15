@@ -387,3 +387,94 @@ def test_wifi_status_up(mock_ps):
     assert res["ok"] is True
     assert res.get("connected") is True
     assert res["adapters"][0]["name"] == "Wi-Fi"
+
+
+def test_duplicate_path(tmp_path):
+    from pathlib import Path
+
+    from agent.tools.actions import duplicate_path
+
+    src = tmp_path / "not.txt"
+    src.write_text("x", encoding="utf-8")
+    res = duplicate_path(str(src))
+    assert res["ok"] is True
+    assert res.get("duplicated") is True
+    dest = Path(res["destination"])
+    assert dest.exists()
+    assert "kopya" in dest.name
+    res2 = duplicate_path(str(src))
+    dest2 = Path(res2["destination"])
+    assert dest2.exists()
+    assert dest2 != dest
+
+
+def test_reveal_in_explorer(monkeypatch, tmp_path):
+    from agent.tools import actions
+
+    f = tmp_path / "a.txt"
+    f.write_text("x", encoding="utf-8")
+    calls: list[list[str]] = []
+
+    def _popen(cmd):
+        calls.append(list(cmd))
+        return None
+
+    monkeypatch.setattr(actions, "popen_hidden", _popen)
+    res = actions.reveal_in_explorer(str(f))
+    assert res["ok"] is True
+    assert calls and calls[0][0] == "explorer"
+    assert "/select," in calls[0][1]
+
+
+def test_sleep_workstation_ok(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import sleep_workstation
+
+    class Powr:
+        @staticmethod
+        def SetSuspendState(hibernate, force, disable):
+            return 1
+
+    class Windll:
+        powrprof = Powr()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = sleep_workstation()
+    assert res["ok"] is True
+    assert res.get("sleeping") is True
+
+
+def test_monitor_off_ok(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import monitor_off
+
+    calls: list[tuple] = []
+
+    class User32:
+        @staticmethod
+        def SendMessageW(hwnd, msg, wparam, lparam):
+            calls.append((hwnd, msg, wparam, lparam))
+            return 1
+
+    class Windll:
+        user32 = User32()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = monitor_off()
+    assert res["ok"] is True
+    assert res.get("monitor_off") is True
+    assert calls
+
+
+@patch("agent.tools.actions.clipboard_write")
+def test_copy_path_clipboard(mock_clip, tmp_path):
+    from agent.tools.actions import copy_path_clipboard
+
+    mock_clip.return_value = {"ok": True, "stdout": ""}
+    f = tmp_path / "a.txt"
+    f.write_text("x", encoding="utf-8")
+    res = copy_path_clipboard(str(f))
+    assert res["ok"] is True
+    assert str(f) in res.get("copied_path", "")

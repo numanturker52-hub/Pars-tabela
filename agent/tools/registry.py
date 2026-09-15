@@ -54,4 +54,9 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "volume_control": actions.volume_control,
     "wifi_status": actions.wifi_status,
     "rename_path": actions.rename_path,
+    "duplicate_path": actions.duplicate_path,
+    "reveal_in_explorer": actions.reveal_in_explorer,
+    "copy_path_clipboard": actions.copy_path_clipboard,
+    "sleep_workstation": actions.sleep_workstation,
+    "monitor_off": actions.monitor_off,
 }

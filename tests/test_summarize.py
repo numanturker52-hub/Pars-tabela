@@ -246,3 +246,21 @@ def test_summarize_volume_wifi_rename():
     assert "yükseltildi" in text
     assert "Wi-Fi" in text
     assert "yeni.txt" in text
+
+
+def test_summarize_duplicate_sleep_reveal():
+    text = summarize_tool_outputs(
+        "kopyala",
+        [
+            {"ok": True, "duplicated": True, "destination": r"C:\t\a - kopya.txt"},
+            {"ok": True, "revealed": r"C:\t\a.txt"},
+            {"ok": True, "copied_path": r"C:\t\a.txt"},
+            {"ok": True, "sleeping": True},
+            {"ok": True, "monitor_off": True},
+        ],
+    )
+    assert "Kopya" in text
+    assert "Explorer" in text
+    assert "Yol kopyalandi" in text
+    assert "Uyku" in text
+    assert "Ekran" in text

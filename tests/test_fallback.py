@@ -119,6 +119,7 @@ class TestParseDirect:
         assert parse_direct("son ekran goruntusunu ac") == [
             ("open_app", {"target": str(target)})
         ]
+        assert parse_direct("son belgeyi ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"})
         ]
@@ -167,6 +168,14 @@ class TestParseDirect:
         assert parse_direct("yeniden adlandir a.txt olarak b.txt") == [
             ("rename_path", {"path": "a.txt", "new_name": "b.txt"}),
         ]
+        assert parse_direct("uyku") == [("sleep_workstation", {})]
+        assert parse_direct("ekrani kapat") == [("monitor_off", {})]
+        assert parse_direct("kopyala rapor.txt") == [
+            ("duplicate_path", {"path": "rapor.txt"}),
+        ]
+        rev = parse_direct("klasorde goster rapor.txt")
+        assert rev is not None
+        assert rev[0][0] == "reveal_in_explorer"
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -314,3 +323,16 @@ def test_parse_followup_ordinal_and_copy():
         ("rename_path", {"path": r"C:\t\b.txt", "new_name": "yeni.txt"}),
     ]
     assert parse_followup("bunu rapor yap", items, last) is None
+    assert parse_followup("bunu kopyala", items, r"C:\t\a.txt") == [
+        ("duplicate_path", {"path": r"C:\t\a.txt"}),
+    ]
+    assert parse_followup("ikinciyi kopyala", items, last) == [
+        ("duplicate_path", {"path": r"C:\t\b.txt"}),
+    ]
+    assert parse_followup("bunu kopyala", items, last) is None
+    assert parse_followup("ikinciyi yerini ac", items, last) == [
+        ("reveal_in_explorer", {"path": r"C:\t\b.txt"}),
+    ]
+    assert parse_followup("yolunu kopyala", items, r"C:\t\a.txt") == [
+        ("copy_path_clipboard", {"path": r"C:\t\a.txt"}),
+    ]

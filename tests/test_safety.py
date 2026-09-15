@@ -73,6 +73,14 @@ class TestNewCapabilityTools:
         assert d_wifi.allowed is True and d_wifi.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
+        d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})
+        assert d_dup.needs_confirm is True
+        d_sleep = check_tool("sleep_workstation", {}, {})
+        assert d_sleep.needs_confirm is True
+        d_mon = check_tool("monitor_off", {}, {})
+        assert d_mon.allowed is True and d_mon.needs_confirm is False
+        d_clip = check_tool("copy_path_clipboard", {"path": r"C:\t\a.txt"}, {})
+        assert d_clip.needs_confirm is False
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

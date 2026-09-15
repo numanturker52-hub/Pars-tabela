@@ -287,6 +287,92 @@ def lock_workstation() -> dict:
         return _fail("lock_failed", str(e))
 
 
+def sleep_workstation() -> dict:
+    """Bilgisayari uykuya al (onay gerektirir)."""
+    try:
+        import ctypes
+
+        powrprof = getattr(getattr(ctypes, "windll", None), "powrprof", None)
+        suspend = getattr(powrprof, "SetSuspendState", None) if powrprof is not None else None
+        if suspend is None:
+            return _fail("unsupported", "Uyku yalnizca Windows")
+        if not suspend(False, True, False):
+            return _fail("sleep_failed", "Uyku basarisiz")
+        return {"ok": True, "sleeping": True}
+    except Exception as e:
+        return _fail("sleep_failed", str(e))
+
+
+def monitor_off() -> dict:
+    """Ekrani kapat (fare/tus ile acilir)."""
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        send = getattr(user32, "SendMessageW", None) if user32 is not None else None
+        if send is None:
+            return _fail("unsupported", "Ekran kapatma yalnizca Windows")
+        send(0xFFFF, 0x0112, 0xF170, 2)
+        return {"ok": True, "monitor_off": True}
+    except Exception as e:
+        return _fail("monitor_failed", str(e))
+
+
+def _duplicate_dest(src: Path) -> Path:
+    if src.is_dir():
+        stem, suffix = src.name, ""
+    else:
+        stem, suffix = src.stem, src.suffix
+    dest = src.parent / f"{stem} - kopya{suffix}"
+    n = 2
+    while dest.exists():
+        dest = src.parent / f"{stem} - kopya {n}{suffix}"
+        n += 1
+    return dest
+
+
+def duplicate_path(path: str) -> dict:
+    """Ayni klasorde ' - kopya' adli bir kopya olustur."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    dest = _duplicate_dest(src)
+    try:
+        if src.is_dir():
+            shutil.copytree(src, dest)
+        else:
+            shutil.copy2(src, dest)
+        return {
+            "ok": True,
+            "source": str(src),
+            "destination": str(dest),
+            "duplicated": True,
+        }
+    except Exception as e:
+        return _fail("duplicate_failed", str(e))
+
+
+def reveal_in_explorer(path: str) -> dict:
+    """Dosya/klasoru Explorer'da secili goster."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    try:
+        popen_hidden(["explorer", f"/select,{src}"])
+        return {"ok": True, "revealed": str(src)}
+    except Exception as e:
+        return _fail("reveal_failed", str(e))
+
+
+def copy_path_clipboard(path: str) -> dict:
+    """Tam yolu panoya kopyala."""
+    p = str(Path(resolve_path(path)))
+    r = clipboard_write(p)
+    if r.get("ok"):
+        r["copied_path"] = p
+    return r
+
+
 _VK_VOLUME_MUTE = 0xAD
 _VK_VOLUME_DOWN = 0xAE
 _VK_VOLUME_UP = 0xAF

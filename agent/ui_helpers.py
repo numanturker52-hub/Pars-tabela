@@ -127,6 +127,11 @@ TOOL_PROGRESS: dict[str, str] = {
     "volume_control": "Ses",
     "wifi_status": "Wi-Fi",
     "rename_path": "Yeniden adlandırılıyor",
+    "duplicate_path": "Kopya oluşturuluyor",
+    "reveal_in_explorer": "Klasörde gösteriliyor",
+    "copy_path_clipboard": "Yol kopyalanıyor",
+    "sleep_workstation": "Uykuya alınıyor",
+    "monitor_off": "Ekran kapatılıyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -161,6 +166,11 @@ TOOL_DID: dict[str, str] = {
     "volume_control": "ses",
     "wifi_status": "Wi-Fi",
     "rename_path": "yeniden adlandırma",
+    "duplicate_path": "kopya",
+    "reveal_in_explorer": "klasörde gösterme",
+    "copy_path_clipboard": "yol kopyalama",
+    "sleep_workstation": "uyku",
+    "monitor_off": "ekran kapatma",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }
