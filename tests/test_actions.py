@@ -166,6 +166,19 @@ def test_processes_kill_clipboard(mock_proc):
     assert clipboard_write("hi")["ok"] is True
 
 
+@patch("agent.tools.actions.run_powershell")
+def test_clipboard_write_does_not_embed_raw_text(mock_ps):
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    from agent.tools.actions import clipboard_write
+
+    payload = "'; calc; `\nnotepad"
+    assert clipboard_write(payload)["ok"] is True
+    cmd = mock_ps.call_args[0][0]
+    assert "calc" not in cmd
+    assert "notepad" not in cmd
+    assert "FromBase64String" in cmd
+
+
 def test_run_powershell_rejects_chain():
     result = run_powershell("Get-Date; notepad")
     assert result["ok"] is False

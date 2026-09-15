@@ -62,7 +62,8 @@ READONLY_CMD_PATTERNS = [
 SHELL_METACHAR = re.compile(r'[&|^><;\n\r"]')
 # PowerShell: boru serbest; ifade ayirici / cagri operatoru yasak
 PS_UNSAFE = re.compile(r"[;&\n\r`]|&&|\|\|")
-PS_BLOCKED_CMD = re.compile(r"(?i)\b(Invoke-Expression|iex|Invoke-Command)\b")
+PS_BLOCKED_CMD = re.compile(r"(?i)\b(Invoke-Expression|iex|Invoke-Command|icm)\b")
+PS_ENCODED = re.compile(r"(?i)(?:^|[\s-])-e(?:nc|ncodedcommand)\b")
 PROTECTED_PROCESS_NAMES = frozenset(
     {
         "csrss",
@@ -124,6 +125,8 @@ def validate_powershell_command(command: str) -> str | None:
         return "Gecersiz karakter: PowerShell zincir/ayirici yasak (; & ` && ||)"
     if PS_BLOCKED_CMD.search(cmd):
         return "Engellenen komut: Invoke-Expression / Invoke-Command"
+    if PS_ENCODED.search(cmd):
+        return "Engellenen parametre: EncodedCommand"
     return None
 
 
@@ -148,7 +151,9 @@ def is_readonly_shell(command: str, *, powershell: bool = True) -> bool:
         return False
     if not powershell and SHELL_METACHAR.search(cmd):
         return False
-    if powershell and (PS_UNSAFE.search(cmd) or PS_BLOCKED_CMD.search(cmd)):
+    if powershell and (
+        PS_UNSAFE.search(cmd) or PS_BLOCKED_CMD.search(cmd) or PS_ENCODED.search(cmd)
+    ):
         return False
     patterns = READONLY_PS_PATTERNS if powershell else READONLY_CMD_PATTERNS
     segments = [s.strip() for s in cmd.split("|")]

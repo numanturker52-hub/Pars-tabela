@@ -35,6 +35,14 @@ class TestShellAllowlist:
         d = check_tool("run_powershell", {"command": "iex (Get-Content x.ps1)"}, {})
         assert d.allowed is False
 
+    def test_encoded_command_rejected(self):
+        d = check_tool("run_powershell", {"command": "powershell -encodedcommand QQ=="}, {})
+        assert d.allowed is False
+
+    def test_icm_rejected(self):
+        d = check_tool("run_powershell", {"command": "icm { Get-Date }"}, {})
+        assert d.allowed is False
+
     def test_write_command_needs_confirm(self):
         d = check_tool("run_powershell", {"command": "Set-Content x.txt hi"}, {})
         assert d.needs_confirm is True

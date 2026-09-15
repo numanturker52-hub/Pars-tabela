@@ -14,16 +14,25 @@ def _looks_like_path(raw: str) -> bool:
 
 
 def is_unrestricted(cfg: dict) -> bool:
+    """Yalnizca acik ['*'] kacisi tum yollari serbest birakir. Bos liste serbest degildir."""
     roots = cfg.get("allowed_roots") or []
-    if not roots:
-        return True
     return any(str(r).strip() == UNRESTRICTED_ROOT for r in roots)
 
 
+def _root_strings(cfg: dict) -> list[str]:
+    if is_unrestricted(cfg):
+        return []
+    roots = cfg.get("allowed_roots")
+    if roots is None or roots == []:
+        from agent.config import default_allowed_roots
+
+        return default_allowed_roots()
+    return [str(r) for r in roots if r is not None and str(r).strip()]
+
+
 def _allowed_roots(cfg: dict) -> list[Path]:
-    roots = cfg.get("allowed_roots") or []
     resolved: list[Path] = []
-    for r in roots:
+    for r in _root_strings(cfg):
         if not r or str(r).strip() == UNRESTRICTED_ROOT:
             continue
         resolved.append(Path(resolve_path(str(r))).resolve())
@@ -36,7 +45,7 @@ def is_path_allowed(raw_path: str, cfg: dict) -> bool:
         return True
     roots = _allowed_roots(cfg)
     if not roots:
-        return True
+        return False
     try:
         target = Path(resolve_path(raw_path)).resolve()
     except (OSError, ValueError):

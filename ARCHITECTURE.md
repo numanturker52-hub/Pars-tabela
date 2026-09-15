@@ -77,7 +77,7 @@ Builtin alias'lar mevcut disk/home/proje adaylarindan cozulur (`pas` yoksa `E:\P
 
 ### Path guard (`agent/path_guard.py`)
 
-Opsiyonel `allowed_roots` config ile yol sinirlamasi.
+Opsiyonel `allowed_roots` config ile yol sinirlamasi. Bos liste = `default_allowed_roots()`; yalnizca `["*"]` kisitlamayi kapatir.
 
 ### Veritabani (`agent/db/`)
 

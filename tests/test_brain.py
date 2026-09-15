@@ -91,6 +91,7 @@ class TestOllamaStatusReport:
         report = ollama_status_report("http://127.0.0.1:11434", "llama3.2:3b")
         assert "CALISIYOR" in report
         assert "Aktif model" in report
+        assert "8B+" in report
 
     @patch("agent.brain.ollama_models", return_value=["other:1"])
     @patch("agent.brain.ollama_version", return_value="0.1")

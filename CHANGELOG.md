@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.13] — 2026-09-15
+
+### Guvenlik
+- `path_guard` bos `allowed_roots` artik serbest degil; guvenli varsayilan kokler uygulanir (`["*"]` kacis)
+- `clipboard_write` kullanici metnini Base64 ile tasir (tirnak/satir/zincir enjeksiyonu yok)
+- PowerShell `icm` ve `-EncodedCommand` engellenir
+
+### Urun
+- Yardim/yetenek metinleri `pas` alias ve proje kokunden uretilir; daemon ipucu `pc-agent --daemon`
+- 1B/3B Ollama modelleri icin tool-calling uyarisi
+
 ## [1.1.12] — 2026-09-15
 
 ### Muhendislik

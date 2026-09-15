@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import locale
 import os
 import shutil
@@ -261,5 +262,10 @@ def clipboard_read() -> dict:
 
 
 def clipboard_write(text: str) -> dict:
-    escaped = text.replace("'", "''")
-    return run_powershell(f"Set-Clipboard -Value '{escaped}'")
+    """Kullanici metnini komut dizesine gommeden panoya yazar."""
+    b64 = base64.b64encode((text or "").encode("utf-8")).decode("ascii")
+    cmd = (
+        "Set-Clipboard -Value "
+        f"([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{b64}')))"
+    )
+    return run_powershell(cmd)

@@ -47,6 +47,8 @@ def test_schedule_created_hint():
 def test_allowed_roots_status_line():
     empty = allowed_roots_status_line({"allowed_roots": []})
     assert "boş" in empty
+    assert "güvenli" in empty
+    assert "tüm yollar serbest" not in empty
     filled = allowed_roots_status_line({"allowed_roots": [r"E:\Agent"]})
     assert "1 kök" in filled
     star = allowed_roots_status_line({"allowed_roots": ["*"]})

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from agent.paths import project_root, resolve_path
@@ -153,6 +154,8 @@ def ollama_status_report(url: str, model: str) -> str:
             lines.append(f"Ayarli model '{model}' yok; kullanilabilir: '{picked}'")
         else:
             lines.append(f"Aktif model: {picked} — hazir.")
+        if re.search(r":(?:1b|3b)\b", picked, re.I):
+            lines.append("Not: 1B/3B modeller tool-calling'de zayif kalabilir; 8B+ onerilir.")
     return "\n".join(lines)
 
 

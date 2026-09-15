@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from agent.paths import find_existing_path, resolve_path
+from agent.paths import find_existing_path, project_root, resolve_path
 
 _RECURSIVE_HINT_RE = re.compile(
     r"(?i)\b(recursive|rekursif|alt\s+klas(?:o|ö)r(?:ler)?\s+dahil)\b",
@@ -168,12 +168,14 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
-HELP_TEXT = """
+def _help_text() -> str:
+    pas = resolve_path("pas")
+    return f"""
 PC Agent — Ornek talimatlar:
   listele C:\\Users
   ac notepad
   ps: Get-Date
-  ara rapor in E:\\PAS
+  ara rapor in {pas}
   kopyala kaynak.txt -> hedef.txt
   tasi eski.yol -> yeni.yol
   sil C:\\temp\\test.txt
@@ -185,24 +187,28 @@ Zamanlama (SQL veritabanina kaydedilir):
   planla saat 18:00'de ara pdf in C:\\Users\\Downloads
   planla yarin 14:30 kopyala rapor.xlsx C:\\Backup
   planla 30 dakikada bir ps: Get-Date
-  planla 2026-07-08 09:00 listele E:\\Agent
+  planla 2026-07-08 09:00 listele {pas}
   planla pazartesi 09:00 ara fatura in C:\\Users
   gorevler
   gorev iptal 3
 
 Zamanlayici arka plan:
-  python agent.py --daemon
+  pc-agent --daemon
 
 Ollama kuruluysa dogal dil de calisir:
   "Her aksam 7'de Indirilenler klasorunu listele"
 """
 
-CAPABILITIES_TEXT = """Yapabileceklerim:
+
+def _capabilities_text() -> str:
+    pas = resolve_path("pas")
+    code = str(project_root() / "code")
+    return f"""Yapabileceklerim:
 
 Dosya ve klasor
   • Listele, oku, yaz, kopyala, tasi, sil, ara
   • Ornek: pas klasorundeki dosyalari sirala
-  • Ornek: listele E:\\PAS
+  • Ornek: listele {pas}
 
 Program ve sistem
   • Program ac, PowerShell/CMD calistir
@@ -214,7 +220,7 @@ Zamanlama
   • gorevler / gorev iptal 3
 
 Ozel yollar
-  • pas = E:\\PAS | indirilenler = Downloads | masaustu = Desktop
+  • pas = {pas} | indirilenler = Downloads | masaustu = Desktop
 
 Sohbet
   • Dogal dilde talimat (Ollama ile)
@@ -222,7 +228,7 @@ Sohbet
 
 Ogrenme (otomatik)
   • Sik kullandiginiz yollar kaydedilir (3+ kez)
-  • Duzeltme: "pas derken E:\\PAS kastettim"
+  • Duzeltme: "pas derken {pas} kastettim"
   • ne ogrendin / ogrendiklerim
   • ogrenmeyi sil <anahtar>
 
@@ -237,10 +243,14 @@ Internet arastirma
   • web ara <konu>
 
 Kod modu
-  • proje E:\\Agent\\code — proje klasoru
+  • proje {code} — proje klasoru
   • hello.py yaz ekrana merhaba yazdir ve calistir
   • kod yaz test.py: print("test")
   • kod calistir hello.py
   • kod modu — yardim
 
 Tehlikeli islemlerde (silme, shell) onay sorarim."""
+
+
+HELP_TEXT = _help_text()
+CAPABILITIES_TEXT = _capabilities_text()
