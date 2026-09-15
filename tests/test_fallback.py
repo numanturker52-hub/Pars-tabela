@@ -225,6 +225,16 @@ class TestParseDirect:
         assert parse_direct("enter'a bas") == [("press_keys", {"keys": "enter"})]
         assert parse_direct("yapistir") == [("press_keys", {"keys": "ctrl+v"})]
         assert parse_direct("secimi kopyala") == [("press_keys", {"keys": "ctrl+c"})]
+        assert parse_direct("asagi") == [("mouse_scroll", {"amount": -5})]
+        assert parse_direct("sayfa asagi") == [("press_keys", {"keys": "pagedown"})]
+        assert parse_direct("oynat") == [("press_keys", {"keys": "space"})]
+        assert parse_direct("yeni sekme") == [("press_keys", {"keys": "ctrl+t"})]
+        assert parse_direct("sekmeyi kapat") == [("press_keys", {"keys": "ctrl+w"})]
+        assert parse_direct("geri git") == [("press_keys", {"keys": "alt+left"})]
+        assert parse_direct("yenile") == [("press_keys", {"keys": "f5"})]
+        assert parse_direct("tam ekran") == [("press_keys", {"keys": "f11"})]
+        assert parse_direct("baslat menusu") == [("press_keys", {"keys": "win"})]
+        assert parse_direct("sonraki") == [("press_keys", {"keys": "tab"})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")

@@ -26,7 +26,7 @@ from agent.handsfree import (
 from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
-from agent.startup import disable_startup, enable_startup, startup_status
+from agent.startup import disable_startup, enable_startup, ensure_ui_startup, startup_status
 from agent.ui_confirm import ConfirmBridge
 from agent.ui_helpers import (
     format_task_card,
@@ -896,6 +896,11 @@ class PCAgentApp(ctk.CTk):
             if tts_available() and not self._hf_greeted:
                 self._hf_greeted = True
                 speak("Eller serbest açık. Ajan deyip komut verin.")
+            ensured = ensure_ui_startup()
+            if ensured.get("ok") and hasattr(self, "sw_startup"):
+                self.sw_startup.configure(command=self._noop)
+                self.sw_startup.select()
+                self.sw_startup.configure(command=self._toggle_startup)
         else:
             self._hf_primed = False
             self._hf_hold = False

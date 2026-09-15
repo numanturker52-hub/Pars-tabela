@@ -166,6 +166,9 @@ _CLOSE_STOP = frozenset(
         "ekranı",
         "monitor",
         "monitör",
+        "sekme",
+        "sekmeyi",
+        "sekmenin",
     }
 )
 
@@ -692,18 +695,39 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         t,
     ):
         return [("mouse_scroll", {"amount": 5})]
+    if re.match(r"(?i)^(?:asagi|aşağı)$", t):
+        return [("mouse_scroll", {"amount": -5})]
+    if re.match(r"(?i)^(?:yukari|yukarı)$", t):
+        return [("mouse_scroll", {"amount": 5})]
+    if re.match(r"(?i)^(?:sayfa\s+asagi|sayfa\s+aşağı)$", t):
+        return [("press_keys", {"keys": "pagedown"})]
+    if re.match(r"(?i)^(?:sayfa\s+yukari|sayfa\s+yukarı)$", t):
+        return [("press_keys", {"keys": "pageup"})]
     m = re.match(r"(?i)^(?:klavyeden\s+yaz|ekrana\s+yaz|type)\s+(.+)$", t)
     if m:
         return [("type_text", {"text": m.group(1).strip()})]
     key_map = (
         (r"(?i)^(?:enter(?:['’]?a)?\s+bas|enter|giris(?:\s+tusu(?:na)?)?\s+bas)$", "enter"),
         (r"(?i)^(?:escape|esc)$", "escape"),
-        (r"(?i)^(?:tab(?:['’]?a)?\s+bas|sekme)$", "tab"),
+        (r"(?i)^(?:tab(?:['’]?a)?\s+bas|sekme|sonraki(?:\s+alan)?)$", "tab"),
+        (r"(?i)^(?:onceki(?:\s+alan)?|önceki(?:\s+alan)?|shift\s*\+?\s*tab)$", "shift+tab"),
         (r"(?i)^(?:yapistir|yapıştır|ctrl\s*\+?\s*v)$", "ctrl+v"),
         (r"(?i)^(?:secimi\s+kopyala|kopyala\s+secimi|ctrl\s*\+?\s*c)$", "ctrl+c"),
         (r"(?i)^(?:geri\s+al|ctrl\s*\+?\s*z)$", "ctrl+z"),
         (r"(?i)^(?:geri\s+sil|backspace)$", "backspace"),
         (r"(?i)^(?:alt\s*tab|pencereler\s+arasi|pencereler\s+arası)$", "alt+tab"),
+        (r"(?i)^(?:bosluk|boşluk|oynat|duraklat|space)$", "space"),
+        (r"(?i)^(?:sola|sol\s+ok)$", "left"),
+        (r"(?i)^(?:saga|sağa|sag\s+ok|sağ\s+ok)$", "right"),
+        (r"(?i)^(?:geri\s+git|geri\s+don|geri\s+dön)$", "alt+left"),
+        (r"(?i)^(?:ileri\s+git|ileri)$", "alt+right"),
+        (r"(?i)^(?:yeni\s+sekme|sekme\s+ac|sekme\s+aç)$", "ctrl+t"),
+        (r"(?i)^(?:sekmeyi\s+kapat|sekme\s+kapat)$", "ctrl+w"),
+        (r"(?i)^(?:adres\s+cubugu|adres\s+çubuğu|adresi\s+sec|adresi\s+seç)$", "ctrl+l"),
+        (r"(?i)^(?:yenile|sayfayi\s+yenile|sayfayı\s+yenile)$", "f5"),
+        (r"(?i)^(?:tam\s+ekran)$", "f11"),
+        (r"(?i)^(?:baslat\s+menusu|başlat\s+menüsü|baslat\s+menusunu\s+ac|"
+         r"windows\s+tusu|windows\s+tuşu)$", "win"),
     )
     for pat, keys in key_map:
         if re.match(pat, t):
@@ -1641,7 +1665,8 @@ Ogrenme (otomatik)
 
 Ses
   • Uygulama acilinca dinler; ajan <komut>
-  • asagi/yukari kaydir, tikla/cift tikla/sag tikla
+  • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
+  • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir
   • beni gizle — pencere kuculur
   • Mikrofon butonu veya sesli komut

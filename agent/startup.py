@@ -65,3 +65,11 @@ def startup_status() -> dict:
         text = path.read_text(encoding="utf-8", errors="replace").lower()
         mode = "daemon" if "--daemon" in text else "ui"
     return {"ok": True, "enabled": enabled, "mode": mode, "path": str(path)}
+
+
+def ensure_ui_startup() -> dict:
+    """Eller serbest icin oturum acilisinda UI'yi ac."""
+    st = startup_status()
+    if st.get("enabled"):
+        return st
+    return enable_startup("ui")

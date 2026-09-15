@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.25.0] — 2026-09-15
+
+Eller serbest: Windows acilisinda basla, sesle sekme/medya/ok.
+
+- Eller serbest acilinca Windows ile baslat otomatik
+- `ajan asagi` / `sayfa asagi` / `oynat` / `duraklat`
+- `ajan yeni sekme` / `sekmeyi kapat` / `geri git` / `yenile`
+- `ajan baslat menusu` / `tam ekran` / `sonraki`
+
 ## [1.24.0] — 2026-09-15
 
 Eller serbest: acilista dinle, sesle tikla/kaydir/yaz, arayuzu gizle.

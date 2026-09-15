@@ -33,3 +33,16 @@ def test_enable_disable_status(tmp_path, monkeypatch):
     assert again["ok"] is True
     assert again["removed"] is False
     assert startup_status()["enabled"] is False
+
+
+def test_ensure_ui_startup(tmp_path, monkeypatch):
+    from agent.startup import ensure_ui_startup
+
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    first = ensure_ui_startup()
+    assert first["ok"] is True
+    assert startup_status()["enabled"] is True
+    assert startup_status()["mode"] == "ui"
+    second = ensure_ui_startup()
+    assert second["ok"] is True
+    assert second.get("enabled") is True
