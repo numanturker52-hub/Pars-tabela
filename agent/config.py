@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from agent.paths import (
+    project_parent_root,
     project_root,
     resolve_agent_dir,
     resolve_pas_dir,
@@ -57,6 +58,7 @@ def default_allowed_roots() -> list[str]:
     home = Path.home()
     roots = [
         str(project_root()),
+        project_parent_root() or "",
         resolve_pas_dir(),
         resolve_agent_dir(),
         str(home / "Desktop"),
@@ -69,11 +71,14 @@ def default_allowed_roots() -> list[str]:
         r"%USERPROFILE%\Downloads",
         r"%USERPROFILE%\Documents",
         r"E:\PAS",
+        r"D:\PAS",
         r"E:\Agent",
     ]
     seen: set[str] = set()
     out: list[str] = []
     for raw in roots:
+        if not raw or not str(raw).strip():
+            continue
         key = raw.lower()
         if key in seen:
             continue
@@ -94,6 +99,9 @@ def normalize_allowed_roots(raw: object) -> list[str]:
     root_s = str(project_root())
     if root_s not in roots:
         roots.append(root_s)
+    parent = project_parent_root()
+    if parent and parent not in roots:
+        roots.append(parent)
     return roots
 
 

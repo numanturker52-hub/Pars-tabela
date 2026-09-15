@@ -60,6 +60,34 @@ def _folder_alias(word: str) -> str:
     return w
 
 
+_LIST_VERBS = r"(?:listele|sirala|sırala|goster|göster)"
+_CONTENT_WORDS = r"(?:dosyalar[iı]?|dosya|icerigin[iı]|içeriğin[iı]|icerigi|içeriği|icerik|içerik)"
+_KLASOR_WORD = r"(?:klas(?:o|ö)r\S*)"
+
+
+def parse_show_folder(instruction: str) -> str | None:
+    """'X klasoru icerigini goster' / 'D:\\FOO BAR icerigini goster' yolunu ayiklar."""
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(
+        rf"(?i)^(?P<path>.+?)\s+(?:{_KLASOR_WORD}\s+)?(?:{_CONTENT_WORDS}\s+)*"
+        rf"(?:alt\s+klas(?:o|ö)r(?:ler)?\s+dahil\s+)?{_LIST_VERBS}$",
+        t,
+    )
+    if not m:
+        return None
+    return _norm(m.group("path"))
+
+
+def _resolve_show_folder(raw: str) -> str:
+    alias = _folder_alias(raw)
+    found = find_existing_path([raw, alias])
+    if found:
+        return found
+    return resolve_path(alias)
+
+
 def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
     """Dogal dil: 'X nedir', 'X hakkinda', 'chrome ac' — tarif degil, arac."""
     t = instruction.strip().rstrip("?.! ")
@@ -146,30 +174,17 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
             ),
         ]
 
-    # X klasorundeki dosyalari listele/sirala
-    m = re.search(
-        r"(?i)^(.+?)\s+klas(?:o|ö)r"
-        r"(?:u(?:n|n)?|(?:u|ü)ndeki|(?:d|t)a)?"
-        r".*?(?:dosyalar[iı]?|dosya|icerik|içerik)?.*?"
-        r"(?:listele|sirala|sırala|goster|göster|s\u0131rala)",
-        t,
-    )
-    if m:
-        raw = _norm(m.group(1))
-        candidates = [raw, resolve_path(raw)]
-        if len(raw) == 1 and raw.isalpha():
-            candidates.insert(0, f"{raw.upper()}:\\")
-        path = find_existing_path(candidates) or resolve_path(raw)
-        return [("list_dir", {"path": path, "recursive": recursive_hint})]
-
-    m = re.search(
-        r"(?i)([a-z]:\\[^\s]+|[a-z]:/[^\s]+)\s+.*?(?:listele|sirala|sırala|goster|göster)",
-        t,
-    )
-    if m:
-        raw = m.group(1)
-        path = find_existing_path([raw, resolve_path(raw)]) or resolve_path(raw)
-        return [("list_dir", {"path": path, "recursive": recursive_hint})]
+    show = parse_show_folder(t)
+    if show:
+        return [
+            (
+                "list_dir",
+                {
+                    "path": _resolve_show_folder(show),
+                    "recursive": recursive_hint,
+                },
+            )
+        ]
 
     # oku / read
     m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)

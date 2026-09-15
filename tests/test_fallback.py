@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from agent.fallback import parse_direct
+from agent.paths import project_root
 
 
 class TestParseDirect:
@@ -59,6 +62,19 @@ class TestParseDirect:
         assert parse_direct("chrome ac") == [("open_app", {"target": "chrome"})]
         assert parse_direct("notepad'i ac") == [("open_app", {"target": "notepad"})]
         assert parse_direct("bu nedir") is None
+
+    def test_show_folder_contents_keeps_full_path(self):
+        r = parse_direct(r"d:\ pas klasörü içeriğini göster")
+        assert r is not None
+        assert r[0][0] == "list_dir"
+        path = r[0][1]["path"]
+        assert path.rstrip("\\").upper().endswith("PAS")
+        assert path.rstrip("\\").upper() != "D:"
+
+        r2 = parse_direct(f"{project_root().parent} içeriğini göster")
+        assert r2 is not None
+        assert r2[0][0] == "list_dir"
+        assert Path(r2[0][1]["path"]).resolve() == project_root().parent.resolve()
 
     def test_folder_shortcuts_and_ekrana_bak(self):
         r = parse_direct("indirilenleri listele")

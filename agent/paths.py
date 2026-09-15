@@ -21,6 +21,17 @@ def project_root() -> Path:
     return _PROJECT_ROOT
 
 
+def project_parent_root() -> str | None:
+    """Proje kokunun ust klasoru; surucu koku (D:\\) degilse."""
+    parent = _PROJECT_ROOT.parent
+    try:
+        if parent.resolve() == Path(parent.anchor).resolve():
+            return None
+    except (OSError, ValueError):
+        return None
+    return str(parent)
+
+
 def _expand(path: str) -> str:
     return os.path.expandvars(os.path.expanduser(path.strip().strip("\"'`")))
 
@@ -124,6 +135,11 @@ def sanitize_path_input(raw: str) -> str:
 
     looks_like_drive = len(text) >= 2 and text[1] == ":"
     looks_like_unc = text.startswith("\\\\")
+    # "d:\ pas" -> "d:\pas" (surucu ile klasor arasindaki bosluk)
+    if looks_like_drive:
+        text = re.sub(r"^([A-Za-z]:[\\/])\s+", r"\1", text)
+        looks_like_drive = len(text) >= 2 and text[1] == ":"
+
     # "E:\Agent bu klasor..." -> var olan en uzun token oneki
     if " " in text and (looks_like_drive or looks_like_unc):
         parts = text.split()
@@ -149,6 +165,11 @@ def resolve_path(raw: str) -> str:
         return _expand(aliases[key])
     if len(key) == 1 and key.isalpha():
         return f"{key.upper()}:\\"
+    try:
+        if text and Path(text).exists():
+            return text
+    except (OSError, ValueError):
+        pass
     for alias, target in aliases.items():
         ak = alias.replace("\\", "/")
         if key == ak or key.endswith("/" + ak):

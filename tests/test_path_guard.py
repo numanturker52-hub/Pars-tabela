@@ -1,13 +1,18 @@
+from pathlib import Path
+
 from agent.path_guard import is_path_allowed, is_unrestricted, validate_paths_in_args
+from agent.paths import project_parent_root, project_root
 
 
 def test_no_roots_uses_safe_defaults(cfg):
-    from agent.paths import project_root
-
     cfg["allowed_roots"] = []
     assert is_unrestricted(cfg) is False
     assert is_path_allowed(r"C:\Windows\System32", cfg) is False
     assert is_path_allowed(str(project_root()), cfg) is True
+    parent = project_parent_root()
+    if parent:
+        assert is_path_allowed(parent, cfg) is True
+        assert Path(parent).resolve() != Path(parent).anchor
 
 
 def test_star_allows_all(cfg):

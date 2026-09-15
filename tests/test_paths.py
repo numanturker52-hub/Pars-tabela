@@ -32,6 +32,12 @@ def test_sanitize_step_prefix():
     assert sanitize_path_input(r"Step 2) C:\foo\bar").lower() == r"c:\foo\bar"
 
 
+def test_sanitize_drive_space_before_folder():
+    assert sanitize_path_input(r"d:\ pas").lower() == r"d:\pas"
+    assert "PAS" in resolve_path(r"d:\ pas").upper()
+    assert resolve_path(r"d:\ pas").rstrip("\\").upper() != "D:"
+
+
 def test_sanitize_trailing_junk(tmp_path):
     noisy = f"{tmp_path} bu klasordeki dosyalar"
     assert resolve_path(noisy) == str(tmp_path)

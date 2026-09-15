@@ -123,11 +123,11 @@ Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama 
 
 ### Path cozumleme (`agent/paths.py`)
 
-Builtin alias'lar mevcut disk/home/proje adaylarindan cozulur (`pas` yoksa `E:\PAS` fallback). `config.json` `path_aliases` ve ogrenilmis alias'lar ustune yazar. `sanitize_path_input` LLM onek/gurultusunu temizler; `actions._expand()` her path isleminde `resolve_path()` cagirir. `list_dir` opsiyonel `recursive=true` ile alt klasorleri tarar.
+Builtin alias'lar mevcut disk/home/proje adaylarindan cozulur (`pas` yoksa `E:\PAS` fallback). `config.json` `path_aliases` ve ogrenilmis alias'lar ustune yazar. `sanitize_path_input` LLM onek/gurultusunu temizler (`d:\\ pas` -> `d:\\pas`); var olan yol alias sonek eslesmesinden once korunur. `actions._expand()` her path isleminde `resolve_path()` cagirir. `list_dir` opsiyonel `recursive=true` ile alt klasorleri tarar.
 
 ### Path guard (`agent/path_guard.py`)
 
-Opsiyonel `allowed_roots` config ile yol sinirlamasi. Bos liste = `default_allowed_roots()`; yalnizca `["*"]` kisitlamayi kapatir.
+Opsiyonel `allowed_roots` config ile yol sinirlamasi. Bos liste = `default_allowed_roots()` (proje koku + ust klasor, PAS, kullanici klasorleri); yalnizca `["*"]` kisitlamayi kapatir.
 
 ### Veritabani (`agent/db/`)
 

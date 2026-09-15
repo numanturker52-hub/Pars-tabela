@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.1] — 2026-09-15
+
+Bosluklu klasor yolunu kesmeden listele.
+
+- `d:\\ pas klasörü içeriğini göster` — `d:\\` degil, PAS klasoru
+- `D:\\PARS TABELA içeriğini göster` — bosluklu yol + proje ust klasoru izinli
+- Surucu ile klasor arasindaki bosluk (`d:\\ pas` -> `d:\\pas`) birlestirilir
+
 ## [1.12.0] — 2026-09-15
 
 Yapilan is gorunsun; klasor kisayollari dogal dilde calissin.
