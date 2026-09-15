@@ -211,6 +211,7 @@ class PCAgentApp(ctk.CTk):
 
         quick_cmds = [
             ("İndirilenleri listele", "indirilenleri listele"),
+            ("Son indirileni aç", "son indirdigimi ac"),
             ("Masaüstünü aç", "masaustunu ac"),
             ("Ekranı anlat", "ekrani anlat"),
             ("Pencereleri listele", "pencereleri listele"),

@@ -1,6 +1,8 @@
+import os
 from pathlib import Path
 
 from agent.paths import (
+    latest_file,
     project_root,
     resolve_agent_dir,
     resolve_pas_dir,
@@ -55,3 +57,16 @@ def test_config_alias_override():
         assert resolve_path("lab") == r"D:\lab-tmp-pc-agent"
     finally:
         set_config_aliases({})
+
+
+def test_latest_file_picks_newest(tmp_path):
+    old = tmp_path / "old.txt"
+    new = tmp_path / "yeni.pdf"
+    skip = tmp_path / "desktop.ini"
+    old.write_text("a", encoding="utf-8")
+    new.write_text("b", encoding="utf-8")
+    skip.write_text("x", encoding="utf-8")
+    os.utime(old, (1, 1))
+    assert Path(latest_file(str(tmp_path))).name == "yeni.pdf"
+    assert Path(latest_file(str(tmp_path), suffixes={".pdf"})).name == "yeni.pdf"
+    assert latest_file(str(tmp_path), suffixes={".png"}) is None

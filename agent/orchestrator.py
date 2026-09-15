@@ -21,6 +21,7 @@ from agent.db.database import Database
 from agent.fallback import (
     CAPABILITIES_TEXT,
     HELP_TEXT,
+    instant_reply,
     parse_direct,
     parse_intent,
     parse_web_query,
@@ -430,6 +431,11 @@ class AgentOrchestrator:
 
             if instruction.lower() in ("help", "yardim", "?"):
                 return HELP_TEXT.strip()
+
+            clock = instant_reply(instruction)
+            if clock is not None:
+                self.db.add_history(instruction, clock, source=source)
+                return clock
 
             if re.search(
                 r"(?i)(neler yapabil|ne yapabil|yetenek|ozellik|özellik|"

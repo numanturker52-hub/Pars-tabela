@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from pathlib import Path
 
-from agent.paths import find_existing_path, project_root, resolve_path
+from agent.paths import find_existing_path, latest_file, project_root, resolve_path
 
 _RECURSIVE_HINT_RE = re.compile(
     r"(?i)\b(recursive|rekursif|alt\s+klas(?:o|ö)r(?:ler)?\s+dahil)\b",
@@ -91,6 +92,95 @@ def _resolve_show_folder(raw: str) -> str:
     return resolve_path(alias)
 
 
+_LATEST_KINDS: dict[str, set[str]] = {
+    "pdf": {".pdf"},
+    "resim": {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"},
+    "foto": {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"},
+    "video": {".mp4", ".mkv", ".avi", ".webm"},
+    "excel": {".xlsx", ".xls", ".csv"},
+    "word": {".docx", ".doc"},
+}
+
+_WEEKDAYS_TR = (
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+    "Pazar",
+)
+
+_CLOCK_RE = re.compile(
+    r"(?i)^(saat\s*kac|saat\s*kaç|saat\s*nedir|saat\s*ne|"
+    r"bugun\s+gunlerden?\s+ne|bugün\s+günlerden?\s+ne|"
+    r"hangi\s+gundeyiz|hangi\s+gündeyiz|tarih\s+ne|bugunun\s+tarihi|bugünün\s+tarihi)"
+    r"\s*$"
+)
+
+_CLOSE_STOP = frozenset({"dosya", "klasor", "klasör", "pencere", "bunu", "onu", "program"})
+
+
+def instant_reply(instruction: str) -> str | None:
+    """Arac gerektirmeyen kisa cevap (saat/tarih)."""
+    t = instruction.strip().rstrip("?.! ")
+    if not t or not _CLOCK_RE.match(t):
+        return None
+    now = datetime.now()
+    gun = _WEEKDAYS_TR[now.weekday()]
+    return f"{now.strftime('%H:%M')} — {gun}, {now.strftime('%d.%m.%Y')}"
+
+
+def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
+    """son indirdigimi ac / son pdf'i ac — Indirilenler."""
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    kind = ""
+    m = re.match(
+        r"(?i)^(?:son\s+)?indirdi(?:g|ğ)im[iı]?(?:\s+dosya(?:y[iı])?)?\s*"
+        r"(?:ac|aç|open|goster|göster)?$",
+        t,
+    )
+    if not m:
+        m = re.match(
+            r"(?i)^son\s+indirilen(?:i|ı|ler[iı])?\s*(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+    if not m:
+        m = re.match(
+            r"(?i)^(?:indirilenler(?:de|deki)?\s+)?son\s+"
+            r"(pdf|resim|foto|video|excel|word|dosya)(?:['’]?[yıiuü])?\s*"
+            r"(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+        if m:
+            kind = m.group(1).lower()
+    if not m:
+        return None
+    suffixes = _LATEST_KINDS.get(kind)
+    folder = resolve_path("indirilenler")
+    path = latest_file(folder, suffixes)
+    if path:
+        return [("open_app", {"target": path})]
+    return [("list_dir", {"path": folder})]
+
+
+def parse_close_window(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(r"(?i)^kapat\s+(.+)$", t)
+    title = _norm(m.group(1)) if m else ""
+    if not title:
+        m = re.match(r"(?i)^(.+?)\s+(?:penceresini\s+)?(?:kapat|kapa|close)$", t)
+        if m:
+            title = _norm(m.group(1))
+    if not title or title.lower() in _CLOSE_STOP:
+        return None
+    return [("window_action", {"title": title, "action": "close"})]
+
+
 def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
     """Dogal dil: 'X nedir', 'X hakkinda', 'chrome ac' — tarif degil, arac."""
     t = instruction.strip().rstrip("?.! ")
@@ -99,6 +189,13 @@ def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
     web_q = parse_web_query(t)
     if web_q:
         return [("web_research", {"query": web_q})]
+
+    if re.search(r"(?i)hava\s+durumu", t) and len(t) < 80:
+        return [("web_research", {"query": t})]
+
+    m = re.match(r"(?i)^(?:cevir|çevir|translate)\s+(.+)$", t)
+    if m:
+        return [("web_research", {"query": f"{_norm(m.group(1))} ceviri"})]
 
     m = re.match(
         r"(?i)^(indirilenler[iı]?|downloads|masa[uü]st[uü](?:n[uü])?|desktop|"
@@ -195,6 +292,14 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
                 },
             )
         ]
+
+    latest = parse_latest_open(t)
+    if latest:
+        return latest
+
+    closed = parse_close_window(t)
+    if closed:
+        return closed
 
     # oku / read
     m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)
@@ -394,6 +499,10 @@ Ekran ve masaustu:
   ekrani oku
   ekran goruntusu al
   indirilenleri listele
+  son indirdigimi ac
+  chrome kapat
+  saat kac
+  hava durumu istanbul
   pas icinde ne var
   masaustunu ac
   D:\\klasor klasorunu ac
@@ -443,7 +552,10 @@ Zamanlama
 Ozel yollar
   • pas = {pas} | indirilenler = Downloads | masaustu = Desktop
   • indirilenleri listele / masaustunu ac / belgeleri goster
+  • son indirdigimi ac / son pdf'i ac
   • <klasor> icinde ne var  /  <klasor> klasorunu ac
+  • chrome kapat
+  • saat kac  /  hava durumu istanbul  /  cevir hello
 
 Sohbet
   • Dogal dilde talimat (Ollama ile)

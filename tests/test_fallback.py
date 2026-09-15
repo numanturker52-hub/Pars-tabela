@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from agent.fallback import parse_direct
+from agent.fallback import instant_reply, parse_direct
 from agent.paths import project_root
 
 
@@ -103,6 +103,35 @@ class TestParseDirect:
         assert r3[0][0] == "list_dir"
         assert "Documents" in r3[0][1]["path"]
         assert parse_direct("ekrana bak") == [("screen_describe", {})]
+
+    def test_latest_open_close_weather_translate(self, monkeypatch, tmp_path):
+        target = tmp_path / "a.pdf"
+        target.write_text("x", encoding="utf-8")
+        monkeypatch.setattr(
+            "agent.fallback.latest_file",
+            lambda folder, suffixes=None: str(target),
+        )
+        assert parse_direct("son indirdigimi ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("son pdf'i ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("chrome kapat") == [
+            ("window_action", {"title": "chrome", "action": "close"})
+        ]
+        assert parse_direct("kapat notepad") == [
+            ("window_action", {"title": "notepad", "action": "close"})
+        ]
+        assert parse_direct("hava durumu istanbul") == [
+            ("web_research", {"query": "hava durumu istanbul"})
+        ]
+        cevir = parse_direct("cevir hello")
+        assert cevir is not None
+        assert cevir[0][0] == "web_research"
+        assert "hello" in cevir[0][1]["query"]
+
+    def test_instant_clock(self):
+        text = instant_reply("saat kac")
+        assert text is not None
+        assert ":" in text
+        assert instant_reply("chrome ac") is None
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")

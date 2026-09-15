@@ -117,6 +117,7 @@ TOOL_PROGRESS: dict[str, str] = {
     "click_text": "Tıklanıyor",
     "find_on_screen": "Ekranda aranıyor",
     "activate_window": "Pencere öne getiriliyor",
+    "window_action": "Pencere",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -141,6 +142,7 @@ TOOL_DID: dict[str, str] = {
     "click_text": "tıklama",
     "find_on_screen": "ekranda arama",
     "activate_window": "pencere odaklama",
+    "window_action": "pencere",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

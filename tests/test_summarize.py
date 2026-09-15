@@ -178,3 +178,15 @@ def test_summarize_clipboard_history():
     assert "pano kaydi" in text.lower() or "1 pano" in text
     assert "Panoya alindi" in text
     assert "temizlendi" in text
+
+
+def test_summarize_window_and_opened():
+    text = summarize_tool_outputs(
+        "kapat",
+        [
+            {"ok": True, "action": "close", "title": "chrome"},
+            {"ok": True, "opened": r"C:\Users\x\Downloads\a.pdf"},
+        ],
+    )
+    assert "Pencere close" in text
+    assert "Acildi" in text

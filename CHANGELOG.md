@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.14.0] — 2026-09-15
+
+Gunluk fiiller: son indirileni ac, pencere kapat, saat, hava.
+
+- `son indirdigimi ac` / `son pdf'i ac` — Indirilenlerdeki en yeni dosya
+- `chrome kapat` / `kapat notepad` — pencereyi kapat
+- `saat kac` — yerel saat (model yok)
+- `hava durumu istanbul` / `cevir hello` — internet arastirmasi
+
 ## [1.13.0] — 2026-09-15
 
 Klasoru sorunca listele veya ac; hata varsa Yaptim deme.

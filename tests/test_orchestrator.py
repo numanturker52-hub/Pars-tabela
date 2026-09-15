@@ -546,6 +546,12 @@ def test_preamble_failed_tool(agent):
     assert "Izin yok" in text
 
 
+def test_clock_instant_no_tools(agent):
+    out = agent.run("saat kac")
+    assert ":" in out
+    assert agent._current_tools == []
+
+
 def test_on_tool_skipped_when_silent(agent):
     seen: list[str] = []
     agent.on_tool = lambda n, a: seen.append(n)

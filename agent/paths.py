@@ -177,6 +177,38 @@ def resolve_path(raw: str) -> str:
     return text
 
 
+_SKIP_LATEST = frozenset({"desktop.ini", "thumbs.db", ".ds_store"})
+
+
+def latest_file(folder: str, suffixes: set[str] | None = None) -> str | None:
+    """Klasordeki en yeni dosya; yoksa None."""
+    try:
+        root = Path(resolve_path(folder))
+        if not root.is_dir():
+            return None
+    except (OSError, ValueError):
+        return None
+    want = {s.lower() if s.startswith(".") else f".{s.lower()}" for s in (suffixes or ())}
+    newest: Path | None = None
+    newest_mtime = -1.0
+    try:
+        for p in root.iterdir():
+            if not p.is_file() or p.name.lower() in _SKIP_LATEST:
+                continue
+            if want and p.suffix.lower() not in want:
+                continue
+            try:
+                mtime = p.stat().st_mtime
+            except OSError:
+                continue
+            if mtime >= newest_mtime:
+                newest = p
+                newest_mtime = mtime
+    except OSError:
+        return None
+    return str(newest) if newest is not None else None
+
+
 def find_existing_path(candidates: list[str]) -> str | None:
     seen: set[str] = set()
     for c in candidates:
