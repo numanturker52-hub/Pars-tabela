@@ -29,6 +29,19 @@ def _expand(path: str) -> Path:
     return Path(resolve_path(path)).resolve()
 
 
+def _send_to_trash(fp: Path) -> bool:
+    """Dosya/klasoru Geri Donusum Kutusu'na tasir. send2trash yoksa False."""
+    try:
+        from send2trash import send2trash
+    except ImportError:
+        return False
+    try:
+        send2trash(str(fp))
+        return True
+    except Exception:
+        return False
+
+
 def _console_encoding() -> str:
     return locale.getpreferredencoding(False) or "utf-8"
 
@@ -93,10 +106,42 @@ def read_file(path: str, max_chars: int = 12000) -> dict:
 def write_file(path: str, content: str, append: bool = False) -> dict:
     fp = _expand(path)
     fp.parent.mkdir(parents=True, exist_ok=True)
-    mode = "a" if append else "w"
-    with open(fp, mode, encoding="utf-8") as f:
-        f.write(content)
-    return {"ok": True, "path": str(fp), "append": append, "bytes": len(content.encode("utf-8"))}
+    data = content.encode("utf-8")
+
+    if append:
+        with open(fp, "a", encoding="utf-8") as f:
+            f.write(content)
+        return {"ok": True, "path": str(fp), "append": True, "bytes": len(data)}
+
+    # Atomik yazma: gecici dosyaya yaz, mevcut dosyayi .bak'a al, sonra replace
+    backup: str | None = None
+    if fp.exists() and fp.is_file():
+        bak = fp.with_suffix(fp.suffix + ".bak")
+        try:
+            shutil.copy2(fp, bak)
+            backup = str(bak)
+        except OSError:
+            backup = None
+
+    tmp = fp.with_name(fp.name + ".tmp")
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, fp)
+    except OSError as e:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        return _fail("write_failed", str(e), path=str(fp))
+
+    result = {"ok": True, "path": str(fp), "append": False, "bytes": len(data)}
+    if backup:
+        result["backup"] = backup
+    return result
 
 
 def copy_path(source: str, destination: str) -> dict:
@@ -122,15 +167,17 @@ def move_path(source: str, destination: str) -> dict:
     return {"ok": True, "source": str(src), "destination": str(dst)}
 
 
-def delete_path(path: str) -> dict:
+def delete_path(path: str, permanent: bool = False) -> dict:
     fp = _expand(path)
     if not fp.exists():
         return _fail("path_not_found", f"Yol yok: {fp}", path=str(fp))
+    if not permanent and _send_to_trash(fp):
+        return {"ok": True, "deleted": str(fp), "trashed": True}
     if fp.is_dir():
         shutil.rmtree(fp)
     else:
         fp.unlink()
-    return {"ok": True, "deleted": str(fp)}
+    return {"ok": True, "deleted": str(fp), "trashed": False}
 
 
 def create_dir(path: str) -> dict:

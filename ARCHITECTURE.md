@@ -70,6 +70,8 @@ Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama 
 - **Onay** — `confirm_action()` CLI input veya GUI dialog (`set_confirm_hook`); `--daemon` onay atlamaz
 - **SSRF** — `web_fetch` loopback / ozel IP reddeder
 - **Path guard** — bos `allowed_roots` guvenli varsayilan; `["*"]` kisitlamayi kapatir
+- **Injection** — dosya/web arac ciktilari LLM'e `untrusted_content` isaretiyle gider
+- **Geri alinabilirlik** — `delete_path` Geri Donusum Kutusu (`send2trash`), `write_file` atomik + `.bak`
 
 ### Path cozumleme (`agent/paths.py`)
 

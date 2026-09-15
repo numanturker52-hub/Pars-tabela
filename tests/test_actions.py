@@ -78,6 +78,54 @@ def test_read_file_missing_and_dir(tmp_path):
     assert read_file(str(tmp_path))["ok"] is False
 
 
+def test_write_file_atomic_backup(tmp_path):
+    fp = tmp_path / "cfg.txt"
+    write_file(str(fp), "eski")
+    res = write_file(str(fp), "yeni")
+    assert res["ok"] is True
+    assert res.get("backup")
+    assert read_file(str(fp))["content"] == "yeni"
+    from pathlib import Path
+
+    assert Path(res["backup"]).read_text(encoding="utf-8") == "eski"
+
+
+def test_write_file_no_backup_for_new(tmp_path):
+    res = write_file(str(tmp_path / "new.txt"), "ilk")
+    assert res["ok"] is True
+    assert "backup" not in res
+    assert res["append"] is False
+
+
+def test_delete_permanent_removes(tmp_path):
+    fp = tmp_path / "x.txt"
+    fp.write_text("data", encoding="utf-8")
+    res = delete_path(str(fp), permanent=True)
+    assert res["ok"] is True
+    assert res["trashed"] is False
+    assert not fp.exists()
+
+
+@patch("agent.tools.actions._send_to_trash", return_value=True)
+def test_delete_soft_uses_trash(mock_trash, tmp_path):
+    fp = tmp_path / "y.txt"
+    fp.write_text("data", encoding="utf-8")
+    res = delete_path(str(fp))
+    assert res["ok"] is True
+    assert res["trashed"] is True
+    mock_trash.assert_called_once()
+
+
+@patch("agent.tools.actions._send_to_trash", return_value=False)
+def test_delete_soft_falls_back_to_permanent(_mock_trash, tmp_path):
+    fp = tmp_path / "z.txt"
+    fp.write_text("data", encoding="utf-8")
+    res = delete_path(str(fp))
+    assert res["ok"] is True
+    assert res["trashed"] is False
+    assert not fp.exists()
+
+
 def test_create_dir(tmp_path):
     target = tmp_path / "newdir"
     r = create_dir(str(target))

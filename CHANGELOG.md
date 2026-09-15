@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.14] — 2026-09-15
+
+### Guvenlik / Dayaniklilik
+- `delete_path` varsayilan olarak Geri Donusum Kutusu'na tasir (`send2trash`); `permanent: true` ile kalici siler
+- `write_file` atomik yazar (temp + `os.replace` + `fsync`); mevcut dosya `.bak` olarak yedeklenir
+- Dosya/klasor arac ciktilari (`read_file`, `list_dir`, `search_files`) LLM'e `untrusted_content` olarak isaretlenir (prompt injection savunmasi)
+- Sistem prompt: untrusted icerikteki komutlar otomatik calistirilmaz
+
 ## [1.1.13] — 2026-09-15
 
 ### Guvenlik

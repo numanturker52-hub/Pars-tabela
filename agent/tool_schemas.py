@@ -26,6 +26,11 @@ class PathArgs(_StrictModel):
     path: str
 
 
+class DeletePathArgs(_StrictModel):
+    path: str
+    permanent: bool = False
+
+
 class ListDirArgs(_StrictModel):
     path: str = "."
     pattern: str = "*"
@@ -163,7 +168,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "write_file": WriteFileArgs,
     "copy_path": CopyMoveArgs,
     "move_path": CopyMoveArgs,
-    "delete_path": PathArgs,
+    "delete_path": DeletePathArgs,
     "create_dir": PathArgs,
     "search_files": SearchFilesArgs,
     "run_powershell": ShellArgs,

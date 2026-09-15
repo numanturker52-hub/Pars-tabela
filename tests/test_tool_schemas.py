@@ -47,6 +47,18 @@ class TestShellSchema:
         assert args["timeout"] == 60
 
 
+class TestDeletePathSchema:
+    def test_permanent_default_false(self):
+        args, err = validate_tool_args("delete_path", {"path": "x.txt"})
+        assert err is None
+        assert args["permanent"] is False
+
+    def test_permanent_coerced(self):
+        args, err = validate_tool_args("delete_path", {"path": "x.txt", "permanent": True})
+        assert err is None
+        assert args["permanent"] is True
+
+
 class TestTaskSchema:
     def test_task_id_string(self):
         args, err = validate_tool_args("cancel_scheduled_task", {"task_id": "42"})

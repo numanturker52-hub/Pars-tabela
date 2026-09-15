@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pc-agent"
-version = "1.1.13"
+version = "1.1.14"
 description = "Yerel Windows PC otomasyon ajanı — Ollama, dosya islemleri, zamanlama"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,6 +17,7 @@ dependencies = [
     "SpeechRecognition>=3.10.0",
     "vosk>=0.3.45",
     "pydantic>=2.0.0",
+    "send2trash>=1.8.0",
 ]
 
 [project.optional-dependencies]

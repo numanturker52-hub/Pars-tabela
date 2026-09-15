@@ -117,6 +117,26 @@ class TestOllamaStatusReport:
         assert "CALISMIYOR" in report
 
 
+class TestToolPayloadTagging:
+    def test_web_content_marked_untrusted(self):
+        from agent.brain import _tool_payload_for_llm
+
+        out = _tool_payload_for_llm("web_fetch", {"ok": True, "content": "x"})
+        assert "untrusted_web_content" in out
+
+    def test_file_content_marked_untrusted(self):
+        from agent.brain import _tool_payload_for_llm
+
+        out = _tool_payload_for_llm("read_file", {"ok": True, "content": "x"})
+        assert "untrusted_content" in out
+
+    def test_neutral_tool_not_marked(self):
+        from agent.brain import _tool_payload_for_llm
+
+        out = _tool_payload_for_llm("system_info", {"ok": True})
+        assert "untrusted" not in out
+
+
 class TestBrainChatWithTools:
     @patch("agent.brain.ollama_available", return_value=False)
     def test_raises_when_offline(self, _avail, cfg):
