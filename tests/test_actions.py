@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from agent.tools.actions import (
     clipboard_read,
     copy_path,
@@ -478,3 +479,81 @@ def test_copy_path_clipboard(mock_clip, tmp_path):
     res = copy_path_clipboard(str(f))
     assert res["ok"] is True
     assert str(f) in res.get("copied_path", "")
+
+
+def test_file_info(tmp_path):
+    from agent.tools.actions import file_info
+
+    f = tmp_path / "a.txt"
+    f.write_text("hello", encoding="utf-8")
+    res = file_info(str(f))
+    assert res["ok"] is True
+    assert res.get("info") is True
+    assert res.get("size") == 5
+    assert res.get("is_dir") is False
+
+
+def test_open_with(monkeypatch, tmp_path):
+    from agent.tools import actions
+
+    f = tmp_path / "a.txt"
+    f.write_text("x", encoding="utf-8")
+    calls: list[list[str]] = []
+
+    def _popen(cmd):
+        calls.append(list(cmd))
+        return None
+
+    monkeypatch.setattr(actions, "popen_hidden", _popen)
+    res = actions.open_with(str(f), "notepad")
+    assert res["ok"] is True
+    assert res.get("app") == "notepad.exe"
+    assert calls and "notepad.exe" in calls[0]
+
+
+def test_print_path(monkeypatch, tmp_path):
+    import os
+
+    from agent.tools.actions import print_path
+
+    f = tmp_path / "a.txt"
+    f.write_text("x", encoding="utf-8")
+    seen: list[tuple] = []
+
+    def _start(path, operation="open"):
+        seen.append((path, operation))
+
+    monkeypatch.setattr(os, "startfile", _start, raising=False)
+    res = print_path(str(f))
+    assert res["ok"] is True
+    assert res.get("printed")
+    assert seen and seen[0][1] == "print"
+
+
+def test_save_clipboard_image(monkeypatch, tmp_path):
+    from pathlib import Path
+
+    pytest.importorskip("PIL")
+    from agent.tools.actions import save_clipboard_image
+    from PIL import ImageGrab
+
+    class Im:
+        def save(self, p):
+            Path(p).write_bytes(b"png")
+
+    monkeypatch.setattr(ImageGrab, "grabclipboard", lambda: Im())
+    res = save_clipboard_image(str(tmp_path))
+    assert res["ok"] is True
+    assert res.get("saved_image") is True
+    assert Path(res["path"]).exists()
+
+
+def test_save_clipboard_image_empty(monkeypatch):
+    pytest.importorskip("PIL")
+    from agent.tools.actions import save_clipboard_image
+    from PIL import ImageGrab
+
+    monkeypatch.setattr(ImageGrab, "grabclipboard", lambda: None)
+    res = save_clipboard_image()
+    assert res["ok"] is False
+    assert res.get("error_code") == "empty_clipboard"

@@ -386,6 +386,95 @@ def parse_reveal(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+_APP_RE = (
+    r"(notepad|not\s*defteri|paint|word|excel|chrome|edge|vscode|code)"
+)
+
+
+def parse_open_with(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(rf"(?i)^{_APP_RE}\s+ile\s+(?:ac|aç|open)\s+(.+)$", t)
+    if m:
+        return [("open_with", {"app": _norm(m.group(1)), "path": _norm(m.group(2))})]
+    m = re.match(rf"(?i)^(.+?)\s+{_APP_RE}\s+ile\s+(?:ac|aç|open)$", t)
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("open_with", {"path": raw, "app": _norm(m.group(2))})]
+    return None
+
+
+def parse_print(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(r"(?i)^(?:yazdir|yazdır|print)\s+(.+)$", t)
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("print_path", {"path": raw})]
+    m = re.match(r"(?i)^(.+?)\s+(?:yazdir|yazdır|print)$", t)
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("print_path", {"path": raw})]
+    return None
+
+
+def parse_file_info(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(
+        r"(?i)^(?:ozellikleri|özellikleri|boyutu|boyutunu)\s+(.+)$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("file_info", {"path": raw})]
+    m = re.match(
+        r"(?i)^(.+?)\s+(?:ozellikleri|özellikleri|boyutu|boyutunu|bilgisi)$",
+        t,
+    )
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu", "sistem"}:
+            return None
+        return [("file_info", {"path": raw})]
+    return None
+
+
+def parse_clipboard_image(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(
+        r"(?i)^(?:panodaki\s+(?:resmi|gorseli|görseli)|pano\s+resmi|"
+        r"clipboard\s+image)\s+kaydet(?:\s+(.+))?$",
+        t,
+    )
+    if not m:
+        return None
+    dest_raw = _norm(m.group(1) or "")
+    dest = ""
+    if dest_raw:
+        low = dest_raw.lower()
+        if "masa" in low or "desktop" in low:
+            dest = resolve_path("masaustu")
+        elif "indirilen" in low or "download" in low:
+            dest = resolve_path("indirilenler")
+        else:
+            dest = dest_raw
+    return [("save_clipboard_image", {"destination": dest})]
+
+
 _RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
 
 _ORDINALS = {
@@ -405,7 +494,7 @@ _ORDINALS = {
 
 _FOLLOW_VERB = (
     r"(ac|aç|open|goster|göster|oku|read|sil|delete|"
-    r"zipla|zip['’]?le|cikar|çıkar|unzip|kopyala|yedekle)"
+    r"zipla|zip['’]?le|cikar|çıkar|unzip|kopyala|yedekle|yazdir|yazdır)"
 )
 
 
@@ -456,6 +545,13 @@ def is_followup_phrase(instruction: str) -> bool:
         t,
     ):
         return True
+    if re.search(r"(?i)\s+ile\s+(?:ac|aç)$", t) and re.search(
+        rf"(?i){_APP_RE}",
+        t,
+    ):
+        return True
+    if re.search(r"(?i)(?:ozellikleri|özellikleri|boyutu)$", t):
+        return True
     return False
 
 
@@ -496,6 +592,8 @@ def _tools_for_verb(verb: str, path: str) -> list[tuple[str, dict]]:
         return [("unzip_path", {"path": path})]
     if v in {"kopyala", "yedekle"}:
         return [("duplicate_path", {"path": path})]
+    if v in {"yazdir", "yazdır"}:
+        return [("print_path", {"path": path})]
     return []
 
 
@@ -515,7 +613,16 @@ def parse_followup(
         if not last_path:
             return None
         verb = m.group(1)
-        if verb.lower() in {"sil", "delete", "oku", "read", "kopyala", "yedekle"} and items:
+        if verb.lower() in {
+            "sil",
+            "delete",
+            "oku",
+            "read",
+            "kopyala",
+            "yedekle",
+            "yazdir",
+            "yazdır",
+        } and items:
             p = Path(last_path)
             if not p.suffix:
                 return None
@@ -622,6 +729,64 @@ def parse_followup(
         else:
             return None
         return [("copy_path_clipboard", {"path": _item_path(item)})]
+
+    m = re.match(
+        rf"(?i)^(?:bunu|onu|sunu|şunu)\s+{_APP_RE}\s+ile\s+(?:ac|aç|open)$",
+        t,
+    )
+    if m and last_path:
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("open_with", {"path": last_path, "app": _norm(m.group(1))})]
+    m = re.match(
+        rf"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        rf"besinci|beşinci|sonuncu|son)"
+        rf"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+{_APP_RE}\s+ile\s+(?:ac|aç|open)$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("open_with", {"path": _item_path(item), "app": _norm(m.group(2))})]
+    m = re.match(rf"(?i)^{_APP_RE}\s+ile\s+(?:ac|aç|open)$", t)
+    if m and last_path:
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("open_with", {"path": last_path, "app": _norm(m.group(1))})]
+    m = re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ozellikleri|özellikleri|boyutu)$",
+        t,
+    )
+    if m and last_path:
+        if items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return [("file_info", {"path": last_path})]
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+(?:ozellikleri|özellikleri|boyutu)$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("file_info", {"path": _item_path(item)})]
 
     m = re.match(
         r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:yeniden\s+adland[iı]r|adland[iı]r)\s+(.+)$",
@@ -837,6 +1002,19 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     revealed = parse_reveal(t)
     if revealed:
         return revealed
+
+    clip_img = parse_clipboard_image(t)
+    if clip_img:
+        return clip_img
+    opened_with = parse_open_with(t)
+    if opened_with:
+        return opened_with
+    printed = parse_print(t)
+    if printed:
+        return printed
+    info = parse_file_info(t)
+    if info:
+        return info
 
     if re.match(
         r"(?i)^(?:pil|batarya|sarj|şarj)(?:\s+durumu|\s+ne\s+kadar|\s+kac|\s+kaç)?$",
@@ -1070,6 +1248,11 @@ Ekran ve masaustu:
   wifi durumu
   sesi kapat / sesi yukselt / sesi kis
   uyku / ekrani kapat
+  panodaki resmi kaydet
+  notepad ile ac rapor.txt
+  yazdir rapor.txt
+  rapor.txt ozellikleri
+  kopyala rapor.txt
   kopyala rapor.txt
   klasorde goster rapor.txt
   son belgeyi ac

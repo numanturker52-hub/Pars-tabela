@@ -185,6 +185,22 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append("Uyku")
         elif o.get("monitor_off"):
             lines.append("Ekran kapatildi")
+        elif o.get("saved_image"):
+            lines.append(f"Resim kaydedildi: {o.get('path')}")
+        elif o.get("printed"):
+            lines.append(f"Yazdirildi: {o.get('printed')}")
+        elif o.get("info") and o.get("size") is not None:
+            sz = int(o.get("size") or 0)
+            if sz < 1024:
+                size_s = f"{sz} B"
+            elif sz < 1024 * 1024:
+                size_s = f"{sz / 1024:.1f} KB"
+            else:
+                size_s = f"{sz / (1024 * 1024):.1f} MB"
+            kind = "klasor" if o.get("is_dir") else "dosya"
+            lines.append(f"{kind} {size_s} — {o.get('modified', '')}")
+            if o.get("path"):
+                lines.append(str(o.get("path")))
         elif o.get("deleted"):
             extra = " (geri donusum)" if o.get("trashed") else ""
             lines.append(f"Silindi: {o.get('deleted')}{extra}")
@@ -193,7 +209,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
         elif o.get("action") in {"close", "minimize", "maximize", "restore"}:
             lines.append(f"Pencere {o['action']}: {o.get('title', '')}")
         elif o.get("opened"):
-            lines.append(f"Acildi: {o['opened']}")
+            extra = f" ({o['app']})" if o.get("app") else ""
+            lines.append(f"Acildi: {o['opened']}{extra}")
         elif o.get("title") and "message" in o:
             lines.append(f"Bildirim: {o.get('title')}: {o.get('message')}")
         elif "removed" in o:

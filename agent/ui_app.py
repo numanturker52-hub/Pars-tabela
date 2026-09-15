@@ -221,6 +221,7 @@ class PCAgentApp(ctk.CTk):
             ("Son belgeyi aç", "son belgeyi ac"),
             ("Uykuya al", "uyku"),
             ("Ekranı kapat", "ekrani kapat"),
+            ("Panodaki resmi kaydet", "panodaki resmi kaydet"),
             ("Ekranı anlat", "ekrani anlat"),
             ("Pencereleri listele", "pencereleri listele"),
             ("Sistem bilgisi", "sistem bilgisi"),

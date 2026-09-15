@@ -215,6 +215,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "volume_control",
         "copy_path_clipboard",
         "monitor_off",
+        "file_info",
     ):
         return SafetyDecision(True, False)
 
@@ -245,6 +246,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "unzip_path",
         "rename_path",
         "duplicate_path",
+        "save_clipboard_image",
     ):
         auto = cfg.get("auto_confirm_write", False)
         return SafetyDecision(True, not auto, "Dosya/yazma islemi")
@@ -261,6 +263,9 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     if tool_name == "reveal_in_explorer":
         auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "Explorer'da goster")
+    if tool_name in ("open_with", "print_path"):
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "Program acma/yazdirma")
 
     if tool_name in ("run_powershell", "run_cmd"):
         command = args.get("command", "")

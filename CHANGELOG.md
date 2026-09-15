@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.20.0] — 2026-09-15
+
+Pano resmi, programla ac, yazdir, dosya bilgisi.
+
+- `panodaki resmi kaydet` (masaüstü PNG)
+- `notepad ile ac rapor.txt` / `bunu notepad ile ac`
+- `yazdir rapor.txt` / `ikinciyi yazdir`
+- `rapor.txt ozellikleri` / `ikinciyi boyutu`
+
 ## [1.19.0] — 2026-09-15
 
 Kopya, klasorde goster, yol, uyku, ekran kapat.

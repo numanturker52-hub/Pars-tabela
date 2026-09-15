@@ -36,6 +36,15 @@ class RenameArgs(_StrictModel):
     new_name: str
 
 
+class OpenWithArgs(_StrictModel):
+    path: str
+    app: str
+
+
+class DestArgs(_StrictModel):
+    destination: str = ""
+
+
 class VolumeArgs(_StrictModel):
     action: Literal["mute", "up", "down"] = "mute"
     steps: int = Field(default=5, ge=1, le=50)
@@ -483,6 +492,10 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "copy_path_clipboard": PathArgs,
     "sleep_workstation": EmptyArgs,
     "monitor_off": EmptyArgs,
+    "open_with": OpenWithArgs,
+    "print_path": PathArgs,
+    "file_info": PathArgs,
+    "save_clipboard_image": DestArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -560,6 +573,10 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "copy_path_clipboard": "Tam yolu panoya kopyala",
     "sleep_workstation": "Bilgisayari uykuya al",
     "monitor_off": "Ekrani kapat",
+    "open_with": "Dosyayi belirtilen programla ac",
+    "print_path": "Dosyayi yazdir",
+    "file_info": "Dosya boyutu ve tarihi",
+    "save_clipboard_image": "Panodaki resmi PNG kaydet",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -611,6 +628,9 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],
     "copy_path_clipboard": ["path"],
+    "open_with": ["path", "app"],
+    "print_path": ["path"],
+    "file_info": ["path"],
 }
 
 

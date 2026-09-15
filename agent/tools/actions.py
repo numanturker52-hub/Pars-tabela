@@ -373,6 +373,92 @@ def copy_path_clipboard(path: str) -> dict:
     return r
 
 
+_APP_ALIASES: dict[str, str] = {
+    "notepad": "notepad.exe",
+    "not defteri": "notepad.exe",
+    "notdefteri": "notepad.exe",
+    "paint": "mspaint.exe",
+    "word": "winword.exe",
+    "excel": "excel.exe",
+    "chrome": "chrome.exe",
+    "edge": "msedge.exe",
+    "code": "code",
+    "vscode": "code",
+}
+
+
+def open_with(path: str, app: str) -> dict:
+    """Dosyayi belirtilen programla ac."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    raw = (app or "").strip().lower()
+    exe = _APP_ALIASES.get(raw) or _APP_ALIASES.get(raw.replace(" ", "")) or (app or "").strip()
+    err = validate_shell_target(exe) or validate_shell_target(str(src))
+    if err:
+        return {"ok": False, "error": err}
+    try:
+        popen_hidden(["cmd", "/c", "start", "", exe, str(src)])
+        return {"ok": True, "opened": str(src), "app": exe}
+    except Exception as e:
+        return _fail("open_failed", str(e))
+
+
+def print_path(path: str) -> dict:
+    """Dosyayi varsayilan yaziciya gonder."""
+    src = Path(resolve_path(path))
+    if not src.exists() or src.is_dir():
+        return _fail("path_not_found", f"Dosya bulunamadi: {src}")
+    try:
+        os.startfile(str(src), "print")  # type: ignore[attr-defined]
+        return {"ok": True, "printed": str(src)}
+    except Exception as e:
+        return _fail("print_failed", str(e))
+
+
+def file_info(path: str) -> dict:
+    """Boyut, tarih, tur."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    st = src.stat()
+    return {
+        "ok": True,
+        "path": str(src),
+        "size": st.st_size,
+        "modified": datetime.fromtimestamp(st.st_mtime).strftime("%d.%m.%Y %H:%M"),
+        "is_dir": src.is_dir(),
+        "info": True,
+    }
+
+
+def save_clipboard_image(destination: str = "") -> dict:
+    """Panodaki resmi PNG olarak kaydet (varsayilan: masaustu)."""
+    try:
+        from PIL import ImageGrab
+    except ImportError:
+        return _fail("missing_dep", "Pillow yok (pip install pillow)")
+    grabbed = ImageGrab.grabclipboard()
+    if grabbed is None or isinstance(grabbed, list):
+        return _fail("empty_clipboard", "Panoda resim yok")
+    dest_raw = (destination or "").strip()
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    if dest_raw:
+        dest = Path(resolve_path(dest_raw))
+        if dest.exists() and dest.is_dir():
+            dest = dest / f"pano_{stamp}.png"
+        elif dest.suffix.lower() not in {".png", ".jpg", ".jpeg", ".bmp", ".webp"}:
+            dest = dest.parent / f"{dest.name}.png"
+    else:
+        dest = Path(resolve_path("masaustu")) / f"pano_{stamp}.png"
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        grabbed.save(str(dest))
+        return {"ok": True, "path": str(dest), "saved_image": True}
+    except Exception as e:
+        return _fail("save_failed", str(e))
+
+
 _VK_VOLUME_MUTE = 0xAD
 _VK_VOLUME_DOWN = 0xAE
 _VK_VOLUME_UP = 0xAF

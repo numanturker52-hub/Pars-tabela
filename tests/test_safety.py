@@ -81,6 +81,14 @@ class TestNewCapabilityTools:
         assert d_mon.allowed is True and d_mon.needs_confirm is False
         d_clip = check_tool("copy_path_clipboard", {"path": r"C:\t\a.txt"}, {})
         assert d_clip.needs_confirm is False
+        d_info = check_tool("file_info", {"path": r"C:\t\a.txt"}, {})
+        assert d_info.needs_confirm is False
+        d_ow = check_tool("open_with", {"path": r"C:\t\a.txt", "app": "notepad"}, {})
+        assert d_ow.needs_confirm is True
+        d_pr = check_tool("print_path", {"path": r"C:\t\a.txt"}, {})
+        assert d_pr.needs_confirm is True
+        d_img = check_tool("save_clipboard_image", {}, {})
+        assert d_img.needs_confirm is True
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

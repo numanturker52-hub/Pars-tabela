@@ -264,3 +264,26 @@ def test_summarize_duplicate_sleep_reveal():
     assert "Yol kopyalandi" in text
     assert "Uyku" in text
     assert "Ekran" in text
+
+
+def test_summarize_print_info_image():
+    text = summarize_tool_outputs(
+        "yazdir",
+        [
+            {"ok": True, "printed": r"C:\t\a.txt"},
+            {
+                "ok": True,
+                "info": True,
+                "size": 2048,
+                "modified": "15.09.2026 12:00",
+                "is_dir": False,
+                "path": r"C:\t\a.txt",
+            },
+            {"ok": True, "saved_image": True, "path": r"C:\t\pano.png"},
+            {"ok": True, "opened": r"C:\t\a.txt", "app": "notepad.exe"},
+        ],
+    )
+    assert "Yazdirildi" in text
+    assert "KB" in text
+    assert "pano.png" in text
+    assert "notepad" in text

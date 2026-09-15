@@ -176,6 +176,15 @@ class TestParseDirect:
         rev = parse_direct("klasorde goster rapor.txt")
         assert rev is not None
         assert rev[0][0] == "reveal_in_explorer"
+        assert parse_direct("panodaki resmi kaydet") == [
+            ("save_clipboard_image", {"destination": ""}),
+        ]
+        assert parse_direct("notepad ile ac rapor.txt") == [
+            ("open_with", {"app": "notepad", "path": "rapor.txt"}),
+        ]
+        assert parse_direct("yazdir rapor.txt") == [("print_path", {"path": "rapor.txt"})]
+        assert parse_direct("rapor.txt ozellikleri") == [("file_info", {"path": "rapor.txt"})]
+        assert parse_direct("sistem bilgisi") == [("system_info", {})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -335,4 +344,13 @@ def test_parse_followup_ordinal_and_copy():
     ]
     assert parse_followup("yolunu kopyala", items, r"C:\t\a.txt") == [
         ("copy_path_clipboard", {"path": r"C:\t\a.txt"}),
+    ]
+    assert parse_followup("bunu notepad ile ac", items, r"C:\t\a.txt") == [
+        ("open_with", {"path": r"C:\t\a.txt", "app": "notepad"}),
+    ]
+    assert parse_followup("ikinciyi yazdir", items, last) == [
+        ("print_path", {"path": r"C:\t\b.txt"}),
+    ]
+    assert parse_followup("ikinciyi ozellikleri", items, last) == [
+        ("file_info", {"path": r"C:\t\b.txt"}),
     ]

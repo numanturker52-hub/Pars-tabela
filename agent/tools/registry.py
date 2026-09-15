@@ -59,4 +59,8 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "copy_path_clipboard": actions.copy_path_clipboard,
     "sleep_workstation": actions.sleep_workstation,
     "monitor_off": actions.monitor_off,
+    "open_with": actions.open_with,
+    "print_path": actions.print_path,
+    "file_info": actions.file_info,
+    "save_clipboard_image": actions.save_clipboard_image,
 }

@@ -132,6 +132,10 @@ TOOL_PROGRESS: dict[str, str] = {
     "copy_path_clipboard": "Yol kopyalanıyor",
     "sleep_workstation": "Uykuya alınıyor",
     "monitor_off": "Ekran kapatılıyor",
+    "open_with": "Programla açılıyor",
+    "print_path": "Yazdırılıyor",
+    "file_info": "Dosya bilgisi",
+    "save_clipboard_image": "Pano resmi kaydediliyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -171,6 +175,10 @@ TOOL_DID: dict[str, str] = {
     "copy_path_clipboard": "yol kopyalama",
     "sleep_workstation": "uyku",
     "monitor_off": "ekran kapatma",
+    "open_with": "programla açma",
+    "print_path": "yazdırma",
+    "file_info": "dosya bilgisi",
+    "save_clipboard_image": "pano resmi",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }
