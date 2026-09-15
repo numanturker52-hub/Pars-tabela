@@ -97,6 +97,37 @@ class BrightnessArgs(_StrictModel):
         return max(0, min(_coerce_int(v, 50), 100))
 
 
+class ThemeArgs(_StrictModel):
+    action: Literal["dark", "light", "toggle", "get"] = "get"
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read"}:
+            return "get"
+        if s in {"karanlik", "night"}:
+            return "dark"
+        if s == "aydinlik":
+            return "light"
+        return s
+
+
+class WifiControlArgs(_StrictModel):
+    action: Literal["disconnect", "connect"] = "disconnect"
+    profile: str = ""
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "disconnect").strip().lower()
+        if s in {"off", "kes", "kapat"}:
+            return "disconnect"
+        if s in {"on", "ac", "baglan"}:
+            return "connect"
+        return s
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -528,7 +559,9 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "volume_control": VolumeArgs,
     "media_control": MediaArgs,
     "brightness_control": BrightnessArgs,
+    "theme_control": ThemeArgs,
     "wifi_status": EmptyArgs,
+    "wifi_control": WifiControlArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -619,7 +652,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "volume_control": "Ses: mute / up / down (Windows tuslari)",
     "media_control": "Medya: next / prev / stop / play (Windows tuslari)",
     "brightness_control": "Ekran parlakligi: up / down / set / get",
+    "theme_control": "Windows temasi: dark / light / toggle / get",
     "wifi_status": "Wi-Fi baglanti durumu",
+    "wifi_control": "Wi-Fi: disconnect / connect",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -686,6 +721,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "volume_control": ["action"],
     "media_control": ["action"],
     "brightness_control": ["action"],
+    "theme_control": ["action"],
+    "wifi_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

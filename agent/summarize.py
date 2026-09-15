@@ -183,6 +183,17 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"Medya: {label}")
         elif o.get("brightness") is not None:
             lines.append(f"Parlaklık %{o.get('brightness')}")
+        elif o.get("theme"):
+            label = {"dark": "koyu", "light": "açık"}.get(
+                str(o.get("theme")), str(o.get("theme"))
+            )
+            lines.append(f"Tema: {label}")
+        elif o.get("wifi") in {"disconnect", "connect"}:
+            if o.get("wifi") == "disconnect":
+                lines.append("Wi-Fi kesildi")
+            else:
+                extra = f" ({o.get('profile')})" if o.get("profile") else ""
+                lines.append(f"Wi-Fi bağlandı{extra}")
         elif o.get("keys"):
             keys = str(o.get("keys") or "")
             say = {

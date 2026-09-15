@@ -89,6 +89,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "volume_control",
         "media_control",
         "brightness_control",
+        "theme_control",
+        "wifi_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

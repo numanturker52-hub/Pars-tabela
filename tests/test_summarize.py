@@ -262,6 +262,20 @@ def test_summarize_media_brightness():
     assert "Yazdır" in text
 
 
+def test_summarize_theme_wifi():
+    text = summarize_tool_outputs(
+        "tema",
+        [
+            {"ok": True, "theme": "dark"},
+            {"ok": True, "wifi": "disconnect"},
+            {"ok": True, "wifi": "connect", "profile": "EvWifi"},
+        ],
+    )
+    assert "koyu" in text.lower()
+    assert "kesildi" in text.lower()
+    assert "EvWifi" in text
+
+
 def test_summarize_duplicate_sleep_reveal():
     text = summarize_tool_outputs(
         "kopyala",

@@ -451,6 +451,55 @@ def test_wifi_status_up(mock_ps):
     assert res["adapters"][0]["name"] == "Wi-Fi"
 
 
+@patch("agent.tools.actions.run_powershell")
+def test_theme_control_dark(mock_ps):
+    from agent.tools.actions import theme_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = theme_control("dark")
+    assert res["ok"] is True
+    assert res.get("theme") == "dark"
+    assert mock_ps.call_count == 2
+    cmd = mock_ps.call_args_list[0][0][0]
+    assert "Set-ItemProperty" in cmd
+    assert ";" not in cmd
+    assert "AppsUseLightTheme" in cmd
+
+
+@patch("agent.tools.actions.run_hidden")
+def test_wifi_control_disconnect(mock_hidden):
+    from agent.tools.actions import wifi_control
+
+    mock_hidden.return_value = type("P", (), {"returncode": 0, "stdout": b"", "stderr": b""})()
+    res = wifi_control("disconnect")
+    assert res["ok"] is True
+    assert res.get("wifi") == "disconnect"
+    args = mock_hidden.call_args[0][0]
+    assert args[:3] == ["netsh", "wlan", "disconnect"]
+
+
+@patch("agent.tools.actions.run_hidden")
+def test_wifi_control_connect_first_profile(mock_hidden):
+    from agent.tools.actions import wifi_control
+
+    profiles = (
+        b"Profile information\n    All User Profile     : EvWifi\n"
+        b"    All User Profile     : Other\n"
+    )
+    calls: list[list[str]] = []
+
+    def _run(cmd, **_k):
+        calls.append(list(cmd))
+        out = profiles if "show" in cmd else b"ok"
+        return type("P", (), {"returncode": 0, "stdout": out, "stderr": b""})()
+
+    mock_hidden.side_effect = _run
+    res = wifi_control("connect")
+    assert res["ok"] is True
+    assert res.get("profile") == "EvWifi"
+    assert any("connect" in c for c in calls)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

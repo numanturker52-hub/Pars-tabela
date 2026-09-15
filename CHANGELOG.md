@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.0] — 2026-09-15
+
+Sesle koyu/acik tema ve Wi-Fi kes/baglan.
+
+- `ajan karanlik mod` / `aydinlik mod` / `tema degistir`
+- `ajan wifi kes` / `wifi baglan` / `wifi durumu`
+
 ## [1.30.0] — 2026-09-15
 
 Sesle bekle/devam, secimi oku, panoyu oku.

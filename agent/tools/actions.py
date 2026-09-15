@@ -786,6 +786,128 @@ def wifi_status() -> dict:
     return {"ok": True, "connected": connected, "adapters": adapters}
 
 
+_THEME_KEY = r"HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+
+
+def _theme_get_light() -> int | None:
+    r = run_powershell(
+        f"Get-ItemProperty -Path {_THEME_KEY} | "
+        "Select-Object AppsUseLightTheme,SystemUsesLightTheme | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return None
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return None
+    try:
+        data = json.loads(raw)
+        row = data[0] if isinstance(data, list) else data
+        if not isinstance(row, dict):
+            return None
+        val = row.get("AppsUseLightTheme")
+        if val is None:
+            val = row.get("SystemUsesLightTheme")
+        if val is None:
+            return None
+        return 1 if int(val) else 0
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+
+def theme_control(action: str) -> dict:
+    """dark / light / toggle / get — Windows uygulama+sistem temasi."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read"}:
+        act = "get"
+    if act in {"dark", "night", "karanlik"}:
+        light = 0
+    elif act in {"light", "aydinlik"}:
+        light = 1
+    elif act == "toggle":
+        cur = _theme_get_light()
+        if cur is None:
+            return _fail("unsupported", "Tema okunamadi")
+        light = 0 if cur else 1
+    elif act == "get":
+        cur = _theme_get_light()
+        if cur is None:
+            return _fail("unsupported", "Tema okunamadi")
+        return {"ok": True, "theme": "light" if cur else "dark"}
+    else:
+        return _fail("invalid_action", f"Gecersiz tema eylemi: {action}")
+    for name in ("AppsUseLightTheme", "SystemUsesLightTheme"):
+        r = run_powershell(
+            f"Set-ItemProperty -Path {_THEME_KEY} -Name {name} -Value {light}"
+        )
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Tema ayarlanamadi",
+            )
+    return {"ok": True, "theme": "light" if light else "dark"}
+
+
+def _netsh(args: list[str]) -> dict:
+    try:
+        proc = run_hidden(["netsh", *args], capture_output=True, timeout=20)
+    except Exception as e:
+        return _fail("wifi_failed", str(e))
+    enc = _console_encoding()
+    stdout = (proc.stdout or b"").decode(enc, errors="replace")
+    stderr = (proc.stderr or b"").decode(enc, errors="replace")
+    if proc.returncode != 0:
+        return _fail(
+            "wifi_failed",
+            (stderr or stdout or f"exit {proc.returncode}").strip()[:400],
+        )
+    return {"ok": True, "stdout": stdout, "exit_code": proc.returncode}
+
+
+def _wifi_profiles(raw: str) -> list[str]:
+    names: list[str] = []
+    for line in (raw or "").splitlines():
+        low = line.lower()
+        if ":" not in line:
+            continue
+        if "profile" not in low and "profil" not in low:
+            continue
+        if "information" in low or "bilgi" in low:
+            continue
+        name = line.split(":", 1)[1].strip()
+        if name:
+            names.append(name)
+    return names
+
+
+def wifi_control(action: str, profile: str = "") -> dict:
+    """disconnect / connect — netsh wlan (yonetici gerekmez)."""
+    act = (action or "disconnect").strip().lower()
+    if act in {"off", "kes", "kapat"}:
+        act = "disconnect"
+    if act in {"on", "ac", "baglan"}:
+        act = "connect"
+    if act == "disconnect":
+        r = _netsh(["wlan", "disconnect"])
+        if not r.get("ok"):
+            return r
+        return {"ok": True, "wifi": "disconnect"}
+    if act != "connect":
+        return _fail("invalid_action", f"Gecersiz wifi eylemi: {action}")
+    name = (profile or "").strip()
+    if not name:
+        listed = _netsh(["wlan", "show", "profiles"])
+        if not listed.get("ok"):
+            return listed
+        names = _wifi_profiles(str(listed.get("stdout") or ""))
+        if not names:
+            return _fail("unsupported", "Kayitli Wi-Fi profili yok")
+        name = names[0]
+    r = _netsh(["wlan", "connect", f"name={name}"])
+    if not r.get("ok"):
+        return r
+    return {"ok": True, "wifi": "connect", "profile": name}
+
+
 def empty_recycle_bin() -> dict:
     """Geri donusum kutusunu bosalt (onay gerektirir)."""
     r = run_powershell("Clear-RecycleBin -Force -ErrorAction SilentlyContinue")

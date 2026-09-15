@@ -79,6 +79,10 @@ class TestNewCapabilityTools:
         assert d_br.allowed is True and d_br.needs_confirm is False
         d_wifi = check_tool("wifi_status", {}, {})
         assert d_wifi.allowed is True and d_wifi.needs_confirm is False
+        d_wific = check_tool("wifi_control", {"action": "disconnect"}, {})
+        assert d_wific.allowed is True and d_wific.needs_confirm is False
+        d_theme = check_tool("theme_control", {"action": "dark"}, {})
+        assert d_theme.allowed is True and d_theme.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

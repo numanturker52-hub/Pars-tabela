@@ -439,8 +439,41 @@ def parse_brightness(instruction: str) -> list[tuple[str, dict]] | None:
 
 def parse_wifi(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
+    if re.match(
+        r"(?i)^(?:wifi|wi-fi|wlan)(?:['’]?y[iı])?\s+"
+        r"(?:kapat|kes|baglantisini\s+kes|bağlantısını\s+kes|disconnect)$",
+        t,
+    ):
+        return [("wifi_control", {"action": "disconnect"})]
+    if re.match(
+        r"(?i)^(?:wifi|wi-fi|wlan)(?:['’]?y[iı])?\s+"
+        r"(?:ac|aç|baglan|bağlan|connect)$",
+        t,
+    ):
+        return [("wifi_control", {"action": "connect"})]
     if re.match(r"(?i)^(?:wifi|wi-fi|wlan)(?:\s+durumu)?$", t):
         return [("wifi_status", {})]
+    return None
+
+
+def parse_theme(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    if re.match(
+        r"(?i)^(?:karanl[iı]k\s+mod(?:u)?|koyu\s+tema|dark\s+mode)$",
+        t,
+    ):
+        return [("theme_control", {"action": "dark"})]
+    if re.match(
+        r"(?i)^(?:ayd[iı]nl[iı]k\s+mod(?:u)?|ac[iı]k\s+tema|açık\s+tema|light\s+mode)$",
+        t,
+    ):
+        return [("theme_control", {"action": "light"})]
+    if re.match(r"(?i)^(?:temay[iı]\s+degistir|temayı\s+değiştir|tema\s+degistir)$", t):
+        return [("theme_control", {"action": "toggle"})]
+    if re.match(r"(?i)^(?:tema(?:\s+durumu)?|hangi\s+tema)$", t):
+        return [("theme_control", {"action": "get"})]
     return None
 
 
@@ -1441,6 +1474,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     wifi = parse_wifi(t)
     if wifi:
         return wifi
+    theme = parse_theme(t)
+    if theme:
+        return theme
 
     power = parse_power(t)
     if power:
@@ -1827,6 +1863,7 @@ Ses
   • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
   • sola yasla / pencereyi kapla / diger ekrana / pencereyi kapat
   • sonraki sarki / parlakligi arttir / yazdir
+  • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir
