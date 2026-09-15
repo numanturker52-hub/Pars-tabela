@@ -53,6 +53,13 @@ class TestParseDirect:
             ("web_research", {"query": "caravella"})
         ]
 
+    def test_natural_intent_search_and_open(self):
+        assert parse_direct("caravella nedir") == [("web_research", {"query": "caravella"})]
+        assert parse_direct("caravella hakkinda") == [("web_research", {"query": "caravella"})]
+        assert parse_direct("chrome ac") == [("open_app", {"target": "chrome"})]
+        assert parse_direct("notepad'i ac") == [("open_app", {"target": "notepad"})]
+        assert parse_direct("bu nedir") is None
+
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
         assert r == [("remember", {"key": "proje", "value": "E:\\code"})]

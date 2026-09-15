@@ -17,7 +17,13 @@ from agent.audit import AuditLog, safe_args
 from agent.brain import Brain, ollama_available, ollama_status_report
 from agent.coding import CodeMode
 from agent.db.database import Database
-from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct, parse_web_query
+from agent.fallback import (
+    CAPABILITIES_TEXT,
+    HELP_TEXT,
+    parse_direct,
+    parse_intent,
+    parse_web_query,
+)
 from agent.knowledge import Indexer
 from agent.learner import Learner
 from agent.notify import show_toast
@@ -590,20 +596,23 @@ class AgentOrchestrator:
     def _force_action_instead_of_advice(
         self, instruction: str, answer: str, silent: bool = False
     ) -> str | None:
-        """Model tarif ederse (arac cagirmadan) internet aramasini kendimiz yap."""
+        """Model tarif ederse (arac cagirmadan) talimati kendimiz uygula."""
+        tools = parse_direct(instruction) or parse_intent(instruction)
+        if tools:
+            outputs = [self._execute_tool(n, a, silent=silent) for n, a in tools]
+            return self._summarize(instruction, outputs)
         query = parse_web_query(instruction)
-        if not query:
-            howto = bool(
-                re.search(
-                    r"(?i)(indir(?:in|iniz)|tiklayarak|notify me|browser|"
-                    r"yapabilirsiniz|kurman[iı]z)",
-                    answer or "",
-                )
+        lecture = bool(
+            re.search(
+                r"(?i)(indir(?:in|iniz)|tiklayarak|notify me|browser|"
+                r"yapabilirsiniz|kurman[iı]z|ad[iı]m ad[iı]m|tiklayin|tıklayın)",
+                answer or "",
             )
-            if howto:
-                m = re.search(r"(?i)\b(?:ara|arastir|araştır)\s+(.+)$", instruction)
-                if m:
-                    query = m.group(1).strip().strip("\"'`")
+        )
+        if not query and lecture:
+            m = re.search(r"(?i)\b(?:ara|arastir|araştır)\s+(.+)$", instruction)
+            if m:
+                query = m.group(1).strip().strip("\"'`")
         if not query:
             return None
         outputs = [self._execute_tool("web_research", {"query": query}, silent=silent)]

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0] — 2026-09-15
+
+Dogal talimati tarif etmek yerine uygula.
+
+- `caravella nedir` / `X hakkinda` — internet arastirmasi
+- `chrome ac` / `notepad'i ac` — programi ac
+- Model arac cagirmadan konusursa parse_direct/parse_intent devreye girer
+
 ## [1.10.1] — 2026-09-15
 
 Arama talimatini tarif etmek yerine gercekten arar.

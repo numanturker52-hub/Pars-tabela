@@ -44,6 +44,47 @@ def parse_web_query(instruction: str) -> str | None:
     return None
 
 
+_INTENT_STOP = frozenset(
+    {"bu", "o", "su", "şu", "ne", "sen", "ben", "bu ne", "o ne", "su ne", "şu ne"}
+)
+
+
+def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
+    """Dogal dil: 'X nedir', 'X hakkinda', 'chrome ac' — tarif degil, arac."""
+    t = instruction.strip().rstrip("?.! ")
+    if not t:
+        return None
+    web_q = parse_web_query(t)
+    if web_q:
+        return [("web_research", {"query": web_q})]
+
+    m = re.match(r"(?i)^(.+?)\s+(?:nedir|kimdir|ne\s+demek)$", t)
+    if m:
+        q = _norm(m.group(1))
+        if len(q) >= 2 and q.lower() not in _INTENT_STOP:
+            return [("web_research", {"query": q})]
+
+    m = re.match(
+        r"(?i)^(.+?)\s+hakk[iı]nda(?:\s+(?:bilgi|bilgi\s+ver|anlat|ara))?$",
+        t,
+    )
+    if m:
+        q = _norm(m.group(1))
+        if len(q) >= 2 and q.lower() not in _INTENT_STOP:
+            return [("web_research", {"query": q})]
+
+    m = re.match(
+        r"(?i)^(?:l[uü]tfen\s+)?(.+?)(?:['’][yıiuü])?\s+"
+        r"(?:ac|aç|open|baslat|başlat)(?:ar\s+m[iı]s[iı]n)?$",
+        t,
+    )
+    if m:
+        target = _norm(m.group(1))
+        if target.lower() not in {"dosya", "klasor", "klasör", "pencere", "bunu", "onu"}:
+            return [("open_app", {"target": target})]
+    return None
+
+
 def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     """Ollama yokken basit Turkce/Ingilizce talimatlari araca cevirir."""
     t = instruction.strip()
@@ -266,7 +307,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if low in ("yardim", "help", "?"):
         return None
 
-    return None
+    return parse_intent(instruction)
 
 
 def _help_text() -> str:
@@ -383,6 +424,8 @@ Klasor izleme
 
 Internet arastirma
   • internette ara <konu>
+  • <konu> nedir  /  <konu> hakkinda
+  • arastir <konu>
   • arastir <konu>
   • web ara <konu>
 

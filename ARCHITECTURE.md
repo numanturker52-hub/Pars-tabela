@@ -45,7 +45,7 @@ PC Agent, Windows uzerinde calisan yerel bir otomasyon ajanidir. Kullanici talim
 
 1. **Giris** — CLI (`agent/cli.py`), GUI (`agent/ui_app.py`) veya zamanlayici (`TaskScheduler`) talimat iletir.
 2. **Oncelik** — `Learner.before_run()` ozel komutlari (ne ogrendin, duzeltme) yakalar.
-3. **Kisa yollar** — `CodeMode.try_handle()`, `parse_schedule_instruction()`, `parse_direct()` (Ollama yokken; ekran/pencere/izleme/indeks komutlari dahil).
+3. **Kisa yollar** — `CodeMode.try_handle()`, `parse_schedule_instruction()`, `parse_direct()` / `parse_intent()` (Ollama oncesi; `X nedir`, `chrome ac`, ekran/pano/indeks dahil).
 4. **LLM yolu** — Ollama aciksa `Brain.chat_with_tools()` arac dongusu calistirir.
 5. **Arac calistirma** — `_execute_tool()` tum yollarda ortak noktadir.
 6. **Sonuc** — Gecmis SQL'e yazilir; `Learner.after_run()` kullanim/alias ogrenir.

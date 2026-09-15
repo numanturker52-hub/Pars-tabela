@@ -464,6 +464,24 @@ def test_typo_internet_search_runs_research(agent, monkeypatch):
     assert "notify me" not in out.lower()
 
 
+def test_nedir_runs_research_not_lecture(agent, monkeypatch):
+    seen: list[tuple[str, dict]] = []
+
+    def fake(name, args, silent=False):
+        seen.append((name, args))
+        return {
+            "ok": True,
+            "query": args.get("query"),
+            "results": [{"title": "X", "url": "https://x", "snippet": "s"}],
+        }
+
+    monkeypatch.setattr(agent, "_execute_tool", fake)
+    out = agent.run("caravella nedir")
+    assert seen and seen[0][0] == "web_research"
+    assert seen[0][1]["query"] == "caravella"
+    assert "indir" not in out.lower()
+
+
 @patch("agent.orchestrator.ollama_available", return_value=True)
 def test_llm_howto_is_replaced_with_search(_oa, agent, monkeypatch):
     monkeypatch.setattr(
