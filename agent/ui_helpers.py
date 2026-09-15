@@ -118,6 +118,7 @@ TOOL_PROGRESS: dict[str, str] = {
     "find_on_screen": "Ekranda aranıyor",
     "activate_window": "Pencere öne getiriliyor",
     "window_action": "Pencere",
+    "lock_workstation": "Oturum kilitleniyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -143,6 +144,7 @@ TOOL_DID: dict[str, str] = {
     "find_on_screen": "ekranda arama",
     "activate_window": "pencere odaklama",
     "window_action": "pencere",
+    "lock_workstation": "oturum kilitleme",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

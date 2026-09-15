@@ -369,6 +369,23 @@ class PCAgentApp(ctk.CTk):
             "zamanlama ve sesli yanıt desteklenir.\n\n"
             "Örnek: internette ara yapay zeka haberleri",
         )
+        self._restore_recent_chat()
+
+    def _restore_recent_chat(self):
+        try:
+            hist = [
+                h
+                for h in self.agent.db.recent_history(12)
+                if h.get("source") == "manual" and (h.get("instruction") or "").strip()
+            ]
+        except Exception:
+            return
+        for h in hist:
+            instr = str(h.get("instruction") or "").strip()
+            if instr.lower() in {"help", "yardim", "?"}:
+                continue
+            self._add_message("user", instr[:400])
+            self._add_message("agent", str(h.get("result") or "")[:1200])
 
     def _build_input_bar(self):
         bar = ctk.CTkFrame(self, fg_color=COLORS["sidebar"], height=90, corner_radius=0)

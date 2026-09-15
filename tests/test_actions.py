@@ -244,3 +244,22 @@ def test_kill_protected_name(mock_proc):
     result = kill_process(100)
     assert result["ok"] is False
     assert result.get("error_code") == "protected_process"
+
+
+def test_lock_workstation_ok(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import lock_workstation
+
+    class User32:
+        @staticmethod
+        def LockWorkStation():
+            return 1
+
+    class Windll:
+        user32 = User32()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = lock_workstation()
+    assert res["ok"] is True
+    assert res.get("locked") is True

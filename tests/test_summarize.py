@@ -190,3 +190,8 @@ def test_summarize_window_and_opened():
     )
     assert "Pencere close" in text
     assert "Acildi" in text
+
+
+def test_summarize_locked():
+    text = summarize_tool_outputs("kilitle", [{"ok": True, "locked": True}])
+    assert "kilit" in text.lower()

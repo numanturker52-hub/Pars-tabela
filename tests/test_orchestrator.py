@@ -552,6 +552,47 @@ def test_clock_instant_no_tools(agent):
     assert agent._current_tools == []
 
 
+def test_followup_and_retry(agent, tmp_path, monkeypatch):
+    a = tmp_path / "a.txt"
+    b = tmp_path / "b.txt"
+    a.write_text("a", encoding="utf-8")
+    b.write_text("b", encoding="utf-8")
+    opened: list[str] = []
+
+    def fake(name, args, silent=False):
+        if name == "list_dir":
+            return {
+                "ok": True,
+                "path": str(tmp_path),
+                "items": [
+                    {"name": "a.txt", "path": str(a), "is_dir": False},
+                    {"name": "b.txt", "path": str(b), "is_dir": False},
+                ],
+            }
+        if name == "open_app":
+            opened.append(str(args.get("target")))
+            return {"ok": True, "opened": args.get("target")}
+        return {"ok": True}
+
+    monkeypatch.setattr(agent, "_execute_tool", fake)
+    agent.run(f"listele {tmp_path}")
+    out = agent.run("ikinciyi ac")
+    assert opened and str(b) in opened[0]
+    n = len(opened)
+    again = agent.run("tekrar")
+    assert len(opened) == n + 1
+    assert opened[-1] == str(b)
+    assert "b.txt" in again or "Acildi" in again
+    assert "b.txt" in out or "Acildi" in out
+
+
+def test_followup_without_context(agent):
+    agent._last_items = []
+    agent._last_path = None
+    out = agent.run("ikinciyi ac")
+    assert "listele" in out.lower() or "ac" in out.lower()
+
+
 def test_on_tool_skipped_when_silent(agent):
     seen: list[str] = []
     agent.on_tool = lambda n, a: seen.append(n)

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from agent.fallback import instant_reply, parse_direct
+from agent.fallback import instant_reply, parse_direct, parse_followup
 from agent.paths import project_root
 
 
@@ -133,6 +133,10 @@ class TestParseDirect:
         assert ":" in text
         assert instant_reply("chrome ac") is None
 
+    def test_lock_workstation_cmd(self):
+        assert parse_direct("bilgisayari kilitle") == [("lock_workstation", {})]
+        assert parse_direct("oturumu kilitle") == [("lock_workstation", {})]
+
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
         assert r == [("remember", {"key": "proje", "value": "E:\\code"})]
@@ -235,3 +239,24 @@ class TestParseDirect:
         assert r[0][0] == "list_dir"
         assert r[0][1].get("recursive") is True
         assert "PAS" in r[0][1]["path"]
+
+
+def test_parse_followup_ordinal_and_copy():
+    items = [
+        {"name": "a.txt", "path": r"C:\t\a.txt", "is_dir": False},
+        {"name": "b.txt", "path": r"C:\t\b.txt", "is_dir": False},
+    ]
+    last = r"C:\t"
+    assert parse_followup("ikinciyi ac", items, last) == [
+        ("open_app", {"target": r"C:\t\b.txt"}),
+    ]
+    assert parse_followup("1. ac", items, last) == [("open_app", {"target": r"C:\t\a.txt"})]
+    assert parse_followup("bunu ac", items, last) == [("open_app", {"target": last})]
+    assert parse_followup("rapor ac", items, last) is None
+    assert parse_followup("b ac", items, last) == [("open_app", {"target": r"C:\t\b.txt"})]
+    copy = parse_followup("bunu masaustune kopyala", items, r"C:\t\a.txt")
+    assert copy is not None
+    assert copy[0][0] == "copy_path"
+    assert copy[0][1]["source"] == r"C:\t\a.txt"
+    dest = copy[0][1]["destination"]
+    assert "Desktop" in dest or "masaustu" in dest.lower()

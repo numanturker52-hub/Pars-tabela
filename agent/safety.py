@@ -209,6 +209,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "notify",
         "remind",
         "startup_status",
+        "lock_workstation",
     ):
         return SafetyDecision(True, False)
 

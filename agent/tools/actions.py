@@ -269,6 +269,22 @@ def open_app(target: str) -> dict:
         return {"ok": False, "error": str(e)}
 
 
+def lock_workstation() -> dict:
+    """Windows oturumunu kilitle (Win+L)."""
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        lock = getattr(user32, "LockWorkStation", None) if user32 is not None else None
+        if lock is None:
+            return _fail("unsupported", "Oturum kilitleme yalnizca Windows")
+        if not lock():
+            return _fail("lock_failed", "Kilitleme basarisiz")
+        return {"ok": True, "locked": True}
+    except Exception as e:
+        return _fail("lock_failed", str(e))
+
+
 def system_info() -> dict:
     return run_powershell(
         "Get-CimInstance Win32_OperatingSystem | "

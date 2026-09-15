@@ -22,7 +22,10 @@ from agent.fallback import (
     CAPABILITIES_TEXT,
     HELP_TEXT,
     instant_reply,
+    is_followup_phrase,
+    is_retry_instruction,
     parse_direct,
+    parse_followup,
     parse_intent,
     parse_web_query,
 )
@@ -65,6 +68,9 @@ class AgentOrchestrator:
         self._tool_errors = False
         self._last_run_success = True
         self._last_tool_error: dict | None = None
+        self._last_items: list[dict] = []
+        self._last_path: str | None = None
+        self._last_user_instruction = ""
         self._analysis_readonly = False
         self._current_tools: list[tuple[str, dict]] = []
         self._current_source = "manual"
@@ -418,10 +424,20 @@ class AgentOrchestrator:
         self._last_run_success = True
         self._last_tool_error = None
         result = ""
+        retrying = False
+        original = instruction
 
         try:
             if not instruction:
                 return "Bos talimat."
+
+            retrying = is_retry_instruction(instruction)
+            if retrying:
+                if not self._last_user_instruction:
+                    result = "Tekrarlanacak onceki talimat yok."
+                    self.db.add_history(original, result, source=source)
+                    return result
+                instruction = self._last_user_instruction
 
             meta = self.learner.before_run(instruction)
             if meta is not None:
@@ -546,9 +562,24 @@ class AgentOrchestrator:
             def tool_fn(name: str, args: dict) -> dict:
                 return self._execute_tool(name, args, silent=silent)
 
+            follow = parse_followup(instruction, self._last_items, self._last_path)
+            if follow is not None:
+                outputs = [self._execute_tool(n, a, silent=silent) for n, a in follow]
+                self._capture_context(outputs)
+                result = self._summarize(instruction, outputs)
+                self.db.add_history(instruction, result, source=source)
+                return result
+            if is_followup_phrase(instruction):
+                result = (
+                    "Once bir klasor listele veya dosya ac, sonra 'ikinciyi ac' / 'bunu ac' de."
+                )
+                self.db.add_history(instruction, result, source=source)
+                return result
+
             direct = parse_direct(instruction)
             if direct is not None:
                 outputs = [self._execute_tool(n, a, silent=silent) for n, a in direct]
+                self._capture_context(outputs)
                 result = self._summarize(instruction, outputs)
                 self.db.add_history(instruction, result, source=source)
                 return result
@@ -592,6 +623,8 @@ class AgentOrchestrator:
             return result
 
         finally:
+            if result and not retrying and original:
+                self._last_user_instruction = original
             self._analysis_readonly = False
             if result:
                 self._last_run_success = not self._tool_errors
@@ -602,6 +635,20 @@ class AgentOrchestrator:
                     self._last_run_success,
                     last_error=self._last_tool_error,
                 )
+
+    def _capture_context(self, outputs: list[dict]) -> None:
+        for o in outputs:
+            if not isinstance(o, dict) or not o.get("ok"):
+                continue
+            if o.get("items") is not None and o.get("path"):
+                self._last_items = list(o.get("items") or [])
+                self._last_path = str(o["path"])
+            elif o.get("opened"):
+                self._last_path = str(o["opened"])
+            elif o.get("destination"):
+                self._last_path = str(o["destination"])
+            elif o.get("path"):
+                self._last_path = str(o["path"])
 
     def _summarize(self, instruction: str, outputs: list[dict]) -> str:
         body = summarize_tool_outputs(instruction, outputs)
@@ -617,6 +664,7 @@ class AgentOrchestrator:
         tools = parse_direct(instruction) or parse_intent(instruction)
         if tools:
             outputs = [self._execute_tool(n, a, silent=silent) for n, a in tools]
+            self._capture_context(outputs)
             return self._summarize(instruction, outputs)
         query = parse_web_query(instruction)
         lecture = bool(

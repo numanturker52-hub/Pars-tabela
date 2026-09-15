@@ -181,6 +181,126 @@ def parse_close_window(instruction: str) -> list[tuple[str, dict]] | None:
     return [("window_action", {"title": title, "action": "close"})]
 
 
+_RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
+
+_ORDINALS = {
+    "ilk": 0,
+    "birinci": 0,
+    "ikinci": 1,
+    "ucuncu": 2,
+    "üçüncü": 2,
+    "dorduncu": 3,
+    "dördüncü": 3,
+    "besinci": 4,
+    "beşinci": 4,
+    "sonuncu": -1,
+    "son": -1,
+}
+
+
+def is_retry_instruction(instruction: str) -> bool:
+    return bool(_RETRY_RE.match(instruction.strip().rstrip("?.!")))
+
+
+def is_followup_phrase(instruction: str) -> bool:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ac|aç|open|goster|göster)$", t):
+        return True
+    if re.match(r"(?i)^\d+\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*(?:ac|aç|open)$", t):
+        return True
+    if re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*(?:ac|aç|open|goster|göster)$",
+        t,
+    ):
+        return True
+    if re.search(r"(?i)(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)\s+kopyala$", t):
+        return True
+    return False
+
+
+def _item_path(item: dict) -> str:
+    return str(item.get("path") or item.get("name") or "")
+
+
+def _copy_to_alias(src: str, alias: str) -> list[tuple[str, dict]]:
+    dest_dir = resolve_path(alias)
+    dest = str(Path(dest_dir) / Path(src).name)
+    return [("copy_path", {"source": src, "destination": dest})]
+
+
+def parse_followup(
+    instruction: str,
+    items: list[dict] | None = None,
+    last_path: str | None = None,
+) -> list[tuple[str, dict]] | None:
+    """Onceki liste/dosyaya atif: ikinciyi ac, bunu masaustune kopyala."""
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    items = list(items or [])
+
+    m = re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ac|aç|open|goster|göster)$",
+        t,
+    )
+    if m:
+        if last_path:
+            return [("open_app", {"target": last_path})]
+        return None
+
+    m = re.match(r"(?i)^(\d+)\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*(?:ac|aç|open)$", t)
+    if m and items:
+        idx = int(m.group(1)) - 1
+        if 0 <= idx < len(items):
+            return [("open_app", {"target": _item_path(items[idx])})]
+        return None
+
+    m = re.match(
+        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        r"besinci|beşinci|sonuncu|son)"
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*(?:ac|aç|open|goster|göster)$",
+        t,
+    )
+    if m and items:
+        idx = _ORDINALS.get(m.group(1).lower(), 0)
+        if idx < 0:
+            item = items[idx]
+        elif idx < len(items):
+            item = items[idx]
+        else:
+            return None
+        return [("open_app", {"target": _item_path(item)})]
+
+    m = re.match(
+        r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?(?:masaustune|masaüstüne|desktop['’]?e)\s+kopyala$",
+        t,
+    )
+    if m and last_path:
+        return _copy_to_alias(last_path, "masaustu")
+    m = re.match(
+        r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?(?:indirilenlere)\s+kopyala$",
+        t,
+    )
+    if m and last_path:
+        return _copy_to_alias(last_path, "indirilenler")
+
+    m = re.match(r"(?i)^(.+?)\s+(?:ac|aç|open)$", t)
+    if m and items:
+        needle = _norm(m.group(1)).lower()
+        if needle in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        for it in items:
+            name = str(it.get("name") or "").lower()
+            stem = Path(name).stem.lower()
+            if needle == name or needle == stem:
+                return [("open_app", {"target": _item_path(it)})]
+            if len(needle) >= 3 and name.startswith(needle):
+                return [("open_app", {"target": _item_path(it)})]
+    return None
+
+
 def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
     """Dogal dil: 'X nedir', 'X hakkinda', 'chrome ac' — tarif degil, arac."""
     t = instruction.strip().rstrip("?.! ")
@@ -300,6 +420,13 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     closed = parse_close_window(t)
     if closed:
         return closed
+
+    if re.search(
+        r"(?i)(?:bilgisayar[iı]y[iı]\s+kilitle|bilgisayar[iı]?\s+kilitle|"
+        r"ekran[iı]?\s+kilitle|oturumu\s+kilitle|(?:pc|windows)\s+kilitle)",
+        t,
+    ):
+        return [("lock_workstation", {})]
 
     # oku / read
     m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)
@@ -500,6 +627,9 @@ Ekran ve masaustu:
   ekran goruntusu al
   indirilenleri listele
   son indirdigimi ac
+  ikinciyi ac / bunu ac / tekrar
+  bunu masaustune kopyala
+  bilgisayari kilitle
   chrome kapat
   saat kac
   hava durumu istanbul
@@ -553,6 +683,9 @@ Ozel yollar
   • pas = {pas} | indirilenler = Downloads | masaustu = Desktop
   • indirilenleri listele / masaustunu ac / belgeleri goster
   • son indirdigimi ac / son pdf'i ac
+  • ikinciyi ac / bunu ac / tekrar
+  • bunu masaustune kopyala
+  • bilgisayari kilitle
   • <klasor> icinde ne var  /  <klasor> klasorunu ac
   • chrome kapat
   • saat kac  /  hava durumu istanbul  /  cevir hello

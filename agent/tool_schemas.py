@@ -441,6 +441,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "enable_startup": EnableStartupArgs,
     "disable_startup": EmptyArgs,
     "startup_status": EmptyArgs,
+    "lock_workstation": EmptyArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -504,6 +505,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "enable_startup": "Windows oturum acilisinda ajanı baslat (ui veya daemon)",
     "disable_startup": "Oturum acilisindan kaldir",
     "startup_status": "Oturum acilisinda baslatma durumunu goster",
+    "lock_workstation": "Windows oturumunu kilitle (Win+L)",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {

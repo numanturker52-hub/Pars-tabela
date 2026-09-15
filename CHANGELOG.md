@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.15.0] — 2026-09-15
+
+Listeledikten sonra takip et; sohbet kalsin; oturumu kilitle.
+
+- `ikinciyi ac` / `3. ac` / `bunu ac` — son listelenen oge
+- `bunu masaustune kopyala` / `tekrar`
+- GUI acilista son sohbeti geri yukler
+- `bilgisayari kilitle`
+
 ## [1.14.0] — 2026-09-15
 
 Gunluk fiiller: son indirileni ac, pencere kapat, saat, hava.

@@ -147,6 +147,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 lines.append(f"Windows acilisinda acik ({mode}): {o.get('path', '')}")
             else:
                 lines.append("Windows acilisinda kapali")
+        elif o.get("locked"):
+            lines.append("Oturum kilitlendi")
         elif o.get("action") in {"close", "minimize", "maximize", "restore"}:
             lines.append(f"Pencere {o['action']}: {o.get('title', '')}")
         elif o.get("opened"):
