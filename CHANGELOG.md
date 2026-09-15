@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0] — 2026-09-15
+
+Faz 3/6: Yerel dosya zekasi (anlamsal arama / RAG temeli).
+
+### Belge indeksi
+- `index_documents` — klasor/dosyadaki metin belgelerini parcalayip Ollama
+  embeddings ile indeksler (artimli: degismemis dosyalar atlanir)
+- `search_documents` — anlam bazli (semantic) arama; kosinus benzerligi ile siralar
+- `clear_index`, `index_status`
+- 30+ metin uzantisi desteklenir; parcalar SQL `doc_chunks` tablosunda kalici
+- Embedding modeli config `embed_model` (varsayilan `nomic-embed-text`)
+
 ## [1.3.0] — 2026-09-15
 
 Faz 2/6: Proaktif tetikleyiciler (olay tabanli otomasyon).

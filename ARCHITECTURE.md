@@ -75,6 +75,13 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - Daemon acilista `scheduler.start()` + `watcher.start()`; Ctrl+C ikisini de durdurur.
 - Opsiyonel bagimlilik: `.[triggers]` (watchdog).
 
+### Yerel dosya zekasi (`agent/knowledge.py`)
+
+- `Indexer` — metin belgelerini kelime bazli ortusmeli parcalara boler (`chunk_text`), Ollama `/api/embeddings` ile vektorler, SQL `doc_chunks` tablosuna yazar.
+- Arama: sorgu embedding'i ile saklanan parcalar arasinda kosinus benzerligi (`cosine_similarity`), en iyi K sonuc.
+- Artimli indeksleme: `mtime` degismeyen dosyalar atlanir. `embed` disindaki mantik kutuphaneden bagimsiz ve testli.
+- Araclar: `index_documents`, `search_documents`, `clear_index`, `index_status` (orchestrator'da ozel ele alinir). Model: `embed_model` config.
+
 ### Brain (`agent/brain.py`)
 
 Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama yoksa `fallback.parse_direct()` devreye girer.

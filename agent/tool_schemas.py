@@ -282,6 +282,29 @@ class WatchIdArgs(_StrictModel):
         return int(v)
 
 
+# --- Yerel dosya zekasi (belge indeksi) ---
+
+
+class IndexDocumentsArgs(_StrictModel):
+    path: str = Field(min_length=1)
+    patterns: str = "*"
+    recursive: bool = True
+
+
+class SearchDocumentsArgs(_StrictModel):
+    query: str = Field(min_length=1)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+    @field_validator("top_k", mode="before")
+    @classmethod
+    def _top_k(cls, v: Any) -> int:
+        return _coerce_int(v, 5)
+
+
+class ClearIndexArgs(_StrictModel):
+    path: str = ""
+
+
 TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "list_dir": ListDirArgs,
     "read_file": ReadFileArgs,
@@ -328,6 +351,10 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "cancel_watch": WatchIdArgs,
     "enable_watch": WatchIdArgs,
     "disable_watch": WatchIdArgs,
+    "index_documents": IndexDocumentsArgs,
+    "search_documents": SearchDocumentsArgs,
+    "clear_index": ClearIndexArgs,
+    "index_status": EmptyArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -376,6 +403,10 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "cancel_watch": "Klasor izleyiciyi sil",
     "enable_watch": "Klasor izleyiciyi aktif et",
     "disable_watch": "Klasor izleyiciyi durdur",
+    "index_documents": "Klasordeki/dosyadaki belgeleri anlamsal arama icin indeksle",
+    "search_documents": "Indekslenmis belgelerde anlamsal (anlam bazli) arama yap",
+    "clear_index": "Belge indeksini temizle (yol verilirse sadece o yolu)",
+    "index_status": "Belge indeksi durumu (dosya/parca sayisi)",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -412,6 +443,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "cancel_watch": ["watch_id"],
     "enable_watch": ["watch_id"],
     "disable_watch": ["watch_id"],
+    "index_documents": ["path"],
+    "search_documents": ["query"],
 }
 
 

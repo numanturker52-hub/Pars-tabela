@@ -312,6 +312,53 @@ class Database:
                 (self._now(), watch_id),
             )
 
+    # ── Belge indeksi (doc_chunks) ────────────────────────────
+
+    def clear_doc_chunks_for_path(self, path: str) -> int:
+        with self._connection() as c:
+            cur = c.execute("DELETE FROM doc_chunks WHERE path=?", (path,))
+            return cur.rowcount
+
+    def clear_all_doc_chunks(self) -> int:
+        with self._connection() as c:
+            cur = c.execute("DELETE FROM doc_chunks")
+            return cur.rowcount
+
+    def add_doc_chunk(
+        self,
+        path: str,
+        chunk_index: int,
+        content: str,
+        embedding: str,
+        mtime: float | None,
+    ) -> int:
+        with self._connection() as c:
+            cur = c.execute(
+                "INSERT INTO doc_chunks(path, chunk_index, content, embedding, mtime, created_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (path, chunk_index, content, embedding, mtime, self._now()),
+            )
+            return int(cur.lastrowid)
+
+    def get_doc_mtime(self, path: str) -> float | None:
+        with self._connection() as c:
+            row = c.execute("SELECT mtime FROM doc_chunks WHERE path=? LIMIT 1", (path,)).fetchone()
+        return row["mtime"] if row else None
+
+    def iter_doc_chunks(self) -> list[dict]:
+        with self._connection() as c:
+            rows = c.execute(
+                "SELECT id, path, chunk_index, content, embedding FROM doc_chunks"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def count_doc_chunks(self) -> dict:
+        with self._connection() as c:
+            row = c.execute(
+                "SELECT COUNT(*) AS chunks, COUNT(DISTINCT path) AS files FROM doc_chunks"
+            ).fetchone()
+        return {"chunks": row["chunks"], "files": row["files"]}
+
     # ── Ogrenme (learned_facts + usage_log) ───────────────────
 
     def upsert_learned(

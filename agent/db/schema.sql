@@ -88,3 +88,16 @@ CREATE TABLE IF NOT EXISTS watches (
 );
 
 CREATE INDEX IF NOT EXISTS idx_watches_enabled ON watches(enabled);
+
+-- Yerel dosya zekasi: belge parcalari + embedding (anlamsal arama)
+CREATE TABLE IF NOT EXISTS doc_chunks (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    path        TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    content     TEXT NOT NULL,
+    embedding   TEXT NOT NULL,
+    mtime       REAL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_doc_chunks_path ON doc_chunks(path);

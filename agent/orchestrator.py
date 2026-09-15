@@ -18,6 +18,7 @@ from agent.brain import Brain, ollama_available, ollama_status_report
 from agent.coding import CodeMode
 from agent.db.database import Database
 from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct
+from agent.knowledge import Indexer
 from agent.learner import Learner
 from agent.path_guard import validate_paths_in_args
 from agent.safety import check_tool, confirm_action
@@ -59,6 +60,9 @@ class AgentOrchestrator:
             scheduled_auto_confirm=bool(cfg.get("scheduled_auto_confirm", False)),
         )
         self.watcher = WatchManager(self.db, self.run_internal)
+        self.indexer = Indexer(
+            self.db, cfg["ollama_url"], cfg.get("embed_model", "nomic-embed-text")
+        )
         if enable_scheduler:
             self.scheduler.start()
             self.watcher.start()
@@ -176,6 +180,22 @@ class AgentOrchestrator:
             ok = self.db.set_watch_enabled(int(args["watch_id"]), False)
             self.watcher.reload()
             return {"ok": ok}
+
+        if name == "index_documents":
+            return self.indexer.index_path(
+                path=args["path"],
+                patterns=args.get("patterns", "*"),
+                recursive=bool(args.get("recursive", True)),
+            )
+
+        if name == "search_documents":
+            return self.indexer.search(args["query"], top_k=int(args.get("top_k", 5)))
+
+        if name == "clear_index":
+            return self.indexer.clear(args.get("path", ""))
+
+        if name == "index_status":
+            return self.indexer.status()
 
         if name == "screen_describe":
             cap = screen_capture(region=args.get("region") or None)

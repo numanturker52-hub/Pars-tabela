@@ -15,6 +15,10 @@ _SPECIAL = {
     "cancel_watch",
     "enable_watch",
     "disable_watch",
+    "index_documents",
+    "search_documents",
+    "clear_index",
+    "index_status",
 }
 
 
