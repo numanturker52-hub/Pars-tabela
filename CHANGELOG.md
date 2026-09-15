@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.0] — 2026-09-15
+
+Kisisel kullanim: kisa hatirlatma, bildirim olarak duser.
+
+- `5 dakika sonra hatirlat kahve` / `hatirlat 18:30 ilac` / `2 saat sonra ...`
+- `remind` araci — dakika/saat veya `at=HH:MM`
+- Serbest metin `bildirim goster ...` gorevine cevrilir; mevcut komut (listele vb.) oldugu gibi planlanir
+- Hatirlatma gorevi bitince cift toast yok (yalnizca mesaj)
+
 ## [1.8.0] — 2026-09-15
 
 Kisisel kullanim: arka plan gorevleri bildirilsin, Windows acilisinda baslasin.

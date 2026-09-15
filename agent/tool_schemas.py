@@ -335,6 +335,23 @@ class NotifyArgs(_StrictModel):
     title: str = "PC Agent"
 
 
+class RemindArgs(_StrictModel):
+    message: str = Field(min_length=1)
+    minutes: int = Field(default=0, ge=0, le=10080)
+    hours: int = Field(default=0, ge=0, le=168)
+    at: str = ""
+
+    @field_validator("minutes", mode="before")
+    @classmethod
+    def _minutes(cls, v: Any) -> int:
+        return _coerce_int(v, 0)
+
+    @field_validator("hours", mode="before")
+    @classmethod
+    def _hours(cls, v: Any) -> int:
+        return _coerce_int(v, 0)
+
+
 class EnableStartupArgs(_StrictModel):
     mode: Literal["ui", "daemon"] = "ui"
 
@@ -399,6 +416,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "clear_index": ClearIndexArgs,
     "index_status": EmptyArgs,
     "notify": NotifyArgs,
+    "remind": RemindArgs,
     "enable_startup": EnableStartupArgs,
     "disable_startup": EmptyArgs,
     "startup_status": EmptyArgs,
@@ -458,6 +476,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "clear_index": "Belge indeksini temizle (yol verilirse sadece o yolu)",
     "index_status": "Belge indeksi durumu (dosya/parca sayisi)",
     "notify": "Windows masaustu bildirimi goster",
+    "remind": "Belirli sure sonra hatirlat (minutes/hours veya at=HH:MM)",
     "enable_startup": "Windows oturum acilisinda ajanı baslat (ui veya daemon)",
     "disable_startup": "Oturum acilisindan kaldir",
     "startup_status": "Oturum acilisinda baslatma durumunu goster",
@@ -503,6 +522,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "index_documents": ["path"],
     "search_documents": ["query"],
     "notify": ["message"],
+    "remind": ["message"],
 }
 
 

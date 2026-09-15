@@ -23,7 +23,11 @@ from agent.learner import Learner
 from agent.notify import show_toast
 from agent.path_guard import validate_paths_in_args
 from agent.safety import check_tool, confirm_action
-from agent.schedule_parser import parse_schedule_instruction
+from agent.schedule_parser import (
+    build_reminder,
+    is_notify_instruction,
+    parse_schedule_instruction,
+)
 from agent.scheduler import TaskScheduler
 from agent.startup import disable_startup, enable_startup, startup_status
 from agent.summarize import clean_llm_answer, summarize_tool_outputs
@@ -81,6 +85,8 @@ class AgentOrchestrator:
 
     def _notify_task_done(self, task: dict, status: str, result: str) -> None:
         if not self.cfg.get("notifications", True):
+            return
+        if status == "ok" and is_notify_instruction(str(task.get("instruction") or "")):
             return
         try:
             title = f"Gorev #{task.get('id', '?')} {status}"
@@ -232,6 +238,19 @@ class AgentOrchestrator:
 
         if name == "notify":
             return show_toast(args.get("title") or "PC Agent", args.get("message") or "")
+
+        if name == "remind":
+            built = build_reminder(
+                message=args.get("message") or "",
+                minutes=int(args.get("minutes") or 0),
+                hours=int(args.get("hours") or 0),
+                at=str(args.get("at") or ""),
+            )
+            if not built.get("ok"):
+                return built
+            return self.scheduler.schedule_from_parsed(
+                built, name=str(built.get("name") or "hatirlatma")
+            )
 
         if name == "startup_status":
             return startup_status()
@@ -441,7 +460,9 @@ class AgentOrchestrator:
                     return result
 
                 if "instruction" in sched:
-                    res = self.scheduler.schedule_from_parsed(sched)
+                    res = self.scheduler.schedule_from_parsed(
+                        sched, name=str(sched.get("name") or "")
+                    )
                     if res.get("ok"):
                         result = (
                             f"Gorev planlandi #{res['task_id']}: {res['instruction']}\n"

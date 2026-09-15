@@ -49,6 +49,8 @@ class TestNewCapabilityTools:
         assert d.allowed is True and d.needs_confirm is False
         d2 = check_tool("startup_status", {}, {})
         assert d2.allowed is True and d2.needs_confirm is False
+        d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
+        assert d3.allowed is True and d3.needs_confirm is False
 
     def test_startup_needs_confirm(self):
         d = check_tool("enable_startup", {"mode": "ui"}, {})

@@ -261,6 +261,8 @@ Zamanlama (SQL veritabanina kaydedilir):
   planla pazartesi 09:00 ara fatura in C:\\Users
   gorevler
   gorev iptal 3
+  5 dakika sonra hatirlat kahve
+  hatirlat 18:30 ilac
 
 Zamanlayici arka plan:
   pc-agent --daemon
@@ -307,6 +309,8 @@ Zamanlama
   • Belirli saatte veya tekrarlayan gorev planla
   • Ornek: planla her gun 08:00 listele Indirilenler
   • gorevler / gorev iptal 3
+  • 5 dakika sonra hatirlat kahve
+  • hatirlat 18:30 ilac
 
 Ozel yollar
   • pas = {pas} | indirilenler = Downloads | masaustu = Desktop

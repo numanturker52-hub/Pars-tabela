@@ -426,3 +426,18 @@ def test_daemon_style_orchestrator_still_requires_confirm(cfg, tmp_path):
         assert result.get("error_code") == "confirm_required"
     finally:
         orch.scheduler.stop()
+
+
+def test_remind_tool_schedules_notify(agent):
+    result = agent._execute_tool("remind", {"message": "kahve", "minutes": 5})
+    assert result["ok"] is True
+    assert result["schedule_type"] == "once"
+    assert result["instruction"] == "bildirim goster kahve"
+    tasks = agent.db.list_tasks()
+    assert any(t["instruction"] == "bildirim goster kahve" for t in tasks)
+
+
+def test_run_relative_reminder(agent):
+    out = agent.run("5 dakika sonra hatirlat kahve")
+    assert "planlandi" in out.lower() or "Gorev" in out
+    assert "bildirim goster kahve" in out.lower() or "kahve" in out.lower()

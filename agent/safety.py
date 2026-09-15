@@ -204,6 +204,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "get_mouse_position",
         "list_windows",
         "notify",
+        "remind",
         "startup_status",
     ):
         return SafetyDecision(True, False)

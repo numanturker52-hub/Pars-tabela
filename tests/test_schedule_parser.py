@@ -77,3 +77,45 @@ class TestParseScheduleInstruction:
     def test_disable_task(self):
         r = parse_schedule_instruction("gorev durdur 5")
         assert r == {"action": "disable_task", "task_id": 5}
+
+    def test_relative_reminder(self):
+        now = datetime(2026, 9, 15, 12, 0, 0)
+        r = parse_schedule_instruction("5 dakika sonra hatirlat kahve", now=now)
+        assert r is not None
+        assert r["schedule_type"] == "once"
+        assert r["schedule_value"] == "2026-09-15 12:05:00"
+        assert r["instruction"] == "bildirim goster kahve"
+
+    def test_hatirlat_prefix(self):
+        now = datetime(2026, 9, 15, 12, 0, 0)
+        r = parse_schedule_instruction("hatirlat 10 dakika sonra toplantı", now=now)
+        assert r is not None
+        assert r["schedule_value"] == "2026-09-15 12:10:00"
+        assert "toplant" in r["instruction"]
+
+    def test_reminder_keeps_command(self):
+        now = datetime(2026, 9, 15, 12, 0, 0)
+        r = parse_schedule_instruction("5 dakika sonra listele pas", now=now)
+        assert r is not None
+        assert r["instruction"].startswith("listele")
+
+    def test_hatirlat_at_time(self):
+        now = datetime(2026, 9, 15, 12, 0, 0)
+        r = parse_schedule_instruction("hatirlat 18:30 ilac", now=now)
+        assert r is not None
+        assert r["schedule_value"] == "2026-09-15 18:30:00"
+        assert r["instruction"] == "bildirim goster ilac"
+
+    def test_hours_later(self):
+        now = datetime(2026, 9, 15, 12, 0, 0)
+        r = parse_schedule_instruction("2 saat sonra hatirlat fatura", now=now)
+        assert r is not None
+        assert r["schedule_value"] == "2026-09-15 14:00:00"
+
+    def test_remember_not_reminder(self):
+        assert parse_schedule_instruction("hatirla proje = E:\\code") is None
+
+    def test_interval_not_reminder(self):
+        r = parse_schedule_instruction("planla 5 dakikada bir sistem bilgisi")
+        assert r is not None
+        assert r["schedule_type"] == "interval"

@@ -82,6 +82,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "clipboard_write",
         "remember",
         "schedule_task",
+        "remind",
         "cancel_scheduled_task",
         "enable_scheduled_task",
         "disable_scheduled_task",

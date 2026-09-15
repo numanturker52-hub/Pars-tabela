@@ -36,3 +36,10 @@ def test_notify_gated_on_config(agent, monkeypatch):
     agent.cfg["notifications"] = True
     agent._notify_task_done({"id": 1}, "ok", "bitti")
     assert calls and "Gorev #1" in calls[0][0]
+    calls.clear()
+    agent._notify_task_done(
+        {"id": 9, "instruction": "bildirim goster kahve"},
+        "ok",
+        "Bildirim: kahve",
+    )
+    assert calls == []

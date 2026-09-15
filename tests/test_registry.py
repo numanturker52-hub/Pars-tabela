@@ -21,6 +21,7 @@ _SPECIAL = {
     "clear_index",
     "index_status",
     "notify",
+    "remind",
     "enable_startup",
     "disable_startup",
     "startup_status",

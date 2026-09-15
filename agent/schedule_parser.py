@@ -74,10 +74,76 @@ def compute_next_run(
     return None
 
 
-def parse_schedule_instruction(text: str) -> dict | None:
+_COMMANDISH_RE = re.compile(
+    r"(?i)^(bildirim|notify|listele|list\b|oku\b|sil\b|planla|zamanla|"
+    r"ps:|cmd:|ac\s+|aç\s+|open\s+|indeksle|izle\s+|ekran)"
+)
+
+
+def is_notify_instruction(instruction: str) -> bool:
+    low = (instruction or "").strip().lower()
+    return bool(re.match(r"(?:bildirim\s+g[oö]ster|notify)\b", low))
+
+
+def reminder_instruction(body: str) -> str:
+    """Serbest hatirlatma metnini bildirim komutuna cevirir."""
+    text = (body or "").strip()
+    text = re.sub(r"(?i)^(hatirlat|hatırlat|remind(?:\s+me)?(?:\s+to)?)\s+", "", text).strip()
+    text = re.sub(r"(?i)^(icin|için|:|-)\s+", "", text).strip()
+    if not text:
+        text = "Hatirlatma"
+    if _COMMANDISH_RE.match(text):
+        return text
+    return f"bildirim goster {text}"
+
+
+def _unit_to_minutes(count: int, unit: str) -> int:
+    u = (unit or "").lower()
+    if u.startswith("saat") or u.startswith("hour"):
+        return max(1, count * 60)
+    return max(1, count)
+
+
+def build_reminder(
+    message: str,
+    minutes: int = 0,
+    hours: int = 0,
+    at: str = "",
+    now: datetime | None = None,
+) -> dict:
+    """Once tipinde hatirlatma gorevi uretir."""
+    clock = now or datetime.now()
+    instr = reminder_instruction(message)
+    at_raw = (at or "").strip()
+    if at_raw:
+        m = re.match(r"^(\d{1,2})[:.](\d{2})$", at_raw)
+        if not m:
+            return {"ok": False, "error": "at HH:MM olmali"}
+        hh, mm = int(m.group(1)), int(m.group(2))
+        if hh > 23 or mm > 59:
+            return {"ok": False, "error": "gecersiz saat"}
+        dt = clock.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if dt <= clock:
+            dt += timedelta(days=1)
+    else:
+        total = max(0, int(hours or 0)) * 60 + max(0, int(minutes or 0))
+        if total <= 0:
+            total = 5
+        dt = clock + timedelta(minutes=total)
+    return {
+        "ok": True,
+        "schedule_type": "once",
+        "schedule_value": dt.strftime("%Y-%m-%d %H:%M:%S"),
+        "instruction": instr,
+        "name": "hatirlatma",
+    }
+
+
+def parse_schedule_instruction(text: str, now: datetime | None = None) -> dict | None:
     """Turkce zamanlama talimatini SQL gorev kaydina cevirir."""
     t = text.strip()
     low = t.lower()
+    clock = now or datetime.now()
 
     # planla her gun 08:30 listele C:\Users
     m = re.match(
@@ -104,8 +170,8 @@ def parse_schedule_instruction(text: str) -> dict | None:
     )
     if m:
         hh, mm, instr = m.group(1), m.group(2), m.group(3).strip()
-        nxt = compute_next_run("daily", f"{int(hh):02d}:{mm}")
-        stype = "once" if nxt and nxt.date() > datetime.now().date() else "daily"
+        nxt = compute_next_run("daily", f"{int(hh):02d}:{mm}", after=clock)
+        stype = "once" if nxt and nxt.date() > clock.date() else "daily"
         if stype == "once" and nxt:
             return {
                 "schedule_type": "once",
@@ -126,7 +192,7 @@ def parse_schedule_instruction(text: str) -> dict | None:
     )
     if m:
         hh, mm, instr = int(m.group(1)), m.group(2), m.group(3).strip()
-        dt = (datetime.now() + timedelta(days=1)).replace(
+        dt = (clock + timedelta(days=1)).replace(
             hour=hh,
             minute=int(mm),
             second=0,
@@ -137,6 +203,47 @@ def parse_schedule_instruction(text: str) -> dict | None:
             "schedule_value": dt.strftime("%Y-%m-%d %H:%M:%S"),
             "instruction": instr,
         }
+
+    # hatirlat 5 dakika sonra ...
+    m = re.match(
+        r"(?i)^(?:hatirlat|hatırlat|remind(?:\s+me)?)\s+"
+        r"(\d+)\s*(dakika|dk|minutes?|mins?|saat|hours?)\s+sonra\s+(?:to\s+)?(.+)$",
+        t,
+    )
+    if m:
+        mins = _unit_to_minutes(int(m.group(1)), m.group(2))
+        return build_reminder(m.group(3), minutes=mins, now=clock)
+
+    # hatirlat 18:30 ...
+    m = re.match(
+        r"(?i)^(?:hatirlat|hatırlat)\s+(?:saat\s+)?(\d{1,2})[:.](\d{2})\s*"
+        r"(?:['']?[d]e)?\s+(.+)$",
+        t,
+    )
+    if m:
+        return build_reminder(m.group(3), at=f"{int(m.group(1)):02d}:{m.group(2)}", now=clock)
+
+    # 5 dakika sonra [hatirlat] ...
+    m = re.match(
+        r"(?i)^(?:(?:planla|zamanla)\s+)?"
+        r"(\d+)\s*(dakika|dk|minutes?|mins?|saat|hours?)\s+sonra"
+        r"(?:\s+(?:hatirlat|hatırlat|remind(?:\s+me)?(?:\s+to)?))?"
+        r"\s*(?:icin|için|:)?\s*(.+)$",
+        t,
+    )
+    if m:
+        mins = _unit_to_minutes(int(m.group(1)), m.group(2))
+        return build_reminder(m.group(3), minutes=mins, now=clock)
+
+    # in 5 minutes ...
+    m = re.match(
+        r"(?i)^(?:remind(?:\s+me)?(?:\s+to)?\s+)?in\s+(\d+)\s+"
+        r"(minutes?|hours?|mins?)\s+(?:to\s+)?(.+)$",
+        t,
+    )
+    if m:
+        mins = _unit_to_minutes(int(m.group(1)), m.group(2))
+        return build_reminder(m.group(3), minutes=mins, now=clock)
 
     # planla 5 dakikada bir ...
     m = re.match(

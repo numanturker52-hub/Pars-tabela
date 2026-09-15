@@ -78,3 +78,9 @@ class TestNotifyStartupSchema:
         args2, err2 = validate_tool_args("enable_startup", {})
         assert err2 is None
         assert args2["mode"] == "ui"
+
+    def test_remind_minutes_coerced(self):
+        args, err = validate_tool_args("remind", {"message": "kahve", "minutes": "7"})
+        assert err is None
+        assert args["minutes"] == 7
+        assert args["hours"] == 0
