@@ -53,6 +53,19 @@ def test_parse_dictation_cmd():
     assert parse_dictation_cmd("chrome ac") is None
 
 
+def test_parse_pause_cmd():
+    from agent.handsfree import parse_pause_cmd
+
+    assert parse_pause_cmd("bekle") == "pause"
+    assert parse_pause_cmd("ajan bekle") == "pause"
+    assert parse_pause_cmd("dinlemeyi duraklat") == "pause"
+    assert parse_pause_cmd("devam et") == "resume"
+    assert parse_pause_cmd("ajan devam et") == "resume"
+    assert parse_pause_cmd("dinlemeye devam") == "resume"
+    assert parse_pause_cmd("chrome ac") is None
+    assert parse_pause_cmd("dinlemeyi durdur") is None
+
+
 def test_parse_ui_window_cmd():
     assert parse_ui_window_cmd("beni gizle") == "hide"
     assert parse_ui_window_cmd("ajan beni gizle") == "hide"

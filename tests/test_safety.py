@@ -115,6 +115,8 @@ class TestNewCapabilityTools:
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})
         assert d4.allowed is True and d4.needs_confirm is False
+        d_sel = check_tool("read_selection", {}, {})
+        assert d_sel.allowed is True and d_sel.needs_confirm is False
         d5 = check_tool("clipboard_restore", {"index": 1}, {})
         assert d5.needs_confirm is False
 

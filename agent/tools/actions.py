@@ -6,6 +6,7 @@ import locale
 import os
 import shutil
 import subprocess
+import time
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -922,6 +923,20 @@ def clipboard_read() -> dict:
     if r.get("ok"):
         r["content"] = r.get("stdout", "")
     return r
+
+
+def read_selection() -> dict:
+    """Aktif penceredeki secimi panoya kopyalayip okur."""
+    from agent.tools.desktop import press_keys
+
+    copied = press_keys("ctrl+c")
+    if not copied.get("ok"):
+        return copied
+    time.sleep(0.2)
+    clip = clipboard_read()
+    if clip.get("ok"):
+        clip["from_selection"] = True
+    return clip
 
 
 def clipboard_write(text: str) -> dict:

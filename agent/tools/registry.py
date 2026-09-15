@@ -25,6 +25,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "get_processes": actions.get_processes,
     "kill_process": actions.kill_process,
     "clipboard_read": actions.clipboard_read,
+    "read_selection": actions.read_selection,
     "clipboard_write": actions.clipboard_write,
     "web_search": web_actions.web_search,
     "web_fetch": web_actions.web_fetch,

@@ -1516,6 +1516,17 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         return [("open_app", {"target": "shell:RecycleBinFolder"})]
 
     # oku / read
+    if re.match(
+        r"(?i)^(?:secimi\s+oku|seçimi\s+oku|seciliyi\s+oku|seçiliyi\s+oku|"
+        r"secili\s+metni\s+oku|seçili\s+metni\s+oku)$",
+        t.strip().rstrip("?.!"),
+    ):
+        return [("read_selection", {})]
+    if re.match(
+        r"(?i)^(?:panoyu\s+oku|oku\s+panoyu|oku\s+pano|panodaki\s+metni\s+oku)$",
+        t.strip().rstrip("?.!"),
+    ):
+        return [("clipboard_read", {})]
     m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)
     if m:
         return [("read_file", {"path": _norm(m.group(1))})]
@@ -1810,6 +1821,8 @@ Ogrenme (otomatik)
 
 Ses
   • ajan dikte / dikteyi bitir; kaydet; bilgisayari kapat (onay)
+  • bekle / devam et — dinlemeyi duraklat
+  • secimi oku / panoyu oku
   • masaustunu goster / gorev gorunumu / sonraki masaustu
   • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
   • sola yasla / pencereyi kapla / diger ekrana / pencereyi kapat

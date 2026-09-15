@@ -33,6 +33,14 @@ _DICTATE_START_RE = re.compile(
 _DICTATE_STOP_RE = re.compile(
     r"(?i)^(?:dikte(?:yi)?\s+(?:bitir|durdur|kapat)|yazmay[iı]\s+durdur)$"
 )
+_PAUSE_RE = re.compile(
+    r"(?i)^(?:bekle(?:\s+biraz)?|biraz\s+bekle|"
+    r"dinlemeyi\s+duraklat|beklemeye\s+al)$"
+)
+_RESUME_RE = re.compile(
+    r"(?i)^(?:devam(?:\s+et)?|dinlemeye\s+devam|"
+    r"dinlemeyi\s+(?:surdur|sürdür)|uyan)$"
+)
 
 
 def wake_words(cfg: dict | None = None) -> list[str]:
@@ -122,4 +130,17 @@ def parse_dictation_cmd(instruction: str) -> str | None:
             return "stop"
         if _DICTATE_START_RE.match(cand):
             return "start"
+    return None
+
+
+def parse_pause_cmd(instruction: str) -> str | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    stripped = _WAKE_STRIP.sub("", t).strip() or t
+    for cand in (t, stripped):
+        if _PAUSE_RE.match(cand):
+            return "pause"
+        if _RESUME_RE.match(cand):
+            return "resume"
     return None

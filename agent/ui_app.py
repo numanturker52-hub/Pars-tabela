@@ -21,6 +21,7 @@ from agent.handsfree import (
     parse_confirm_speech,
     parse_dictation_cmd,
     parse_handsfree_cmd,
+    parse_pause_cmd,
     parse_ui_window_cmd,
     wake_words,
 )
@@ -82,6 +83,7 @@ class PCAgentApp(ctk.CTk):
         self._voice_reply = bool(self.cfg.get("voice_reply", False))
         self._hands_free = bool(self.cfg.get("hands_free", True))
         self._hf_hold = False
+        self._hf_paused = False
         self._hf_primed = False
         self._hf_greeted = False
         self._dictating = False
@@ -662,6 +664,19 @@ class PCAgentApp(ctk.CTk):
             self._dictating = False
             self._on_result("Dikte bitti.")
             return
+        pcmd = parse_pause_cmd(instruction)
+        if pcmd == "pause":
+            self._hf_paused = True
+            if tts_available() and not self._voice_reply:
+                speak("Bekliyorum")
+            self._on_result("Bekliyorum. Devam için: devam et")
+            return
+        if pcmd == "resume":
+            self._hf_paused = False
+            if tts_available() and not self._voice_reply:
+                speak("Dinliyorum")
+            self._on_result("Dinliyorum.")
+            return
         self.btn_send.configure(state="disabled", text="...")
         self.lbl_status.configure(text="İş yapılıyor...")
         self._add_typing()
@@ -682,7 +697,10 @@ class PCAgentApp(ctk.CTk):
         self._hf_hold = False
         self.btn_send.configure(state="normal", text="Gönder")
         if self._hands_free:
-            self.lbl_status.configure(text="Eller serbest — ajan + komut")
+            if getattr(self, "_hf_paused", False):
+                self.lbl_status.configure(text="Bekliyor — devam et")
+            else:
+                self.lbl_status.configure(text="Eller serbest — ajan + komut")
         else:
             self.lbl_status.configure(text="Hazır")
         self._load_tasks()
@@ -915,6 +933,7 @@ class PCAgentApp(ctk.CTk):
         else:
             self._hf_primed = False
             self._hf_hold = False
+            self._hf_paused = False
             self._hf_greeted = False
             self._dictating = False
 
@@ -942,6 +961,16 @@ class PCAgentApp(ctk.CTk):
                 self.after(0, lambda: self._hf_stop_from_voice())
                 break
             if mode == "start":
+                continue
+            pcmd = parse_pause_cmd(text)
+            if getattr(self, "_hf_paused", False):
+                if pcmd == "resume":
+                    self._hf_paused = False
+                    self.after(0, lambda: self._hf_resume_from_voice())
+                continue
+            if pcmd == "pause":
+                self._hf_paused = True
+                self.after(0, lambda: self._hf_pause_from_voice())
                 continue
             dcmd = parse_dictation_cmd(text)
             if dcmd == "stop":
@@ -995,6 +1024,16 @@ class PCAgentApp(ctk.CTk):
         self._set_hands_free(False)
         self._on_result("Dinleme durdu.")
 
+    def _hf_pause_from_voice(self) -> None:
+        if tts_available() and not self._voice_reply:
+            speak("Bekliyorum")
+        self._on_result("Bekliyorum. Devam için: devam et")
+
+    def _hf_resume_from_voice(self) -> None:
+        if tts_available() and not self._voice_reply:
+            speak("Dinliyorum")
+        self._on_result("Dinliyorum.")
+
     def _hf_dispatch(self, cmd: str) -> None:
         self.input_box.delete("1.0", "end")
         self.input_box.insert("1.0", cmd)
@@ -1005,6 +1044,7 @@ class PCAgentApp(ctk.CTk):
     def _on_close(self):
         self._hands_free = False
         self._hf_hold = False
+        self._hf_paused = False
         self._close_system_panel()
         if self.agent.scheduler._thread and self.agent.scheduler._thread.is_alive():
             self.agent.scheduler.stop()

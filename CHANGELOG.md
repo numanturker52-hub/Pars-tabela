@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.30.0] — 2026-09-15
+
+Sesle bekle/devam, secimi oku, panoyu oku.
+
+- `ajan bekle` / `devam et` — mikrofon duraklar, kapanmaz
+- `ajan secimi oku` — secili metni seslendirir
+- `ajan panoyu oku` / `oku pano`
+
 ## [1.29.0] — 2026-09-15
 
 Sesle aktif pencereyi yasla, kapla, diger ekrana, kapat.

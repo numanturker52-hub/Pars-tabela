@@ -228,6 +228,21 @@ def test_clipboard_write_does_not_embed_raw_text(mock_ps):
     assert "FromBase64String" in cmd
 
 
+@patch("agent.tools.actions.clipboard_read")
+@patch("agent.tools.desktop.press_keys")
+def test_read_selection(mock_keys, mock_clip, monkeypatch):
+    import agent.tools.actions as actions
+
+    monkeypatch.setattr(actions.time, "sleep", lambda _s: None)
+    mock_keys.return_value = {"ok": True, "keys": "ctrl+c"}
+    mock_clip.return_value = {"ok": True, "stdout": "secili", "content": "secili"}
+    res = actions.read_selection()
+    assert res["ok"] is True
+    assert res.get("from_selection") is True
+    assert res.get("content") == "secili"
+    mock_keys.assert_called_once_with("ctrl+c")
+
+
 def test_run_powershell_rejects_chain():
     result = run_powershell("Get-Date; notepad")
     assert result["ok"] is False

@@ -193,6 +193,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "system_info",
         "get_processes",
         "clipboard_read",
+        "read_selection",
         "clipboard_history",
         "clipboard_restore",
         "clipboard_clear_history",
