@@ -213,6 +213,8 @@ class PCAgentApp(ctk.CTk):
             ("İndirilenleri listele", "indirilenleri listele"),
             ("Son indirileni aç", "son indirdigimi ac"),
             ("Masaüstünü aç", "masaustunu ac"),
+            ("Pencereleri küçült", "pencereleri kucult"),
+            ("Pil durumu", "pil durumu"),
             ("Ekranı anlat", "ekrani anlat"),
             ("Pencereleri listele", "pencereleri listele"),
             ("Sistem bilgisi", "sistem bilgisi"),

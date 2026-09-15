@@ -120,6 +120,10 @@ TOOL_PROGRESS: dict[str, str] = {
     "window_action": "Pencere",
     "lock_workstation": "Oturum kilitleniyor",
     "empty_recycle_bin": "Geri dönüşüm boşaltılıyor",
+    "zip_path": "Zipleniyor",
+    "unzip_path": "Zip açılıyor",
+    "minimize_all_windows": "Pencereler küçültülüyor",
+    "battery_status": "Pil durumu",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -147,6 +151,10 @@ TOOL_DID: dict[str, str] = {
     "window_action": "pencere",
     "lock_workstation": "oturum kilitleme",
     "empty_recycle_bin": "geri dönüşüm boşaltma",
+    "zip_path": "zip",
+    "unzip_path": "zip açma",
+    "minimize_all_windows": "pencereleri küçültme",
+    "battery_status": "pil durumu",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

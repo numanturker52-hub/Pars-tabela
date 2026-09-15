@@ -156,10 +156,29 @@ def parse_latest_open(instruction: str) -> list[tuple[str, dict]] | None:
         )
         if m:
             kind = m.group(1).lower()
+    folder_alias = "indirilenler"
+    if not m:
+        m = re.match(
+            r"(?i)^(?:son\s+)?masa[uü]st[uü](?:ndeki|nde)?(?:\s+dosya(?:s[iı]n[iı]|y[iı])?)?\s*"
+            r"(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+        if m:
+            folder_alias = "masaustu"
+    if not m:
+        m = re.match(
+            r"(?i)^masa[uü]st[uü]ndeki\s+son\s+"
+            r"(pdf|resim|foto|video|excel|word|dosya)(?:['’]?[yıiuü])?\s*"
+            r"(?:ac|aç|open|goster|göster)?$",
+            t,
+        )
+        if m:
+            folder_alias = "masaustu"
+            kind = m.group(1).lower()
     if not m:
         return None
     suffixes = _LATEST_KINDS.get(kind)
-    folder = resolve_path("indirilenler")
+    folder = resolve_path(folder_alias)
     path = latest_file(folder, suffixes)
     if path:
         return [("open_app", {"target": path})]
@@ -181,6 +200,59 @@ def parse_close_window(instruction: str) -> list[tuple[str, dict]] | None:
     return [("window_action", {"title": title, "action": "close"})]
 
 
+def parse_window_cmd(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    if re.match(
+        r"(?i)^(?:t[uü]m\s+|b[uü]t[uü]n\s+)?pencereleri\s+(?:kucult|küçült)$",
+        t,
+    ):
+        return [("minimize_all_windows", {})]
+    m = re.match(r"(?i)^(?:kucult|küçült)\s+(.+)$", t)
+    title = _norm(m.group(1)) if m else ""
+    if not title:
+        m = re.match(r"(?i)^(.+?)\s+(?:penceresini\s+)?(?:kucult|küçült)$", t)
+        if m:
+            title = _norm(m.group(1))
+    if title and title.lower() not in _CLOSE_STOP and "pencere" not in title.lower():
+        return [("window_action", {"title": title, "action": "minimize"})]
+    m = re.match(r"(?i)^(?:buyut|büyüt|maximize)\s+(.+)$", t)
+    title = _norm(m.group(1)) if m else ""
+    if not title:
+        m = re.match(
+            r"(?i)^(.+?)\s+(?:penceresini\s+)?(?:buyut|büyüt|maximize|ekran[iı]\s+kapla)$",
+            t,
+        )
+        if m:
+            title = _norm(m.group(1))
+    if title and title.lower() not in _CLOSE_STOP and "pencere" not in title.lower():
+        return [("window_action", {"title": title, "action": "maximize"})]
+    return None
+
+
+def parse_archive(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    m = re.match(r"(?i)^(?:zip(?:['’]?le)?|zipla|arsivle)\s+(.+)$", t)
+    if m:
+        return [("zip_path", {"path": _resolve_show_folder(_norm(m.group(1)))})]
+    m = re.match(r"(?i)^(.+?)\s+(?:zip(?:['’]?le)?|zipla)$", t)
+    if m:
+        raw = _norm(m.group(1))
+        if raw.lower() in {"bunu", "onu", "sunu", "şunu"}:
+            return None
+        return [("zip_path", {"path": _resolve_show_folder(raw)})]
+    m = re.match(r"(?i)^(?:cikar|çıkar|unzip)\s+(.+)$", t)
+    if m:
+        return [("unzip_path", {"path": _resolve_show_folder(_norm(m.group(1)))})]
+    m = re.match(r"(?i)^(.+\.zip)\s+(?:cikar|çıkar|unzip)$", t)
+    if m:
+        return [("unzip_path", {"path": _resolve_show_folder(_norm(m.group(1)))})]
+    return None
+
+
 _RETRY_RE = re.compile(r"(?i)^(tekrar(?:\s+et)?|yeniden(?:\s+dene)?|bir daha|aynisini yap)\s*$")
 
 _ORDINALS = {
@@ -198,26 +270,29 @@ _ORDINALS = {
 }
 
 
+_FOLLOW_VERB = (
+    r"(ac|aç|open|goster|göster|oku|read|sil|delete|"
+    r"zipla|zip['’]?le|cikar|çıkar|unzip)"
+)
+
+
 def is_retry_instruction(instruction: str) -> bool:
     return bool(_RETRY_RE.match(instruction.strip().rstrip("?.!")))
 
 
 def is_followup_phrase(instruction: str) -> bool:
     t = instruction.strip().rstrip("?.!")
+    if re.match(rf"(?i)^(?:bunu|onu|sunu|şunu)\s+{_FOLLOW_VERB}$", t):
+        return True
     if re.match(
-        r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ac|aç|open|goster|göster|oku|read|sil|delete)$",
+        rf"(?i)^\d+\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*{_FOLLOW_VERB}$",
         t,
     ):
         return True
     if re.match(
-        r"(?i)^\d+\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*(?:ac|aç|open|oku|sil)$",
-        t,
-    ):
-        return True
-    if re.match(
-        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
-        r"besinci|beşinci|sonuncu|son)"
-        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*(?:ac|aç|open|goster|göster|oku|read|sil|delete)$",
+        rf"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        rf"besinci|beşinci|sonuncu|son)"
+        rf"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*{_FOLLOW_VERB}$",
         t,
     ):
         return True
@@ -259,17 +334,18 @@ def _move_to_alias(src: str, alias: str) -> list[tuple[str, dict]]:
 
 
 def _tools_for_verb(verb: str, path: str) -> list[tuple[str, dict]]:
-    v = verb.lower()
+    v = verb.lower().replace("\u2019", "").replace("'", "")
     if v in {"ac", "aç", "open", "goster", "göster"}:
         return [("open_app", {"target": path})]
     if v in {"oku", "read"}:
         return [("read_file", {"path": path})]
     if v in {"sil", "delete"}:
         return [("delete_path", {"path": path})]
+    if v in {"zipla", "ziple"}:
+        return [("zip_path", {"path": path})]
+    if v in {"cikar", "çıkar", "unzip"}:
+        return [("unzip_path", {"path": path})]
     return []
-
-
-_FOLLOW_VERB = r"(ac|aç|open|goster|göster|oku|read|sil|delete)"
 
 
 def parse_followup(
@@ -473,6 +549,20 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     closed = parse_close_window(t)
     if closed:
         return closed
+
+    win_cmd = parse_window_cmd(t)
+    if win_cmd:
+        return win_cmd
+
+    arch = parse_archive(t)
+    if arch:
+        return arch
+
+    if re.match(
+        r"(?i)^(?:pil|batarya|sarj|şarj)(?:\s+durumu|\s+ne\s+kadar|\s+kac|\s+kaç)?$",
+        t.strip().rstrip("?.!"),
+    ):
+        return [("battery_status", {})]
 
     if re.search(
         r"(?i)(?:bilgisayar[iı]y[iı]\s+kilitle|bilgisayar[iı]?\s+kilitle|"
@@ -692,6 +782,10 @@ Ekran ve masaustu:
   geri donusum kutusunu ac
   geri donusumu bosalt
   bilgisayari kilitle
+  pencereleri kucult / chrome kucult
+  pil durumu
+  pas zipla / cikar rapor.zip
+  son masaustu dosyasini ac
   chrome kapat
   saat kac
   hava durumu istanbul

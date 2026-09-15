@@ -231,3 +231,20 @@ def window_action(title: str, action: str) -> dict:
     except Exception as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "action": act, "title": title}
+
+
+def minimize_all_windows() -> dict:
+    """Acik pencereleri kucult (masaustusunu goster)."""
+    err = _need_pygetwindow()
+    if err:
+        return err
+    n = 0
+    for w in _gw.getAllWindows():
+        if not (w.title or "").strip():
+            continue
+        try:
+            w.minimize()
+            n += 1
+        except Exception:
+            continue
+    return {"ok": True, "minimized": n}

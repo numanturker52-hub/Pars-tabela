@@ -208,3 +208,21 @@ def test_summarize_deleted_and_recycle():
     assert "Silindi" in text
     assert "geri donusum" in text.lower() or "donusum" in text.lower()
     assert "bosaltildi" in text.lower()
+
+
+def test_summarize_zip_battery_minimize():
+    text = summarize_tool_outputs(
+        "zipla",
+        [
+            {"ok": True, "zipped": True, "archive": r"C:\t\a.zip", "path": r"C:\t\a"},
+            {"ok": True, "unzipped": True, "destination": r"C:\t\out"},
+            {"ok": True, "minimized": 4},
+            {"ok": True, "present": False, "percent": None},
+            {"ok": True, "present": True, "percent": 81},
+        ],
+    )
+    assert "Zip" in text
+    assert "Acildi" in text
+    assert "4 pencere" in text
+    assert "Pil yok" in text
+    assert "Pil %81" in text

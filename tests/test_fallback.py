@@ -113,6 +113,9 @@ class TestParseDirect:
         )
         assert parse_direct("son indirdigimi ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("son pdf'i ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("son masaustu dosyasini ac") == [
+            ("open_app", {"target": str(target)})
+        ]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"})
         ]
@@ -140,6 +143,20 @@ class TestParseDirect:
             ("open_app", {"target": "shell:RecycleBinFolder"})
         ]
         assert parse_direct("geri donusumu bosalt") == [("empty_recycle_bin", {})]
+        assert parse_direct("pencereleri kucult") == [("minimize_all_windows", {})]
+        assert parse_direct("chrome kucult") == [
+            ("window_action", {"title": "chrome", "action": "minimize"})
+        ]
+        assert parse_direct("chrome buyut") == [
+            ("window_action", {"title": "chrome", "action": "maximize"})
+        ]
+        assert parse_direct("pil durumu") == [("battery_status", {})]
+        zip_cmd = parse_direct("pas zipla")
+        assert zip_cmd is not None
+        assert zip_cmd[0][0] == "zip_path"
+        unzip_cmd = parse_direct("cikar rapor.zip")
+        assert unzip_cmd is not None
+        assert unzip_cmd[0][0] == "unzip_path"
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -274,3 +291,9 @@ def test_parse_followup_ordinal_and_copy():
     assert moved is not None
     assert moved[0][0] == "move_path"
     assert parse_followup("bunu sil", items, last) is None
+    assert parse_followup("bunu zipla", items, r"C:\t\a.txt") == [
+        ("zip_path", {"path": r"C:\t\a.txt"}),
+    ]
+    assert parse_followup("ikinciyi cikar", items, last) == [
+        ("unzip_path", {"path": r"C:\t\b.txt"}),
+    ]

@@ -207,6 +207,18 @@ def test_window_action_minimize(monkeypatch):
     assert "minimize" in win.actions
 
 
+def test_minimize_all_windows(monkeypatch):
+    a = _FakeWin("A")
+    b = _FakeWin("B")
+    empty = _FakeWin("")
+    monkeypatch.setattr(desktop, "_gw", _FakeGw([a, b, empty]))
+    res = desktop.minimize_all_windows()
+    assert res["ok"] is True
+    assert res["minimized"] == 2
+    assert "minimize" in a.actions and "minimize" in b.actions
+    assert empty.actions == []
+
+
 def test_activate_restores_minimized(monkeypatch):
     win = _FakeWin("Editor")
     win.isMinimized = True

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.17.0] — 2026-09-15
+
+Zip, pencereleri kucult, pil, masaustundeki son dosya.
+
+- `pas zipla` / `cikar rapor.zip` / `bunu zipla` / `ikinciyi cikar`
+- `pencereleri kucult` / `chrome kucult` / `chrome buyut`
+- `pil durumu`
+- `son masaustu dosyasini ac`
+
 ## [1.16.0] — 2026-09-15
 
 Takip: oku/sil/tasi; geri donusum kutusu.

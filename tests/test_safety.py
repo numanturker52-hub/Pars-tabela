@@ -55,6 +55,18 @@ class TestNewCapabilityTools:
         assert d_bin.allowed is True and d_bin.needs_confirm is True
         d_bin2 = check_tool("empty_recycle_bin", {}, {"auto_confirm_delete": True})
         assert d_bin2.needs_confirm is False
+        d_zip = check_tool("zip_path", {"path": r"C:\t\a.txt"}, {})
+        assert d_zip.allowed is True and d_zip.needs_confirm is True
+        d_unzip = check_tool(
+            "unzip_path",
+            {"path": r"C:\t\a.zip"},
+            {"auto_confirm_write": True},
+        )
+        assert d_unzip.needs_confirm is False
+        d_min = check_tool("minimize_all_windows", {}, {})
+        assert d_min.allowed is True and d_min.needs_confirm is True
+        d_bat = check_tool("battery_status", {}, {})
+        assert d_bat.allowed is True and d_bat.needs_confirm is False
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

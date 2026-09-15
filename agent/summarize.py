@@ -149,6 +149,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 lines.append("Windows acilisinda kapali")
         elif o.get("emptied"):
             lines.append("Geri donusum kutusu bosaltildi")
+        elif o.get("zipped"):
+            lines.append(f"Zip: {o.get('archive') or o.get('path')}")
+        elif o.get("unzipped"):
+            lines.append(f"Acildi: {o.get('destination') or o.get('path')}")
+        elif o.get("minimized") is not None and "action" not in o:
+            lines.append(f"{o.get('minimized', 0)} pencere kucultuldu")
+        elif o.get("present") is False and "percent" in o:
+            lines.append("Pil yok (masaüstü)")
+        elif o.get("percent") is not None and "present" in o:
+            lines.append(f"Pil %{o.get('percent')}")
         elif o.get("deleted"):
             extra = " (geri donusum)" if o.get("trashed") else ""
             lines.append(f"Silindi: {o.get('deleted')}{extra}")

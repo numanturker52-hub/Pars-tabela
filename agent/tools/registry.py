@@ -45,6 +45,10 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "move_window": desktop.move_window,
     "resize_window": desktop.resize_window,
     "window_action": desktop.window_action,
+    "minimize_all_windows": desktop.minimize_all_windows,
     "lock_workstation": actions.lock_workstation,
     "empty_recycle_bin": actions.empty_recycle_bin,
+    "zip_path": actions.zip_path,
+    "unzip_path": actions.unzip_path,
+    "battery_status": actions.battery_status,
 }

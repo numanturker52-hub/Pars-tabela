@@ -26,6 +26,11 @@ class PathArgs(_StrictModel):
     path: str
 
 
+class ArchiveArgs(_StrictModel):
+    path: str
+    destination: str = ""
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -443,6 +448,10 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "startup_status": EmptyArgs,
     "lock_workstation": EmptyArgs,
     "empty_recycle_bin": EmptyArgs,
+    "minimize_all_windows": EmptyArgs,
+    "zip_path": ArchiveArgs,
+    "unzip_path": ArchiveArgs,
+    "battery_status": EmptyArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -508,6 +517,10 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "startup_status": "Oturum acilisinda baslatma durumunu goster",
     "lock_workstation": "Windows oturumunu kilitle (Win+L)",
     "empty_recycle_bin": "Geri donusum kutusunu bosalt",
+    "minimize_all_windows": "Tum acik pencereleri kucult",
+    "zip_path": "Dosya veya klasoru zip arsivi yap",
+    "unzip_path": "Zip arsivini ac",
+    "battery_status": "Dizustu pil yuzdesi",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -552,6 +565,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "search_documents": ["query"],
     "notify": ["message"],
     "remind": ["message"],
+    "zip_path": ["path"],
+    "unzip_path": ["path"],
 }
 
 

@@ -210,6 +210,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "remind",
         "startup_status",
         "lock_workstation",
+        "battery_status",
     ):
         return SafetyDecision(True, False)
 
@@ -224,12 +225,21 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "move_window",
         "resize_window",
         "window_action",
+        "minimize_all_windows",
     ):
         auto = cfg.get("auto_confirm_gui", False) or cfg.get("auto_confirm_exec", False)
         auto = auto or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "GUI otomasyon islemi (fare/klavye/pencere)")
 
-    if tool_name in ("write_file", "copy_path", "move_path", "create_dir", "clipboard_write"):
+    if tool_name in (
+        "write_file",
+        "copy_path",
+        "move_path",
+        "create_dir",
+        "clipboard_write",
+        "zip_path",
+        "unzip_path",
+    ):
         auto = cfg.get("auto_confirm_write", False)
         return SafetyDecision(True, not auto, "Dosya/yazma islemi")
 

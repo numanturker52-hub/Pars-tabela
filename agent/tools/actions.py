@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import base64
+import json
 import locale
 import os
 import shutil
 import subprocess
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -291,6 +293,98 @@ def empty_recycle_bin() -> dict:
     if r.get("ok"):
         r["emptied"] = True
     return r
+
+
+def _zip_member_ok(dest: Path, name: str) -> bool:
+    dest_r = dest.resolve()
+    target = (dest_r / name).resolve()
+    try:
+        target.relative_to(dest_r)
+        return True
+    except ValueError:
+        return False
+
+
+def zip_path(path: str, destination: str = "") -> dict:
+    """Dosya veya klasoru .zip arsivi yap."""
+    src = Path(resolve_path(path))
+    if not src.exists():
+        return _fail("path_not_found", f"Bulunamadi: {src}")
+    dest_raw = (destination or "").strip()
+    if dest_raw:
+        dest = Path(resolve_path(dest_raw))
+        if dest.exists() and dest.is_dir():
+            dest = dest / f"{src.name}.zip"
+        elif dest.suffix.lower() != ".zip":
+            dest = dest.with_suffix(".zip")
+    else:
+        dest = src.parent / f"{src.name}.zip"
+        if dest.resolve() == src.resolve():
+            dest = src.parent / f"{src.stem}_arsiv.zip"
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(dest, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            if src.is_file():
+                zf.write(src, src.name)
+            else:
+                for f in src.rglob("*"):
+                    if f.is_file():
+                        zf.write(f, f.relative_to(src.parent).as_posix())
+        return {"ok": True, "path": str(src), "archive": str(dest), "zipped": True}
+    except Exception as e:
+        return _fail("zip_failed", str(e))
+
+
+def unzip_path(path: str, destination: str = "") -> dict:
+    """Zip arsivini ac (zip-slip yollarini reddeder)."""
+    src = Path(resolve_path(path))
+    if not src.exists() or not src.is_file():
+        return _fail("path_not_found", f"Arsiv bulunamadi: {src}")
+    if src.suffix.lower() != ".zip":
+        return _fail("unsupported", "Yalnizca .zip")
+    dest = Path(resolve_path(destination.strip())) if destination.strip() else src.parent / src.stem
+    try:
+        dest.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(src, "r") as zf:
+            for info in zf.infolist():
+                name = info.filename.replace("\\", "/")
+                if name.startswith("/") or not _zip_member_ok(dest, name):
+                    return _fail("zip_slip", f"Gecersiz arsiv yolu: {info.filename}")
+            zf.extractall(dest)
+        return {"ok": True, "path": str(src), "destination": str(dest), "unzipped": True}
+    except zipfile.BadZipFile:
+        return _fail("bad_zip", "Bozuk zip dosyasi")
+    except Exception as e:
+        return _fail("unzip_failed", str(e))
+
+
+def battery_status() -> dict:
+    """Dizustu pil yuzdesi; masaustunde pil yok."""
+    r = run_powershell(
+        "Get-CimInstance Win32_Battery | "
+        "Select-Object EstimatedChargeRemaining,BatteryStatus,Name | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return r
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return {"ok": True, "present": False, "percent": None}
+    try:
+        data = json.loads(raw)
+        if isinstance(data, list):
+            data = data[0] if data else {}
+        if not data:
+            return {"ok": True, "present": False, "percent": None}
+        pct = data.get("EstimatedChargeRemaining")
+        return {
+            "ok": True,
+            "present": True,
+            "percent": pct,
+            "status": data.get("BatteryStatus"),
+            "name": data.get("Name") or "",
+        }
+    except json.JSONDecodeError:
+        return {"ok": True, "present": True, "raw": raw[:500]}
 
 
 def system_info() -> dict:

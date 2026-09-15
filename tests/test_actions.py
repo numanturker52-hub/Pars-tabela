@@ -274,3 +274,55 @@ def test_empty_recycle_bin(mock_ps):
     assert res["ok"] is True
     assert res.get("emptied") is True
     mock_ps.assert_called_once()
+
+
+def test_zip_and_unzip_roundtrip(tmp_path):
+    from agent.tools.actions import unzip_path, zip_path
+
+    src = tmp_path / "notes.txt"
+    src.write_text("merhaba", encoding="utf-8")
+    zipped = zip_path(str(src))
+    assert zipped["ok"] is True
+    archive = tmp_path / "notes.txt.zip"
+    assert archive.exists()
+    dest = tmp_path / "out"
+    opened = unzip_path(str(archive), str(dest))
+    assert opened["ok"] is True
+    assert (dest / "notes.txt").read_text(encoding="utf-8") == "merhaba"
+
+
+def test_unzip_rejects_zip_slip(tmp_path):
+    import zipfile
+
+    from agent.tools.actions import unzip_path
+
+    evil = tmp_path / "evil.zip"
+    with zipfile.ZipFile(evil, "w") as zf:
+        zf.writestr("../pwned.txt", "x")
+    res = unzip_path(str(evil), str(tmp_path / "out"))
+    assert res["ok"] is False
+    assert res.get("error_code") == "zip_slip"
+    assert not (tmp_path / "pwned.txt").exists()
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_battery_status_absent(mock_ps):
+    from agent.tools.actions import battery_status
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = battery_status()
+    assert res["ok"] is True
+    assert res.get("present") is False
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_battery_status_percent(mock_ps):
+    from agent.tools.actions import battery_status
+
+    mock_ps.return_value = {
+        "ok": True,
+        "stdout": '{"EstimatedChargeRemaining": 81, "BatteryStatus": 2, "Name": "BAT"}',
+    }
+    res = battery_status()
+    assert res["ok"] is True
+    assert res.get("percent") == 81
