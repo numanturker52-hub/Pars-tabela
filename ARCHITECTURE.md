@@ -68,7 +68,7 @@ Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama 
 - **Allowlist shell** — `Get-*` vb. salt okunur; boru varsa her segment allowlist'te olmali
 - **Blocklist** — `format`, `rm -rf`, `diskpart`, PowerShell `;` / `iex`
 - **Onay** — `confirm_action()` CLI input veya GUI dialog (`set_confirm_hook`); `--daemon` onay atlamaz
-- **SSRF** — `web_fetch` loopback / ozel IP reddeder
+- **SSRF** — `web_fetch` loopback / ozel IP reddeder; DNS-rebinding'e karsi istek boyunca `getaddrinfo` koruma altinda
 - **Path guard** — bos `allowed_roots` guvenli varsayilan; `["*"]` kisitlamayi kapatir
 - **Injection** — dosya/web arac ciktilari LLM'e `untrusted_content` isaretiyle gider
 - **Geri alinabilirlik** — `delete_path` Geri Donusum Kutusu (`send2trash`), `write_file` atomik + `.bak`

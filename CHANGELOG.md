@@ -2,6 +2,12 @@
 
 ## [1.1.16] — 2026-09-15
 
+### Guvenlik
+- SSRF DNS-rebinding/TOCTOU savunmasi: `web_fetch` istegi boyunca `getaddrinfo`
+  koruma altina alinir; baglanti aninda global olmayan bir IP'ye cozulen host
+  (ilk kontrolu gecmis olsa bile) baglanti kurulmadan reddedilir. Yonlendirmeler
+  de kapsanir.
+
 ### Gozlemlenebilirlik / Kalite
 - Yapilandirilmis denetim logu: her arac yurutmesi `audit.jsonl`'e (`tool, args, ok, error_code, duration_ms`)
 - Buyuk/hassas argumanlar (`content`/`text`/`value`) loga kirpilarak yazilir

@@ -3,6 +3,8 @@ from __future__ import annotations
 import ipaddress
 import re
 import socket
+from collections.abc import Iterator
+from contextlib import contextmanager
 from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urlparse
@@ -119,6 +121,35 @@ def _ssrf_response_hook(resp: Any, *_args: Any, **_kwargs: Any) -> None:
         raise ValueError(err)
 
 
+@contextmanager
+def _dns_guard() -> Iterator[None]:
+    """DNS-rebinding/TOCTOU savunmasi: baglanti anindaki her cozumlemeyi dogrula.
+
+    `getaddrinfo` gecici olarak sarilir; istek/yonlendirme sirasinda bir host
+    global olmayan bir IP'ye cozulurse baglanti kurulmadan hata firlatilir.
+    Onceki cozumleyiciye devrederek ic ice kullanima ve is parcaciklarina uyumludur.
+    """
+    prev = socket.getaddrinfo
+
+    def guarded(host: Any, *args: Any, **kwargs: Any) -> Any:
+        infos = prev(host, *args, **kwargs)
+        for info in infos:
+            addr = info[4][0]
+            try:
+                ip = ipaddress.ip_address(addr)
+            except ValueError:
+                continue
+            if not ip.is_global:
+                raise ValueError(f"Ic ag / yerel adres engellendi: {host} -> {addr}")
+        return infos
+
+    socket.getaddrinfo = guarded  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        socket.getaddrinfo = prev  # type: ignore[assignment]
+
+
 def _run_search(query: str, max_results: int) -> list[dict]:
     if not _DDG:
         return []
@@ -162,13 +193,14 @@ def web_fetch(url: str, max_chars: int = 8000) -> dict:
     if blocked:
         return {"ok": False, "error": blocked, "error_code": "ssrf_blocked"}
     try:
-        r = _req.get(
-            url,
-            timeout=20,
-            headers={"User-Agent": "PC-Agent/1.0 (local research bot)"},
-            hooks={"response": _ssrf_response_hook},
-        )
-        r.raise_for_status()
+        with _dns_guard():
+            r = _req.get(
+                url,
+                timeout=20,
+                headers={"User-Agent": "PC-Agent/1.0 (local research bot)"},
+                hooks={"response": _ssrf_response_hook},
+            )
+            r.raise_for_status()
         ctype = r.headers.get("content-type", "")
         if "html" not in ctype.lower():
             return {

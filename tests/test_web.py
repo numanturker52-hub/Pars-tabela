@@ -1,3 +1,7 @@
+import socket
+
+import pytest
+from agent.tools import web
 from agent.tools.web import blocked_url_reason, web_fetch, web_research, web_search
 
 
@@ -33,3 +37,39 @@ def test_web_fetch_localhost_blocked():
     result = web_fetch("http://127.0.0.1/")
     assert result["ok"] is False
     assert result.get("error_code") == "ssrf_blocked"
+
+
+def _fake_getaddrinfo(addr):
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (addr, 80))]
+
+
+def test_dns_guard_blocks_private_resolution(monkeypatch):
+    # Baglanti aninda ic IP'ye cozulen host reddedilmeli (DNS-rebinding).
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: _fake_getaddrinfo("169.254.169.254"))
+    with pytest.raises(ValueError, match="engellendi"):
+        with web._dns_guard():
+            socket.getaddrinfo("evil.example.com", 80)
+
+
+def test_dns_guard_allows_public_resolution(monkeypatch):
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: _fake_getaddrinfo("93.184.216.34"))
+    with web._dns_guard():
+        infos = socket.getaddrinfo("example.com", 80)
+    assert infos[0][4][0] == "93.184.216.34"
+
+
+def test_dns_guard_restores_resolver(monkeypatch):
+    sentinel = lambda *a, **k: _fake_getaddrinfo("93.184.216.34")  # noqa: E731
+    monkeypatch.setattr(socket, "getaddrinfo", sentinel)
+    with web._dns_guard():
+        pass
+    assert socket.getaddrinfo is sentinel
+
+
+def test_web_fetch_rebinding_blocked(monkeypatch):
+    # Upfront kontrol gecen ama baglanti aninda ic IP'ye cozulen host.
+    monkeypatch.setattr(web, "blocked_url_reason", lambda url: None)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: _fake_getaddrinfo("10.0.0.5"))
+    result = web_fetch("http://rebind.example.com/")
+    assert result["ok"] is False
+    assert "engellendi" in result["error"]
