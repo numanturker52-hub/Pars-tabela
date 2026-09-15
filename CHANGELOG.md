@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.34.0] — 2026-09-15
+
+Sesle kesit, hizli ayarlar, emoji, sekme ve ekran kaydi.
+
+- `ajan kesit al` / `kirpma araci` (Win+Shift+S)
+- `ajan hizli ayarlar` / `emoji` / `sonraki sekme` / `onceki sekme`
+- `ajan ekran kaydi` / `kayit baslat` (Win+Alt+R)
+
 ## [1.33.0] — 2026-09-15
 
 Sesle Baslat ara, gizli pencere, yer imleri, gecmis.

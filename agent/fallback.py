@@ -887,6 +887,12 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yeni\s+masa[uü]st[uü])$", "win+ctrl+d"),
         (r"(?i)^(?:sanal\s+masa[uü]st[uü]n[uü]\s+kapat)$", "win+ctrl+f4"),
         (r"(?i)^(?:bildirimler|bildirim\s+merkezi)$", "win+n"),
+        (r"(?i)^(?:hizli\s+ayarlar|hızlı\s+ayarlar|eylem\s+merkezi)$", "win+a"),
+        (r"(?i)^(?:emoji(?:\s+paneli)?|ifade\s+paneli)$", "win+."),
+        (r"(?i)^(?:kesit\s+al|ekran\s+kesiti|kirpma\s+araci|kırpma\s+aracı|"
+         r"snip(?:ping)?)$", "win+shift+s"),
+        (r"(?i)^(?:ekran\s+kaydi|ekran\s+kaydı|kayit\s+baslat|kayıt\s+başlat|"
+         r"kaydi\s+durdur|kaydı\s+durdur)$", "win+alt+r"),
         (r"(?i)^(?:dosya\s+gezgini|gezgini\s+ac|gezgini\s+aç)$", "win+e"),
         (r"(?i)^(?:yinele|ileri\s+al|ctrl\s*\+?\s*y)$", "ctrl+y"),
         (r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
@@ -928,6 +934,8 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:geri\s+git|geri\s+don|geri\s+dön)$", "alt+left"),
         (r"(?i)^(?:ileri\s+git|ileri)$", "alt+right"),
         (r"(?i)^(?:yeni\s+sekme|sekme\s+ac|sekme\s+aç)$", "ctrl+t"),
+        (r"(?i)^(?:sonraki\s+sekme|sekme\s+ileri)$", "ctrl+tab"),
+        (r"(?i)^(?:onceki\s+sekme|önceki\s+sekme)$", "ctrl+shift+tab"),
         (r"(?i)^(?:sekmeyi\s+kapat|sekme\s+kapat)$", "ctrl+w"),
         (r"(?i)^(?:adres\s+cubugu|adres\s+çubuğu|adresi\s+sec|adresi\s+seç)$", "ctrl+l"),
         (r"(?i)^(?:yenile|sayfayi\s+yenile|sayfayı\s+yenile)$", "f5"),
@@ -1909,6 +1917,7 @@ Ses
   • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
   • sola yasla / pencereyi kapla / diger ekrana / pencereyi kapat
   • gizli pencere / favoriler / sayfa gecmisi
+  • kesit al / hizli ayarlar / emoji / sonraki sekme / ekran kaydi
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
