@@ -20,6 +20,10 @@ _SPECIAL = {
     "search_documents",
     "clear_index",
     "index_status",
+    "notify",
+    "enable_startup",
+    "disable_startup",
+    "startup_status",
 }
 
 

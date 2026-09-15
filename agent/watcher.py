@@ -96,10 +96,11 @@ class _WatchHandler(_FileSystemEventHandler):  # type: ignore[misc,valid-type]
 class WatchManager:
     """Etkin watch kayitlarini watchdog ile izler, eslesince runner'i tetikler."""
 
-    def __init__(self, db: Any, runner: Runner, logger: logging.Logger | None = None):
+    def __init__(self, db: Any, runner: Runner, logger: logging.Logger | None = None, on_fire=None):
         self.db = db
         self.runner = runner
         self.logger = logger or logging.getLogger("pc_agent.watcher")
+        self.on_fire = on_fire
         self._observer: Any = None
         self._last_fired: dict[int, float] = {}
         self._lock = threading.Lock()
@@ -130,6 +131,11 @@ class WatchManager:
             watch["instruction"].replace("{path}", src_path).replace("{text}", src_path[:2000])
         )
         auto_confirm = bool(watch.get("auto_confirm", 0))
+        if self.on_fire is not None:
+            try:
+                self.on_fire(watch, src_path, instruction)
+            except Exception:
+                self.logger.exception("Watch bildirim hatasi")
         threading.Thread(
             target=self._run_instruction,
             args=(instruction, auto_confirm, watch["id"]),

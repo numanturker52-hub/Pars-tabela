@@ -64,6 +64,30 @@ def test_handle_event_triggers_runner(monkeypatch):
     assert calls[0][1]["auto_confirm"] is True
 
 
+def test_handle_event_on_fire(monkeypatch):
+    fired: list = []
+    db = _FakeDB()
+    mgr = WatchManager(
+        db,
+        runner=lambda *a, **k: "",
+        on_fire=lambda watch, src, instr: fired.append((watch["id"], src, instr)),
+    )
+    monkeypatch.setattr(
+        "agent.watcher.threading.Thread",
+        lambda target, args, daemon, name: type("T", (), {"start": lambda self: None})(),
+    )
+    watch = {
+        "id": 8,
+        "instruction": "isle {path}",
+        "events": "created",
+        "patterns": "*",
+        "debounce_secs": 0,
+        "auto_confirm": 0,
+    }
+    mgr.handle_event(watch, r"C:\a.txt")
+    assert fired == [(8, r"C:\a.txt", r"isle C:\a.txt")]
+
+
 def test_handle_event_debounced_no_run(monkeypatch):
     calls = []
     mgr = WatchManager(_FakeDB(), runner=lambda *a, **k: calls.append(1) or "")

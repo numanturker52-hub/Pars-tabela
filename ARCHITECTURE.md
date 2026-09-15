@@ -95,6 +95,14 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - Gorunum metinleri `system_panel_snapshot` / `format_watch_card` / `format_audit_line` ile uretilir (Tk bagimsiz, testli).
 - GUI kapanisinda `scheduler.stop()` + `watcher.stop()`.
 - `auto_confirm_gui` fare/klavye/pencere onayini atlar; anahtarlar `save_user_flags` ile config.json'a yazilir.
+- `notifications` (varsayilan acik) gorev/izleyici bitince Windows toast gosterir; GUI anahtari kalici.
+
+### Bildirim ve oturum acilisi
+
+- `agent/notify.py` — `winotify` ile kisa toast; kutuphane yoksa `ok=False`.
+- `agent/startup.py` — `%APPDATA%\...\Startup\PC-Agent.cmd` yazar (`ui` = launcher, `daemon` = `--daemon`).
+- `TaskScheduler.on_complete` ve `WatchManager.on_fire` orchestrator toast'larina baglanir.
+- Araclar orchestrator'da ozel: `notify`, `enable_startup`, `disable_startup`, `startup_status`. `enable`/`disable` onay ister.
 
 ### Brain (`agent/brain.py`)
 
@@ -145,6 +153,7 @@ Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile g
 | `code_project` | Kod modu klasoru; goreli ise proje kokune baglanir |
 | `code_auto_run` | Kod yazinca otomatik calistir (varsayilan `false`) |
 | `audit_log` | Arac denetim logu (JSONL); bos = kapali |
+| `notifications` | Gorev/izleyici toast'lari (varsayilan `true`) |
 
 ## Test Stratejisi
 

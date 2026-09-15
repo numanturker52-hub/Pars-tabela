@@ -44,6 +44,18 @@ class TestNewCapabilityTools:
         d2 = check_tool("mouse_click", {}, {"auto_confirm_exec": True})
         assert d2.needs_confirm is False
 
+    def test_notify_no_confirm(self):
+        d = check_tool("notify", {"message": "x"}, {})
+        assert d.allowed is True and d.needs_confirm is False
+        d2 = check_tool("startup_status", {}, {})
+        assert d2.allowed is True and d2.needs_confirm is False
+
+    def test_startup_needs_confirm(self):
+        d = check_tool("enable_startup", {"mode": "ui"}, {})
+        assert d.allowed is True and d.needs_confirm is True
+        d2 = check_tool("disable_startup", {}, {"auto_confirm_exec": True})
+        assert d2.needs_confirm is False
+
 
 class TestShellAllowlist:
     def test_get_date_readonly(self):

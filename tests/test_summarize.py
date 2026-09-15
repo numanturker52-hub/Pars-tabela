@@ -146,3 +146,17 @@ def test_summarize_click_and_find():
     )
     assert "Tiklandi" in text
     assert "Ekranda" in text
+
+
+def test_summarize_notify_and_startup():
+    text = summarize_tool_outputs(
+        "bildirim",
+        [
+            {"ok": True, "title": "PC Agent", "message": "bitti"},
+            {"ok": True, "enabled": True, "mode": "ui", "path": r"C:\Startup\PC-Agent.cmd"},
+            {"ok": True, "removed": True, "path": r"C:\Startup\PC-Agent.cmd"},
+        ],
+    )
+    assert "Bildirim:" in text
+    assert "Windows acilisinda acik" in text
+    assert "Baslangictan kaldirildi" in text

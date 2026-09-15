@@ -330,6 +330,21 @@ class ClearIndexArgs(_StrictModel):
     path: str = ""
 
 
+class NotifyArgs(_StrictModel):
+    message: str = Field(min_length=1)
+    title: str = "PC Agent"
+
+
+class EnableStartupArgs(_StrictModel):
+    mode: Literal["ui", "daemon"] = "ui"
+
+    @field_validator("mode", mode="before")
+    @classmethod
+    def _mode(cls, v: Any) -> str:
+        s = str(v or "ui").strip().lower()
+        return s if s in ("ui", "daemon") else "ui"
+
+
 TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "list_dir": ListDirArgs,
     "read_file": ReadFileArgs,
@@ -383,6 +398,10 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "search_documents": SearchDocumentsArgs,
     "clear_index": ClearIndexArgs,
     "index_status": EmptyArgs,
+    "notify": NotifyArgs,
+    "enable_startup": EnableStartupArgs,
+    "disable_startup": EmptyArgs,
+    "startup_status": EmptyArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -438,6 +457,10 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "search_documents": "Indekslenmis belgelerde anlamsal (anlam bazli) arama yap",
     "clear_index": "Belge indeksini temizle (yol verilirse sadece o yolu)",
     "index_status": "Belge indeksi durumu (dosya/parca sayisi)",
+    "notify": "Windows masaustu bildirimi goster",
+    "enable_startup": "Windows oturum acilisinda ajanı baslat (ui veya daemon)",
+    "disable_startup": "Oturum acilisindan kaldir",
+    "startup_status": "Oturum acilisinda baslatma durumunu goster",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -479,6 +502,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "disable_watch": ["watch_id"],
     "index_documents": ["path"],
     "search_documents": ["query"],
+    "notify": ["message"],
 }
 
 

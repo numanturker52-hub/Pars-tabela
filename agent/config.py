@@ -31,6 +31,7 @@ class AgentSettings(BaseModel):
     auto_confirm_exec: bool = False
     auto_confirm_delete: bool = False
     auto_confirm_gui: bool = False
+    notifications: bool = True
     max_tool_rounds: int = Field(default=12, ge=1, le=32)
     log_file: str = "agent.log"
     audit_log: str = "audit.jsonl"
@@ -143,12 +144,19 @@ RUNTIME_FLAG_KEYS = (
     "auto_confirm_delete",
     "auto_confirm_gui",
     "voice_reply",
+    "notifications",
 )
+
+RUNTIME_FLAG_DEFAULTS = {
+    "notifications": True,
+}
 
 
 def save_user_flags(cfg: dict) -> None:
     """GUI anahtarlarini config.json'a yazar; diger ayarlari korur."""
-    flags = {key: bool(cfg.get(key, False)) for key in RUNTIME_FLAG_KEYS}
+    flags = {
+        key: bool(cfg.get(key, RUNTIME_FLAG_DEFAULTS.get(key, False))) for key in RUNTIME_FLAG_KEYS
+    }
     data: dict[str, Any] = {}
     if CONFIG_PATH.exists():
         try:

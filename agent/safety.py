@@ -203,6 +203,8 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "get_screen_size",
         "get_mouse_position",
         "list_windows",
+        "notify",
+        "startup_status",
     ):
         return SafetyDecision(True, False)
 
@@ -252,6 +254,10 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
             return SafetyDecision(True, not auto, "Yazma shell komutu")
         auto = cfg.get("auto_confirm_exec", False) or sched
         return SafetyDecision(True, not auto, "Shell komutu")
+
+    if tool_name in ("enable_startup", "disable_startup"):
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "Windows baslangic ayari")
 
     if tool_name == "open_app":
         err = validate_shell_target(args.get("target", ""))

@@ -17,11 +17,13 @@ class TaskScheduler:
         runner,
         poll_seconds: int = 15,
         scheduled_auto_confirm: bool = False,
+        on_complete=None,
     ):
         self.db = db
         self.runner = runner  # callable(instruction, auto_confirm) -> str
         self.poll_seconds = max(5, poll_seconds)
         self.scheduled_auto_confirm = scheduled_auto_confirm
+        self.on_complete = on_complete
         self.logger = logging.getLogger("pc_agent.scheduler")
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -115,6 +117,12 @@ class TaskScheduler:
             nxt_iso = nxt.isoformat(timespec="seconds") if nxt else None
             now_iso = now.isoformat(timespec="seconds")
             self.db.update_task_next_run(task_id, nxt_iso, last_run_at=now_iso)
+
+        if self.on_complete is not None:
+            try:
+                self.on_complete(task, status, result)
+            except Exception:
+                self.logger.exception("Gorev tamamlanma bildirimi hatasi")
 
     def schedule_from_parsed(self, parsed: dict, name: str = "") -> dict:
         nxt = compute_next_run(parsed["schedule_type"], parsed["schedule_value"])

@@ -20,10 +20,12 @@ from agent.db.database import Database
 from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct
 from agent.knowledge import Indexer
 from agent.learner import Learner
+from agent.notify import show_toast
 from agent.path_guard import validate_paths_in_args
 from agent.safety import check_tool, confirm_action
 from agent.schedule_parser import parse_schedule_instruction
 from agent.scheduler import TaskScheduler
+from agent.startup import disable_startup, enable_startup, startup_status
 from agent.summarize import clean_llm_answer, summarize_tool_outputs
 from agent.tool_schemas import validate_tool_args
 from agent.tools.registry import TOOL_MAP
@@ -58,8 +60,9 @@ class AgentOrchestrator:
             runner=self.run_internal,
             poll_seconds=int(cfg.get("scheduler_poll_seconds", 15)),
             scheduled_auto_confirm=bool(cfg.get("scheduled_auto_confirm", False)),
+            on_complete=self._notify_task_done,
         )
-        self.watcher = WatchManager(self.db, self.run_internal)
+        self.watcher = WatchManager(self.db, self.run_internal, on_fire=self._notify_watch_fired)
         self.indexer = Indexer(
             self.db, cfg["ollama_url"], cfg.get("embed_model", "nomic-embed-text")
         )
@@ -75,6 +78,24 @@ class AgentOrchestrator:
             fh.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
             logger.addHandler(fh)
         return logger
+
+    def _notify_task_done(self, task: dict, status: str, result: str) -> None:
+        if not self.cfg.get("notifications", True):
+            return
+        try:
+            title = f"Gorev #{task.get('id', '?')} {status}"
+            show_toast(title, str(result or "")[:180])
+        except Exception:
+            self.logger.exception("Gorev bildirimi hatasi")
+
+    def _notify_watch_fired(self, watch: dict, src_path: str, instruction: str) -> None:
+        if not self.cfg.get("notifications", True):
+            return
+        try:
+            title = f"Izleyici #{watch.get('id', '?')}"
+            show_toast(title, f"{src_path[:80]} -> {instruction[:80]}")
+        except Exception:
+            self.logger.exception("Izleyici bildirimi hatasi")
 
     def _execute_tool(self, name: str, args: dict, silent: bool = False) -> dict:
         start = time.perf_counter()
@@ -208,6 +229,43 @@ class AgentOrchestrator:
 
         if name == "index_status":
             return self.indexer.status()
+
+        if name == "notify":
+            return show_toast(args.get("title") or "PC Agent", args.get("message") or "")
+
+        if name == "startup_status":
+            return startup_status()
+
+        if name in ("enable_startup", "disable_startup"):
+            decision = check_tool(name, args, self.cfg)
+            if not decision.allowed:
+                return {"ok": False, "error": decision.reason}
+            if decision.needs_confirm:
+                auto_ok = self.auto_yes or self.cfg.get("_scheduled_auto_confirm")
+                if auto_ok:
+                    pass
+                elif silent:
+                    self._tool_errors = True
+                    return {
+                        "ok": False,
+                        "error": (
+                            "Zamanlanmis gorev onay gerektiriyor "
+                            "(scheduled_auto_confirm kapali veya etkilesim yok)"
+                        ),
+                        "error_code": "confirm_required",
+                    }
+                else:
+                    desc = f"{name}({json.dumps(args, ensure_ascii=False)}) — {decision.reason}"
+                    if not confirm_action(desc, auto_yes=False):
+                        self._tool_errors = True
+                        return {
+                            "ok": False,
+                            "error": "Kullanici iptal etti",
+                            "error_code": "user_cancelled",
+                        }
+            if name == "enable_startup":
+                return enable_startup(args.get("mode") or "ui")
+            return disable_startup()
 
         if name == "screen_describe":
             cap = screen_capture(region=args.get("region") or None)

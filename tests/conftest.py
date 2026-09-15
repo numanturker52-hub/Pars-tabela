@@ -14,6 +14,7 @@ def cfg(tmp_path):
     config["audit_log"] = str(tmp_path / "audit.jsonl")
     config["code_project"] = str(tmp_path / "code")
     config["allowed_roots"] = ["*"]
+    config["notifications"] = False
     return config
 
 

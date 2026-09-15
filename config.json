@@ -7,6 +7,7 @@
   "auto_confirm_exec": false,
   "auto_confirm_delete": false,
   "auto_confirm_gui": false,
+  "notifications": true,
   "max_tool_rounds": 12,
   "log_file": "agent.log",
   "audit_log": "audit.jsonl",

@@ -141,6 +141,18 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"Sayfa: {o['url']}\n{(o.get('content') or '')[:1200]}")
         elif "tasks" in o:
             lines.append(f"{o.get('count', 0)} zamanlanmis gorev")
+        elif "enabled" in o and "mode" in o:
+            if o.get("enabled"):
+                mode = o.get("mode") or "ui"
+                lines.append(f"Windows acilisinda acik ({mode}): {o.get('path', '')}")
+            else:
+                lines.append("Windows acilisinda kapali")
+        elif o.get("title") and "message" in o:
+            lines.append(f"Bildirim: {o.get('title')}: {o.get('message')}")
+        elif "removed" in o:
+            lines.append(
+                "Baslangictan kaldirildi" if o.get("removed") else "Baslangicta zaten yoktu"
+            )
         elif "path" in o:
             lines.append(f"Tamam: {o.get('path') or o.get('destination') or o.get('opened')}")
         else:

@@ -64,3 +64,17 @@ class TestTaskSchema:
         args, err = validate_tool_args("cancel_scheduled_task", {"task_id": "42"})
         assert err is None
         assert args["task_id"] == 42
+
+
+class TestNotifyStartupSchema:
+    def test_notify_requires_message(self):
+        _, err = validate_tool_args("notify", {"title": "x"})
+        assert err is not None
+
+    def test_startup_mode_coerced(self):
+        args, err = validate_tool_args("enable_startup", {"mode": "DAEMON"})
+        assert err is None
+        assert args["mode"] == "daemon"
+        args2, err2 = validate_tool_args("enable_startup", {})
+        assert err2 is None
+        assert args2["mode"] == "ui"

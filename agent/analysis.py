@@ -85,6 +85,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "cancel_scheduled_task",
         "enable_scheduled_task",
         "disable_scheduled_task",
+        "enable_startup",
+        "disable_startup",
         "web_search",
         "web_fetch",
         "web_research",

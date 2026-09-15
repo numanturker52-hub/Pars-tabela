@@ -138,6 +138,17 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if m:
         return [("remember", {"key": _norm(m.group(1)), "value": _norm(m.group(2))})]
 
+    m = re.match(r"(?i)(?:bildirim\s+goster|bildirim\s+göster|notify)\s+(.+)", t)
+    if m:
+        return [("notify", {"message": _norm(m.group(1))})]
+    if re.search(r"(?i)baslangica\s+ekle|windows\s+ile\s+baslat|oturumda\s+baslat", t):
+        mode = "daemon" if "daemon" in low else "ui"
+        return [("enable_startup", {"mode": mode})]
+    if re.search(r"(?i)baslangictan\s+kaldir|baslangictan\s+kaldır|oturumdan\s+kaldir", t):
+        return [("disable_startup", {})]
+    if re.search(r"(?i)baslangic\s+durumu|startup\s+status", t):
+        return [("startup_status", {})]
+
     if "sistem bilg" in low or "system info" in low:
         return [("system_info", {})]
 
@@ -262,6 +273,9 @@ Ekran ve masaustu:
   one getir Chrome
   tikla Kaydet
   panoyu izle icin belgelerde ara {{text}}
+  bildirim goster Gorev bitti
+  baslangica ekle
+  baslangic durumu
 
 Belge indeksi / izleme:
   indeksle {pas}
@@ -317,6 +331,8 @@ Ekran ve masaustu
   • pencereleri listele, one getir Chrome
   • tikla Kaydet — ekrandaki yaziya tikla
   • fare/klavye (Ollama ile dogal dil)
+  • bildirim goster <metin>
+  • baslangica ekle / baslangictan kaldir / baslangic durumu
 
 Belge indeksi
   • indeksle <klasor>  — belgelerde ara <soru>

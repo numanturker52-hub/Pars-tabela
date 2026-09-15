@@ -122,6 +122,15 @@ class TestParseDirect:
         assert r[0][0] == "index_documents"
         assert "PAS" in r[0][1]["path"]
 
+    def test_notify_and_startup(self):
+        assert parse_direct("bildirim goster Gorev bitti") == [
+            ("notify", {"message": "Gorev bitti"})
+        ]
+        assert parse_direct("baslangica ekle") == [("enable_startup", {"mode": "ui"})]
+        assert parse_direct("baslangica ekle daemon") == [("enable_startup", {"mode": "daemon"})]
+        assert parse_direct("baslangictan kaldir") == [("disable_startup", {})]
+        assert parse_direct("baslangic durumu") == [("startup_status", {})]
+
     def test_recursive_hint_in_klasorundeki(self):
         r = parse_direct("pas klasorundeki dosyalari alt klasorler dahil listele")
         assert r is not None

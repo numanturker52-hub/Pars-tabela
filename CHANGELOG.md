@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.0] — 2026-09-15
+
+Kisisel kullanim: arka plan gorevleri bildirilsin, Windows acilisinda baslasin.
+
+- `notify` — Windows masaustu bildirimi (winotify; yoksa zarif hata)
+- Gorev bitince / izleyici tetiklenince otomatik toast (`notifications` ayari)
+- `enable_startup` / `disable_startup` / `startup_status` — Startup klasorune `.cmd`
+- GUI: masaustu bildirimleri ve "Windows ile baslat" anahtarlari
+- Acik komutlar: `bildirim goster ...`, `baslangica ekle`, `baslangic durumu`
+
 ## [1.7.0] — 2026-09-15
 
 Kisisel kullanim: ekrandaki yaziya tikla, panoyu izle, ayarlar kalsin.

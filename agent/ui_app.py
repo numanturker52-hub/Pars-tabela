@@ -19,6 +19,7 @@ from agent.config import load_config, save_user_flags
 from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
+from agent.startup import disable_startup, enable_startup, startup_status
 from agent.ui_confirm import ConfirmBridge
 from agent.ui_helpers import (
     format_task_card,
@@ -215,6 +216,7 @@ class PCAgentApp(ctk.CTk):
             ("Görevleri göster", "gorevler"),
             ("İzleyiciler", "izleyiciler"),
             ("İndeks durumu", "indeks durumu"),
+            ("Başlangıç durumu", "baslangic durumu"),
             ("Ne öğrendin?", "ne ogrendin"),
             ("İnternet araştır", "internette ara Python 3.12 yenilikleri"),
             ("Kod modu", "kod modu"),
@@ -278,11 +280,31 @@ class PCAgentApp(ctk.CTk):
             side,
             text="GUI (fare/klavye) otomatik onay",
             font=ctk.CTkFont(size=11),
-            command=self._sync_settings,
         )
         self.sw_auto_gui.pack(anchor="w", padx=16, pady=2)
         if self.cfg.get("auto_confirm_gui"):
             self.sw_auto_gui.select()
+        self.sw_auto_gui.configure(command=self._sync_settings)
+
+        self.sw_notify = ctk.CTkSwitch(
+            side,
+            text="Masaüstü bildirimleri",
+            font=ctk.CTkFont(size=11),
+        )
+        self.sw_notify.pack(anchor="w", padx=16, pady=2)
+        if self.cfg.get("notifications", True):
+            self.sw_notify.select()
+        self.sw_notify.configure(command=self._sync_settings)
+
+        self.sw_startup = ctk.CTkSwitch(
+            side,
+            text="Windows ile başlat",
+            font=ctk.CTkFont(size=11),
+        )
+        self.sw_startup.pack(anchor="w", padx=16, pady=2)
+        if startup_status().get("enabled"):
+            self.sw_startup.select()
+        self.sw_startup.configure(command=self._toggle_startup)
 
         ctk.CTkButton(
             side,
@@ -694,8 +716,16 @@ class PCAgentApp(ctk.CTk):
         self.cfg["auto_confirm_exec"] = bool(self.sw_auto_exec.get())
         if hasattr(self, "sw_auto_gui"):
             self.cfg["auto_confirm_gui"] = bool(self.sw_auto_gui.get())
+        if hasattr(self, "sw_notify"):
+            self.cfg["notifications"] = bool(self.sw_notify.get())
         self.agent.cfg = self.cfg
         save_user_flags(self.cfg)
+
+    def _toggle_startup(self):
+        if bool(self.sw_startup.get()):
+            enable_startup("ui")
+        else:
+            disable_startup()
 
     def _toggle_voice_reply(self):
         self._voice_reply = bool(self.sw_voice.get())

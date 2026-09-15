@@ -76,6 +76,29 @@ def test_overlap_prevention_skips_running_task(cfg, agent):
     assert executed == [task_id]
 
 
+def test_on_complete_callback(cfg, agent):
+    seen: list = []
+    sched = TaskScheduler(
+        agent.db,
+        runner=lambda *a, **k: "ok",
+        poll_seconds=5,
+        scheduled_auto_confirm=True,
+        on_complete=lambda task, status, result: seen.append((task["id"], status, result)),
+    )
+    future = datetime.now().isoformat(timespec="seconds")
+    task_id = agent.db.add_task(
+        instruction="help",
+        schedule_type="once",
+        schedule_value=future,
+        auto_confirm=True,
+        next_run_at=future,
+    )
+    task = agent.db.get_task(task_id)
+    assert task is not None
+    sched._run_task(task)
+    assert seen == [(task_id, "ok", "ok")]
+
+
 def test_scheduled_delete_requires_confirm(cfg):
     agent = AgentOrchestrator(cfg, auto_yes=False)
     sched = TaskScheduler(agent.db, runner=agent.run_internal, poll_seconds=5)
