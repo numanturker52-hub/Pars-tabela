@@ -49,6 +49,7 @@ class AgentOrchestrator:
         self._last_tool_error: dict | None = None
         self._analysis_readonly = False
         self._current_tools: list[tuple[str, dict]] = []
+        self._current_source = "manual"
         self.scheduler = TaskScheduler(
             self.db,
             runner=self.run_internal,
@@ -77,6 +78,8 @@ class AgentOrchestrator:
             ok=result.get("ok") if isinstance(result, dict) else None,
             error_code=result.get("error_code") if isinstance(result, dict) else None,
             duration_ms=duration_ms,
+            source=getattr(self, "_current_source", "manual"),
+            silent=silent,
         )
         return result
 
@@ -206,6 +209,7 @@ class AgentOrchestrator:
         strict_mode = self._is_strict_analysis_mode(instruction)
         self._analysis_readonly = strict_mode or self._is_analysis_readonly_mode(instruction)
         self._current_tools = []
+        self._current_source = source
         self._tool_errors = False
         self._last_run_success = True
         self._last_tool_error = None

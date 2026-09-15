@@ -117,7 +117,7 @@ Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile g
 
 ### Denetim logu (`agent/audit.py`)
 
-`AuditLog` her arac yurutmesini JSONL satiri olarak yazar (`tool, args, ok, error_code, duration_ms`). Hassas/buyuk alanlar kirpilir. Orchestrator `_execute_tool` sarmalayici olarak sureyi olcer ve kaydeder. Hem `agent.log` (RotatingFileHandler) hem `audit.jsonl` boyut tabanli dondurulur (2 MB, 3 yedek).
+`AuditLog` her arac yurutmesini JSONL satiri olarak yazar (`tool, args, ok, error_code, duration_ms, source, silent`). `source` cagri baglamini (manual/scheduled/task#N) belirtir. Hassas/buyuk alanlar kirpilir. Orchestrator `_execute_tool` sarmalayici olarak sureyi olcer ve kaydeder. Hem `agent.log` (RotatingFileHandler) hem `audit.jsonl` boyut tabanli dondurulur (2 MB, 3 yedek).
 
 ## CI
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.18] — 2026-09-15
+
+### Gozlemlenebilirlik / Guvenlik
+- Denetim logu artik kaynak baglamini kaydeder: `source` (manual / scheduled / task#N)
+  ve `silent`. Otonom/zamanlanmis arac yurutmelerini etkilesimliden ayirt eder.
+
 ## [1.1.17] — 2026-09-15
 
 ### Guvenilirlik / Operasyon

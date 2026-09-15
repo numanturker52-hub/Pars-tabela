@@ -57,3 +57,13 @@ def test_orchestrator_writes_audit(agent):
         rows = [json.loads(x) for x in f if x.strip()]
     assert any(r["tool"] == "list_scheduled_tasks" and r["ok"] is True for r in rows)
     assert all("duration_ms" in r for r in rows)
+
+
+def test_audit_records_source_context(agent):
+    agent._current_source = "task#7"
+    agent._execute_tool("list_scheduled_tasks", {}, silent=True)
+    with open(agent.cfg["audit_log"], encoding="utf-8") as f:
+        rows = [json.loads(x) for x in f if x.strip()]
+    row = next(r for r in rows if r["tool"] == "list_scheduled_tasks")
+    assert row["source"] == "task#7"
+    assert row["silent"] is True
