@@ -10,6 +10,11 @@ _SPECIAL = {
     "enable_scheduled_task",
     "disable_scheduled_task",
     "screen_describe",
+    "watch_folder",
+    "list_watches",
+    "cancel_watch",
+    "enable_watch",
+    "disable_watch",
 }
 
 

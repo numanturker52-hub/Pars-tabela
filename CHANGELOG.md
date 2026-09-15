@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0] — 2026-09-15
+
+Faz 2/6: Proaktif tetikleyiciler (olay tabanli otomasyon).
+
+### Klasor izleme (watch)
+- `watch_folder` — bir klasorde dosya olayinda (created/modified/deleted...)
+  talimat calistir; talimatta `{path}` degiskeni tetikleyen dosyaya cozulur
+- `list_watches`, `cancel_watch`, `enable_watch`, `disable_watch`
+- Desen filtresi (`*.txt,*.png`), alt klasor (recursive), debounce (tekrar bastirma)
+- Izleyiciler SQL `watches` tablosunda kalici; daemon acilista otomatik baslatir
+- Watch tetiklemeleri denetim logunda `source=watch#N` olarak gorunur
+- Yeni opsiyonel bagimlilik: `pip install -e ".[triggers]"` (watchdog)
+
 ## [1.2.0] — 2026-09-15
 
 Kisisel kullanim icin buyuk yetenek surumu (Faz 1/6): ekrani gorme + GUI otomasyonu.

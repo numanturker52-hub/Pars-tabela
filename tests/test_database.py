@@ -26,6 +26,35 @@ def test_history_add_and_context(cfg):
     assert "test instr" in ctx or ctx == "" or isinstance(ctx, str)
 
 
+def test_watch_crud(cfg):
+    db = Database(cfg["database"])
+    wid = db.add_watch(
+        path=r"C:\izle",
+        instruction="isle {path}",
+        events="created",
+        patterns="*.txt",
+        name="Test izleme",
+        recursive=True,
+        debounce_secs=10,
+    )
+    assert wid > 0
+    watches = db.list_watches()
+    row = next(w for w in watches if w["id"] == wid)
+    assert row["path"] == r"C:\izle"
+    assert row["patterns"] == "*.txt"
+    assert row["recursive"] == 1
+    assert row["enabled"] == 1
+
+    assert db.set_watch_enabled(wid, False) is True
+    assert db.list_watches(enabled_only=True) == []
+
+    db.mark_watch_fired(wid)
+    assert next(w for w in db.list_watches() if w["id"] == wid)["last_fired_at"]
+
+    assert db.delete_watch(wid) is True
+    assert all(w["id"] != wid for w in db.list_watches())
+
+
 def test_learned_facts(cfg):
     db = Database(cfg["database"])
     db.upsert_learned("preference", "theme", "dark", bump=1)

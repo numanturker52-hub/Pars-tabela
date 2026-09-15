@@ -29,6 +29,7 @@ from agent.tools.registry import TOOL_MAP
 from agent.tools.screen import screen_capture
 from agent.ui_helpers import schedule_created_hint
 from agent.voice import voice_status
+from agent.watcher import WatchManager
 
 
 class AgentOrchestrator:
@@ -57,8 +58,10 @@ class AgentOrchestrator:
             poll_seconds=int(cfg.get("scheduler_poll_seconds", 15)),
             scheduled_auto_confirm=bool(cfg.get("scheduled_auto_confirm", False)),
         )
+        self.watcher = WatchManager(self.db, self.run_internal)
         if enable_scheduler:
             self.scheduler.start()
+            self.watcher.start()
 
     def _setup_log(self, path: str) -> logging.Logger:
         logger = logging.getLogger("pc_agent")
@@ -136,6 +139,44 @@ class AgentOrchestrator:
             ok = self.db.set_task_enabled(int(args["task_id"]), False)
             return {"ok": ok}
 
+        if name == "watch_folder":
+            watch_id = self.db.add_watch(
+                path=args["path"],
+                instruction=args["instruction"],
+                events=args.get("events", "created,modified"),
+                patterns=args.get("patterns", "*"),
+                name=args.get("name", ""),
+                recursive=bool(args.get("recursive", False)),
+                debounce_secs=int(args.get("debounce_secs", 5)),
+            )
+            self.watcher.reload()
+            return {
+                "ok": True,
+                "watch_id": watch_id,
+                "path": args["path"],
+                "events": args.get("events", "created,modified"),
+                "patterns": args.get("patterns", "*"),
+            }
+
+        if name == "list_watches":
+            watches = self.db.list_watches()
+            return {"ok": True, "watches": watches, "count": len(watches)}
+
+        if name == "cancel_watch":
+            ok = self.db.delete_watch(int(args["watch_id"]))
+            self.watcher.reload()
+            return {"ok": ok, "deleted": int(args["watch_id"])}
+
+        if name == "enable_watch":
+            ok = self.db.set_watch_enabled(int(args["watch_id"]), True)
+            self.watcher.reload()
+            return {"ok": ok}
+
+        if name == "disable_watch":
+            ok = self.db.set_watch_enabled(int(args["watch_id"]), False)
+            self.watcher.reload()
+            return {"ok": ok}
+
         if name == "screen_describe":
             cap = screen_capture(region=args.get("region") or None)
             if not cap.get("ok"):
@@ -205,7 +246,7 @@ class AgentOrchestrator:
             self.cfg["_scheduled_auto_confirm"] = True
             self.auto_yes = True
         try:
-            is_scheduled = source.startswith("scheduled") or source.startswith("task#")
+            is_scheduled = source.startswith(("scheduled", "task#", "watch"))
             return self._run_core(instruction, source=source, silent=is_scheduled)
         finally:
             self.cfg["_scheduled_auto_confirm"] = prev_sched

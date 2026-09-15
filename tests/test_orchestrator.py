@@ -128,6 +128,26 @@ def test_schedule_list_command(agent):
     assert "gorev" in result.lower() or "Zamanlanmis" in result
 
 
+def test_watch_folder_tool_flow(agent, tmp_path):
+    created = agent._execute_tool(
+        "watch_folder",
+        {"path": str(tmp_path), "instruction": "isle {path}", "patterns": "*.txt"},
+    )
+    assert created["ok"] is True
+    wid = created["watch_id"]
+
+    listed = agent._execute_tool("list_watches", {})
+    assert listed["ok"] is True
+    assert any(w["id"] == wid for w in listed["watches"])
+
+    disabled = agent._execute_tool("disable_watch", {"watch_id": wid})
+    assert disabled["ok"] is True
+
+    cancelled = agent._execute_tool("cancel_watch", {"watch_id": wid})
+    assert cancelled["ok"] is True
+    assert cancelled["deleted"] == wid
+
+
 def test_summarize_web_search(agent):
     outputs = [
         {

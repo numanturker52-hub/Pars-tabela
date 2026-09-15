@@ -248,6 +248,70 @@ class Database:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    # ── Watches (proaktif tetikleyiciler) ─────────────────────
+
+    def add_watch(
+        self,
+        path: str,
+        instruction: str,
+        events: str = "created,modified",
+        patterns: str = "*",
+        name: str = "",
+        recursive: bool = False,
+        debounce_secs: int = 5,
+        auto_confirm: bool = False,
+    ) -> int:
+        now = self._now()
+        with self._connection() as c:
+            cur = c.execute(
+                "INSERT INTO watches("
+                "name, path, events, patterns, instruction, recursive, enabled, "
+                "debounce_secs, auto_confirm, created_at, updated_at"
+                ") VALUES(?,?,?,?,?,?,1,?,?,?,?)",
+                (
+                    name or instruction[:80],
+                    path,
+                    events,
+                    patterns,
+                    instruction,
+                    1 if recursive else 0,
+                    max(0, int(debounce_secs)),
+                    1 if auto_confirm else 0,
+                    now,
+                    now,
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def list_watches(self, enabled_only: bool = False) -> list[dict]:
+        q = "SELECT * FROM watches"
+        if enabled_only:
+            q += " WHERE enabled=1"
+        q += " ORDER BY id DESC"
+        with self._connection() as c:
+            rows = c.execute(q).fetchall()
+        return [dict(r) for r in rows]
+
+    def set_watch_enabled(self, watch_id: int, enabled: bool) -> bool:
+        with self._connection() as c:
+            cur = c.execute(
+                "UPDATE watches SET enabled=?, updated_at=? WHERE id=?",
+                (1 if enabled else 0, self._now(), watch_id),
+            )
+            return cur.rowcount > 0
+
+    def delete_watch(self, watch_id: int) -> bool:
+        with self._connection() as c:
+            cur = c.execute("DELETE FROM watches WHERE id=?", (watch_id,))
+            return cur.rowcount > 0
+
+    def mark_watch_fired(self, watch_id: int) -> None:
+        with self._connection() as c:
+            c.execute(
+                "UPDATE watches SET last_fired_at=? WHERE id=?",
+                (self._now(), watch_id),
+            )
+
     # ── Ogrenme (learned_facts + usage_log) ───────────────────
 
     def upsert_learned(

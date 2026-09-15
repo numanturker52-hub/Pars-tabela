@@ -69,7 +69,7 @@ def main() -> int:
 
     agent = build_orchestrator(cfg, daemon=args.daemon, yes=args.yes)
     if args.daemon:
-        print("PC Agent zamanlayici calisiyor (SQL gorevler). Durdurmak: Ctrl+C")
+        print("PC Agent zamanlayici + klasor izleyici calisiyor. Durdurmak: Ctrl+C")
         print(f"Veritabani: {cfg['database']}")
         print("Onay: scheduled_auto_confirm kapaliysa yazma/silme/shell durur.")
         try:
@@ -77,6 +77,7 @@ def main() -> int:
                 time.sleep(3600)
         except KeyboardInterrupt:
             agent.scheduler.stop()
+            agent.watcher.stop()
             print("\nZamanlayici durduruldu.")
         return 0
 

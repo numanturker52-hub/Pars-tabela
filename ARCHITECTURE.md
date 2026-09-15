@@ -67,6 +67,14 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `Brain.describe_image` — ekran goruntusunu Ollama gorsel modeline (base64) gonderir; `vision_model` config anahtari.
 - Bagimliliklar opsiyoneldir (`.[desktop]`); kurulu degilse araclar zarif hata dondurur.
 
+### Proaktif tetikleyiciler (`agent/watcher.py`)
+
+- `WatchManager` — `watchdog` ile klasor izler; dosya olayi desen+tip filtresinden gecince debounce uygulayip runner'i (`orchestrator.run_internal`, `source=watch#N`, silent) tetikler.
+- Cekirdek mantik (`event_matches`, `_should_fire`) kutuphaneden bagimsiz ve birim testli.
+- Kayitlar SQL `watches` tablosunda; araclar: `watch_folder`, `list_watches`, `cancel_watch`, `enable_watch`, `disable_watch` (orchestrator'da ozel ele alinir, her degisiklikte `reload`).
+- Daemon acilista `scheduler.start()` + `watcher.start()`; Ctrl+C ikisini de durdurur.
+- Opsiyonel bagimlilik: `.[triggers]` (watchdog).
+
 ### Brain (`agent/brain.py`)
 
 Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama yoksa `fallback.parse_direct()` devreye girer.

@@ -255,6 +255,33 @@ class WindowActionArgs(_StrictModel):
     action: Literal["minimize", "maximize", "restore", "close"]
 
 
+# --- Proaktif tetikleyiciler (watch) ---
+
+
+class WatchFolderArgs(_StrictModel):
+    path: str = Field(min_length=1)
+    instruction: str = Field(min_length=1)
+    events: str = "created,modified"
+    patterns: str = "*"
+    recursive: bool = False
+    debounce_secs: int = Field(default=5, ge=0, le=3600)
+    name: str = ""
+
+    @field_validator("debounce_secs", mode="before")
+    @classmethod
+    def _debounce(cls, v: Any) -> int:
+        return _coerce_int(v, 5)
+
+
+class WatchIdArgs(_StrictModel):
+    watch_id: int
+
+    @field_validator("watch_id", mode="before")
+    @classmethod
+    def _watch_id(cls, v: Any) -> int:
+        return int(v)
+
+
 TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "list_dir": ListDirArgs,
     "read_file": ReadFileArgs,
@@ -296,6 +323,11 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "move_window": MoveWindowArgs,
     "resize_window": ResizeWindowArgs,
     "window_action": WindowActionArgs,
+    "watch_folder": WatchFolderArgs,
+    "list_watches": EmptyArgs,
+    "cancel_watch": WatchIdArgs,
+    "enable_watch": WatchIdArgs,
+    "disable_watch": WatchIdArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -339,6 +371,11 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "move_window": "Pencereyi x,y konumuna tasi",
     "resize_window": "Pencereyi genislik,yukseklik olarak boyutlandir",
     "window_action": "Pencereyi kucult/buyut/eski hal/kapat",
+    "watch_folder": "Klasoru izle: dosya olayinda talimat calistir ({path} kullanilabilir)",
+    "list_watches": "Tanimli klasor izleyicilerini listele",
+    "cancel_watch": "Klasor izleyiciyi sil",
+    "enable_watch": "Klasor izleyiciyi aktif et",
+    "disable_watch": "Klasor izleyiciyi durdur",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -371,6 +408,10 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "move_window": ["title", "x", "y"],
     "resize_window": ["title", "width", "height"],
     "window_action": ["title", "action"],
+    "watch_folder": ["path", "instruction"],
+    "cancel_watch": ["watch_id"],
+    "enable_watch": ["watch_id"],
+    "disable_watch": ["watch_id"],
 }
 
 

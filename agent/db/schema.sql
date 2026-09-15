@@ -69,3 +69,22 @@ CREATE TABLE IF NOT EXISTS usage_log (
 
 CREATE INDEX IF NOT EXISTS idx_learned_type ON learned_facts(fact_type, hit_count DESC);
 CREATE INDEX IF NOT EXISTS idx_usage_path ON usage_log(path_used, created_at DESC);
+
+-- Proaktif tetikleyiciler: bir klasorde degisiklik olunca talimat calistir
+CREATE TABLE IF NOT EXISTS watches (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL DEFAULT '',
+    path          TEXT NOT NULL,
+    events        TEXT NOT NULL DEFAULT 'created,modified',
+    patterns      TEXT NOT NULL DEFAULT '*',
+    instruction   TEXT NOT NULL,
+    recursive     INTEGER NOT NULL DEFAULT 0,
+    enabled       INTEGER NOT NULL DEFAULT 1,
+    debounce_secs INTEGER NOT NULL DEFAULT 5,
+    auto_confirm  INTEGER NOT NULL DEFAULT 0,
+    last_fired_at TEXT,
+    created_at    TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_watches_enabled ON watches(enabled);
