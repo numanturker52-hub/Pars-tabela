@@ -200,6 +200,18 @@ class TestParseDirect:
         assert parse_direct("gecici dosyalari sil") == [("empty_temp", {})]
         assert parse_direct("gorev yoneticisi") == [("open_app", {"target": "taskmgr"})]
         assert parse_direct("hesap makinesi") == [("open_app", {"target": "calc"})]
+        assert parse_direct("kamera") == [
+            ("open_app", {"target": "microsoft.windows.camera:"}),
+        ]
+        assert parse_direct("takvim ac") == [("open_app", {"target": "outlookcal:"})]
+        assert parse_direct("not defteri") == [("open_app", {"target": "notepad"})]
+        assert parse_direct("paint") == [("open_app", {"target": "mspaint"})]
+        assert parse_direct("yapiskan notlar") == [("open_app", {"target": "stikynot:"})]
+        assert parse_direct("saat uygulamasi") == [("open_app", {"target": "ms-clock:"})]
+        assert parse_direct("posta") == [("open_app", {"target": "outlookmail:"})]
+        assert parse_direct("notepad ile ac rapor.txt") == [
+            ("open_with", {"app": "notepad", "path": "rapor.txt"}),
+        ]
         assert parse_direct("disk durumu") == [("disk_usage", {})]
         assert parse_direct("bos alan") == [("disk_usage", {})]
         assert parse_direct("icerigi kopyala rapor.txt") == [

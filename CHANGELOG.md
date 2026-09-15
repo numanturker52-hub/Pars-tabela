@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.0] — 2026-09-15
+
+Sesle kamera, takvim, not defteri, paint, notlar, posta.
+
+- `ajan kamera` / `takvim` / `not defteri` / `paint`
+- `ajan yapiskan notlar` / `saat uygulamasi` / `posta`
+
 ## [1.31.0] — 2026-09-15
 
 Sesle koyu/acik tema ve Wi-Fi kes/baglan.

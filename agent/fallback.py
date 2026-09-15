@@ -676,17 +676,43 @@ def parse_shortcut(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+_QUICK_APPS: tuple[tuple[str, str], ...] = (
+    (
+        r"(?i)^(?:g[oö]rev\s*y[oö]neticisi|task\s*mgr|taskmgr)(?:\s+(?:ac|aç|open))?$",
+        "taskmgr",
+    ),
+    (r"(?i)^(?:hesap\s*makinesi|calculator)(?:\s+(?:ac|aç|open))?$", "calc"),
+    (r"(?i)^(?:windows\s+)?ayarlar(?:[iı])?(?:\s+(?:ac|aç|open))?$", "ms-settings:"),
+    (
+        r"(?i)^(?:kamera|kameray[iı]|camera)(?:\s+(?:ac|aç|open))?$",
+        "microsoft.windows.camera:",
+    ),
+    (r"(?i)^(?:takvim|takvimi|calendar)(?:\s+(?:ac|aç|open))?$", "outlookcal:"),
+    (r"(?i)^(?:not\s*defteri|notepad)(?:\s+(?:ac|aç|open))?$", "notepad"),
+    (r"(?i)^(?:paint)(?:\s+(?:ac|aç|open))?$", "mspaint"),
+    (
+        r"(?i)^(?:yapiskan\s+notlar|yapışkan\s+notlar|sticky\s+notes?)(?:\s+(?:ac|aç|open))?$",
+        "stikynot:",
+    ),
+    (
+        r"(?i)^(?:foto\s+uygulamas[iı]|photos?)(?:\s+(?:ac|aç|open))?$",
+        "ms-photos:",
+    ),
+    (
+        r"(?i)^(?:saat\s+uygulamas[iı]|alarmlar(?:[iı])?|kronometre)(?:\s+(?:ac|aç|open))?$",
+        "ms-clock:",
+    ),
+    (r"(?i)^(?:posta|eposta|e-posta|mail)(?:\s+(?:ac|aç|open))?$", "outlookmail:"),
+)
+
+
 def parse_quick_app(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
-    if re.match(
-        r"(?i)^(?:g[oö]rev\s*y[oö]neticisi|task\s*mgr|taskmgr)(?:\s+(?:ac|aç|open))?$",
-        t,
-    ):
-        return [("open_app", {"target": "taskmgr"})]
-    if re.match(r"(?i)^(?:hesap\s*makinesi|calculator)(?:\s+(?:ac|aç|open))?$", t):
-        return [("open_app", {"target": "calc"})]
-    if re.match(r"(?i)^(?:windows\s+)?ayarlar(?:[iı])?(?:\s+(?:ac|aç|open))?$", t):
-        return [("open_app", {"target": "ms-settings:"})]
+    if not t:
+        return None
+    for pat, target in _QUICK_APPS:
+        if re.match(pat, t):
+            return [("open_app", {"target": target})]
     return None
 
 
@@ -1824,6 +1850,9 @@ Dosya ve klasor
 
 Program ve sistem
   • Program ac, PowerShell/CMD calistir
+  • gorev yoneticisi / hesap makinesi / ayarlar
+  • kamera / takvim / not defteri / paint / yapiskan notlar
+  • saat uygulamasi / posta
   • Sistem bilgisi, surec listesi, pano okuma/yazma
 
 Zamanlama
