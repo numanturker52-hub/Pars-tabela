@@ -209,6 +209,21 @@ class TestParseDirect:
         assert parse_direct("yapiskan notlar") == [("open_app", {"target": "stikynot:"})]
         assert parse_direct("saat uygulamasi") == [("open_app", {"target": "ms-clock:"})]
         assert parse_direct("posta") == [("open_app", {"target": "outlookmail:"})]
+        assert parse_direct("terminal") == [("open_app", {"target": "wt"})]
+        assert parse_direct("windows terminal") == [("open_app", {"target": "wt"})]
+        assert parse_direct("komut satiri") == [("open_app", {"target": "cmd"})]
+        assert parse_direct("powershell") == [("open_app", {"target": "powershell"})]
+        assert parse_direct("powershell ac") == [("open_app", {"target": "powershell"})]
+        assert parse_direct("denetim masasi") == [("open_app", {"target": "control"})]
+        assert parse_direct("cihaz yoneticisi") == [("open_app", {"target": "devmgmt.msc"})]
+        assert parse_direct("ust klasor") == [("press_keys", {"keys": "alt+up"})]
+        assert parse_direct("ozellikler") == [("press_keys", {"keys": "alt+enter"})]
+        assert parse_direct("seciliyi adlandir") == [("press_keys", {"keys": "f2"})]
+        assert parse_direct("rapor.txt ozellikleri") == [("file_info", {"path": "rapor.txt"})]
+        assert parse_direct("ps: Get-Date") == [
+            ("run_powershell", {"command": "Get-Date"}),
+        ]
+        assert parse_direct("cmd: echo hi") == [("run_cmd", {"command": "echo hi"})]
         assert parse_direct("windows ara spotify") == [
             ("start_menu_search", {"query": "spotify"}),
         ]

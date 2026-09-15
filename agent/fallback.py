@@ -703,6 +703,29 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         "ms-clock:",
     ),
     (r"(?i)^(?:posta|eposta|e-posta|mail)(?:\s+(?:ac|aç|open))?$", "outlookmail:"),
+    (
+        r"(?i)^(?:(?:windows\s+)?terminal|wt)(?:\s+(?:ac|aç|open))?$",
+        "wt",
+    ),
+    (
+        r"(?i)^(?:komut\s+sat[iı]r[iı]|cmd)(?:\s+(?:ac|aç|open))?$",
+        "cmd",
+    ),
+    (
+        r"(?i)^(?:powershell(?:\s+penceresi)?|windows\s+powershell)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "powershell",
+    ),
+    (
+        r"(?i)^(?:denetim\s+masas[iı]|kontrol\s+paneli|control\s+panel)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "control",
+    ),
+    (
+        r"(?i)^(?:cihaz\s+y[oö]neticisi|device\s+manager)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "devmgmt.msc",
+    ),
 )
 
 
@@ -916,6 +939,15 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:onceki\s+ekran|önceki\s+ekran)$", "win+shift+left"),
         (r"(?i)^(?:projeksiyon|yansit|yansıt|win\s*\+?\s*p)$", "win+p"),
         (r"(?i)^(?:pencereyi\s+kapat|aktif\s+pencereyi\s+kapat|alt\s*\+?\s*f4)$", "alt+f4"),
+        (r"(?i)^(?:ust\s+klas(?:o|ö)r|üst\s+klasör|ust\s+dizine(?:\s+cik)?|"
+         r"üst\s+dizine(?:\s+çık)?|bir\s+ust(?:\s+klas(?:o|ö)r)?|"
+         r"bir\s+üst(?:\s+klasör)?)$", "alt+up"),
+        (r"(?i)^(?:(?:seciliyi\s+|seçiliyi\s+)?ozellikler(?:i)?|"
+         r"(?:seciliyi\s+|seçiliyi\s+)?özellikler(?:i)?|"
+         r"ozellikleri\s+goster|özellikleri\s+göster)$", "alt+enter"),
+        (r"(?i)^(?:seciliyi\s+(?:yeniden\s+)?adland[iı]r|"
+         r"seçiliyi\s+(?:yeniden\s+)?adlandır|adi\s+duzenle|adı\s+düzenle|"
+         r"f2)$", "f2"),
         (r"(?i)^(?:satir\s+basi|satır\s+başı|basa\s+git|başa\s+git)$", "home"),
         (r"(?i)^(?:satir\s+sonu|satır\s+sonu)$", "end"),
         (r"(?i)^(?:kopyala)$", "ctrl+c"),
@@ -1877,6 +1909,8 @@ Program ve sistem
   • gorev yoneticisi / hesap makinesi / ayarlar
   • kamera / takvim / not defteri / paint / yapiskan notlar
   • saat uygulamasi / posta
+  • terminal / komut satiri / powershell
+  • denetim masasi / cihaz yoneticisi
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
 
@@ -1918,6 +1952,7 @@ Ses
   • sola yasla / pencereyi kapla / diger ekrana / pencereyi kapat
   • gizli pencere / favoriler / sayfa gecmisi
   • kesit al / hizli ayarlar / emoji / sonraki sekme / ekran kaydi
+  • ust klasor / ozellikler / seciliyi adlandir
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git

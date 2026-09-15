@@ -231,6 +231,9 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "win+shift+left": "Önceki ekran",
                 "win+p": "Projeksiyon",
                 "alt+f4": "Pencere kapatıldı",
+                "alt+up": "Üst klasör",
+                "alt+enter": "Özellikler",
+                "f2": "Adlandır",
                 "home": "Satır başı",
                 "end": "Satır sonu",
             }.get(keys, f"Tuş: {keys}")

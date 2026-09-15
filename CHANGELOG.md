@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.0] — 2026-09-15
+
+Sesle terminal, denetim masasi ve gezgin (ust klasor, ozellikler).
+
+- `ajan terminal` / `komut satiri` / `powershell`
+- `ajan denetim masasi` / `cihaz yoneticisi`
+- `ajan ust klasor` / `ozellikler` / `seciliyi adlandir`
+
 ## [1.34.0] — 2026-09-15
 
 Sesle kesit, hizli ayarlar, emoji, sekme ve ekran kaydi.
