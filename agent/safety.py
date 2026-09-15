@@ -236,6 +236,9 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     if tool_name == "delete_path":
         auto = cfg.get("auto_confirm_delete", False)
         return SafetyDecision(True, not auto, "Silme islemi")
+    if tool_name == "empty_recycle_bin":
+        auto = cfg.get("auto_confirm_delete", False)
+        return SafetyDecision(True, not auto, "Geri donusum kutusunu bosalt")
 
     if tool_name in ("run_powershell", "run_cmd"):
         command = args.get("command", "")

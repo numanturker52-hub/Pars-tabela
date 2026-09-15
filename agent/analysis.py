@@ -74,6 +74,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "copy_path",
         "move_path",
         "delete_path",
+        "empty_recycle_bin",
+        "lock_workstation",
         "create_dir",
         "run_powershell",
         "run_cmd",

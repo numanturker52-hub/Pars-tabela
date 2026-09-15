@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.16.0] — 2026-09-15
+
+Takip: oku/sil/tasi; geri donusum kutusu.
+
+- `ikinciyi oku` / `ikinciyi sil` / `bunu masaustune tasi`
+- `geri donusum kutusunu ac` / `geri donusumu bosalt` (onay)
+- Liste klasoruyken `bunu sil` belirsizdir; ogeli soyle (`2. sil`)
+
 ## [1.15.0] — 2026-09-15
 
 Listeledikten sonra takip et; sohbet kalsin; oturumu kilitle.

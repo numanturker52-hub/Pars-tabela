@@ -62,3 +62,4 @@ def test_open_app_target_restricted(cfg, tmp_path):
 def test_clipboard_sentinel_skips_path_guard(cfg):
     cfg["allowed_roots"] = [r"C:\sandbox"]
     assert validate_paths_in_args("watch_folder", {"path": "clipboard"}, cfg) is None
+    assert validate_paths_in_args("open_app", {"target": "shell:RecycleBinFolder"}, cfg) is None

@@ -285,6 +285,14 @@ def lock_workstation() -> dict:
         return _fail("lock_failed", str(e))
 
 
+def empty_recycle_bin() -> dict:
+    """Geri donusum kutusunu bosalt (onay gerektirir)."""
+    r = run_powershell("Clear-RecycleBin -Force -ErrorAction SilentlyContinue")
+    if r.get("ok"):
+        r["emptied"] = True
+    return r
+
+
 def system_info() -> dict:
     return run_powershell(
         "Get-CimInstance Win32_OperatingSystem | "

@@ -119,6 +119,7 @@ TOOL_PROGRESS: dict[str, str] = {
     "activate_window": "Pencere öne getiriliyor",
     "window_action": "Pencere",
     "lock_workstation": "Oturum kilitleniyor",
+    "empty_recycle_bin": "Geri dönüşüm boşaltılıyor",
     "index_documents": "İndeksleniyor",
     "search_documents": "Belgelerde aranıyor",
 }
@@ -145,6 +146,7 @@ TOOL_DID: dict[str, str] = {
     "activate_window": "pencere odaklama",
     "window_action": "pencere",
     "lock_workstation": "oturum kilitleme",
+    "empty_recycle_bin": "geri dönüşüm boşaltma",
     "index_documents": "indeksleme",
     "search_documents": "belge arama",
 }

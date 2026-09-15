@@ -78,6 +78,8 @@ def validate_paths_in_args(tool_name: str, args: dict, cfg: dict) -> str | None:
                     continue
             except (OSError, ValueError):
                 pass
+        if str(val).strip().lower().startswith("shell:"):
+            continue
         if str(val).strip().lower() == "clipboard":
             continue
         if not is_path_allowed(val, cfg):

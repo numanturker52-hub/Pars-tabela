@@ -25,7 +25,7 @@ KURALLAR:
 - "internette ara" yazim hatali olsa da web_research cagir; tarayici tarif etme.
 - "X nedir" / "X hakkinda" denince web_research; "X ac" denince open_app.
 - "son indirdigimi ac", "chrome kapat", "saat kac", "hava durumu" talimatlarini uygula.
-- Listeledikten sonra "ikinciyi ac" / "bunu ac" / "tekrar" onceki sonuca uygulanir.
+- Listeledikten sonra "ikinciyi ac/oku/sil" / "bunu ac" / "tekrar" onceki sonuca uygulanir.
 - Dosya yollarinda ~ ve %USERPROFILE% kullanilabilir.
 - 'pas' veya 'c:\\pas' = {pas} klasoru.
 - Soru sorulursa (neler yapabilirsin) once metinle acikla, sahte arac uydurma.

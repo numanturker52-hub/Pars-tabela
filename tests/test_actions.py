@@ -263,3 +263,14 @@ def test_lock_workstation_ok(monkeypatch):
     res = lock_workstation()
     assert res["ok"] is True
     assert res.get("locked") is True
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_empty_recycle_bin(mock_ps):
+    from agent.tools.actions import empty_recycle_bin
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = empty_recycle_bin()
+    assert res["ok"] is True
+    assert res.get("emptied") is True
+    mock_ps.assert_called_once()

@@ -136,6 +136,10 @@ class TestParseDirect:
     def test_lock_workstation_cmd(self):
         assert parse_direct("bilgisayari kilitle") == [("lock_workstation", {})]
         assert parse_direct("oturumu kilitle") == [("lock_workstation", {})]
+        assert parse_direct("geri donusum kutusunu ac") == [
+            ("open_app", {"target": "shell:RecycleBinFolder"})
+        ]
+        assert parse_direct("geri donusumu bosalt") == [("empty_recycle_bin", {})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
@@ -260,3 +264,13 @@ def test_parse_followup_ordinal_and_copy():
     assert copy[0][1]["source"] == r"C:\t\a.txt"
     dest = copy[0][1]["destination"]
     assert "Desktop" in dest or "masaustu" in dest.lower()
+    assert parse_followup("ikinciyi oku", items, last) == [
+        ("read_file", {"path": r"C:\t\b.txt"}),
+    ]
+    assert parse_followup("ikinciyi sil", items, last) == [
+        ("delete_path", {"path": r"C:\t\b.txt"}),
+    ]
+    moved = parse_followup("masaustune tasi", items, r"C:\t\a.txt")
+    assert moved is not None
+    assert moved[0][0] == "move_path"
+    assert parse_followup("bunu sil", items, last) is None

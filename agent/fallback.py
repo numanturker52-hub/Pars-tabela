@@ -204,18 +204,33 @@ def is_retry_instruction(instruction: str) -> bool:
 
 def is_followup_phrase(instruction: str) -> bool:
     t = instruction.strip().rstrip("?.!")
-    if re.match(r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ac|aç|open|goster|göster)$", t):
+    if re.match(
+        r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ac|aç|open|goster|göster|oku|read|sil|delete)$",
+        t,
+    ):
         return True
-    if re.match(r"(?i)^\d+\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*(?:ac|aç|open)$", t):
+    if re.match(
+        r"(?i)^\d+\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*(?:ac|aç|open|oku|sil)$",
+        t,
+    ):
         return True
     if re.match(
         r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
         r"besinci|beşinci|sonuncu|son)"
-        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*(?:ac|aç|open|goster|göster)$",
+        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*(?:ac|aç|open|goster|göster|oku|read|sil|delete)$",
         t,
     ):
         return True
-    if re.search(r"(?i)(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)\s+kopyala$", t):
+    if re.search(
+        r"(?i)(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)\s+"
+        r"(?:kopyala|tasi|taşı)$",
+        t,
+    ):
+        return True
+    if re.match(
+        r"(?i)^(?:kopyala|tasi|taşı)\s+(?:masaustune|masaüstüne|desktop['’]?e|indirilenlere)$",
+        t,
+    ):
         return True
     return False
 
@@ -224,10 +239,37 @@ def _item_path(item: dict) -> str:
     return str(item.get("path") or item.get("name") or "")
 
 
+def _dest_alias(word: str) -> str:
+    w = word.lower()
+    if "masa" in w or "desktop" in w:
+        return "masaustu"
+    return "indirilenler"
+
+
 def _copy_to_alias(src: str, alias: str) -> list[tuple[str, dict]]:
     dest_dir = resolve_path(alias)
     dest = str(Path(dest_dir) / Path(src).name)
     return [("copy_path", {"source": src, "destination": dest})]
+
+
+def _move_to_alias(src: str, alias: str) -> list[tuple[str, dict]]:
+    dest_dir = resolve_path(alias)
+    dest = str(Path(dest_dir) / Path(src).name)
+    return [("move_path", {"source": src, "destination": dest})]
+
+
+def _tools_for_verb(verb: str, path: str) -> list[tuple[str, dict]]:
+    v = verb.lower()
+    if v in {"ac", "aç", "open", "goster", "göster"}:
+        return [("open_app", {"target": path})]
+    if v in {"oku", "read"}:
+        return [("read_file", {"path": path})]
+    if v in {"sil", "delete"}:
+        return [("delete_path", {"path": path})]
+    return []
+
+
+_FOLLOW_VERB = r"(ac|aç|open|goster|göster|oku|read|sil|delete)"
 
 
 def parse_followup(
@@ -235,32 +277,37 @@ def parse_followup(
     items: list[dict] | None = None,
     last_path: str | None = None,
 ) -> list[tuple[str, dict]] | None:
-    """Onceki liste/dosyaya atif: ikinciyi ac, bunu masaustune kopyala."""
+    """Onceki liste/dosyaya atif: ikinciyi ac/oku/sil, bunu masaustune tasi."""
     t = instruction.strip().rstrip("?.!")
     if not t:
         return None
     items = list(items or [])
 
+    m = re.match(rf"(?i)^(?:bunu|onu|sunu|şunu)\s+{_FOLLOW_VERB}$", t)
+    if m:
+        if not last_path:
+            return None
+        verb = m.group(1)
+        if verb.lower() in {"sil", "delete", "oku", "read"} and items:
+            p = Path(last_path)
+            if not p.suffix:
+                return None
+        return _tools_for_verb(verb, last_path)
+
     m = re.match(
-        r"(?i)^(?:bunu|onu|sunu|şunu)\s+(?:ac|aç|open|goster|göster)$",
+        rf"(?i)^(\d+)\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s+{_FOLLOW_VERB}$",
         t,
     )
-    if m:
-        if last_path:
-            return [("open_app", {"target": last_path})]
-        return None
-
-    m = re.match(r"(?i)^(\d+)\s*[\.)]\s*(?:yi|yı|yu|yü|sini)?\s*(?:ac|aç|open)$", t)
     if m and items:
         idx = int(m.group(1)) - 1
         if 0 <= idx < len(items):
-            return [("open_app", {"target": _item_path(items[idx])})]
+            return _tools_for_verb(m.group(2), _item_path(items[idx]))
         return None
 
     m = re.match(
-        r"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
-        r"besinci|beşinci|sonuncu|son)"
-        r"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s*(?:ac|aç|open|goster|göster)$",
+        rf"(?i)^(ilk|birinci|ikinci|ucuncu|üçüncü|dorduncu|dördüncü|"
+        rf"besinci|beşinci|sonuncu|son)"
+        rf"(?:ini|yi|yı|yu|yü|sunu|sünü|unu)?\s+{_FOLLOW_VERB}$",
         t,
     )
     if m and items:
@@ -271,22 +318,30 @@ def parse_followup(
             item = items[idx]
         else:
             return None
-        return [("open_app", {"target": _item_path(item)})]
+        return _tools_for_verb(m.group(2), _item_path(item))
 
     m = re.match(
-        r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?(?:masaustune|masaüstüne|desktop['’]?e)\s+kopyala$",
+        r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?"
+        r"(masaustune|masaüstüne|desktop['’]?e|indirilenlere)\s+"
+        r"(kopyala|tasi|taşı)$",
+        t,
+    ) or re.match(
+        r"(?i)^(kopyala|tasi|taşı)\s+"
+        r"(masaustune|masaüstüne|desktop['’]?e|indirilenlere)$",
         t,
     )
     if m and last_path:
-        return _copy_to_alias(last_path, "masaustu")
-    m = re.match(
-        r"(?i)^(?:(?:bunu|onu|sunu|şunu)\s+)?(?:indirilenlere)\s+kopyala$",
-        t,
-    )
-    if m and last_path:
-        return _copy_to_alias(last_path, "indirilenler")
+        a, b = m.group(1).lower(), m.group(2).lower()
+        if a in {"kopyala", "tasi", "taşı"}:
+            verb, destw = a, b
+        else:
+            destw, verb = a, b
+        alias = _dest_alias(destw)
+        if verb in {"tasi", "taşı"}:
+            return _move_to_alias(last_path, alias)
+        return _copy_to_alias(last_path, alias)
 
-    m = re.match(r"(?i)^(.+?)\s+(?:ac|aç|open)$", t)
+    m = re.match(rf"(?i)^(.+?)\s+{_FOLLOW_VERB}$", t)
     if m and items:
         needle = _norm(m.group(1)).lower()
         if needle in {"bunu", "onu", "sunu", "şunu"}:
@@ -294,10 +349,8 @@ def parse_followup(
         for it in items:
             name = str(it.get("name") or "").lower()
             stem = Path(name).stem.lower()
-            if needle == name or needle == stem:
-                return [("open_app", {"target": _item_path(it)})]
-            if len(needle) >= 3 and name.startswith(needle):
-                return [("open_app", {"target": _item_path(it)})]
+            if needle == name or needle == stem or (len(needle) >= 3 and name.startswith(needle)):
+                return _tools_for_verb(m.group(2), _item_path(it))
     return None
 
 
@@ -427,6 +480,13 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         t,
     ):
         return [("lock_workstation", {})]
+
+    if re.search(r"(?i)geri\s+d[oö]n[uü][sş][uü]m.*bo[sş]alt|recycle.*empty", t):
+        return [("empty_recycle_bin", {})]
+    if re.search(r"(?i)geri\s+d[oö]n[uü][sş][uü]m|cop\s+kutusu|recycle\s*bin", t) and re.search(
+        r"(?i)\b(?:ac|aç|open|goster|göster)\b", t
+    ):
+        return [("open_app", {"target": "shell:RecycleBinFolder"})]
 
     # oku / read
     m = re.match(r"(?i)(?:oku|read)\s+(.+)", t)
@@ -627,8 +687,10 @@ Ekran ve masaustu:
   ekran goruntusu al
   indirilenleri listele
   son indirdigimi ac
-  ikinciyi ac / bunu ac / tekrar
-  bunu masaustune kopyala
+  ikinciyi ac / ikinciyi oku / ikinciyi sil
+  bunu masaustune kopyala / tasi
+  geri donusum kutusunu ac
+  geri donusumu bosalt
   bilgisayari kilitle
   chrome kapat
   saat kac
@@ -683,8 +745,9 @@ Ozel yollar
   • pas = {pas} | indirilenler = Downloads | masaustu = Desktop
   • indirilenleri listele / masaustunu ac / belgeleri goster
   • son indirdigimi ac / son pdf'i ac
-  • ikinciyi ac / bunu ac / tekrar
-  • bunu masaustune kopyala
+  • ikinciyi ac / oku / sil  /  tekrar
+  • bunu masaustune kopyala / tasi
+  • geri donusum kutusunu ac / bosalt
   • bilgisayari kilitle
   • <klasor> icinde ne var  /  <klasor> klasorunu ac
   • chrome kapat

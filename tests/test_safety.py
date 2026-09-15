@@ -51,6 +51,10 @@ class TestNewCapabilityTools:
         assert d2.allowed is True and d2.needs_confirm is False
         d_lock = check_tool("lock_workstation", {}, {})
         assert d_lock.allowed is True and d_lock.needs_confirm is False
+        d_bin = check_tool("empty_recycle_bin", {}, {})
+        assert d_bin.allowed is True and d_bin.needs_confirm is True
+        d_bin2 = check_tool("empty_recycle_bin", {}, {"auto_confirm_delete": True})
+        assert d_bin2.needs_confirm is False
         d3 = check_tool("remind", {"message": "kahve", "minutes": 5}, {})
         assert d3.allowed is True and d3.needs_confirm is False
         d4 = check_tool("clipboard_history", {}, {})

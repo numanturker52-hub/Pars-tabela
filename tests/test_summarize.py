@@ -195,3 +195,16 @@ def test_summarize_window_and_opened():
 def test_summarize_locked():
     text = summarize_tool_outputs("kilitle", [{"ok": True, "locked": True}])
     assert "kilit" in text.lower()
+
+
+def test_summarize_deleted_and_recycle():
+    text = summarize_tool_outputs(
+        "sil",
+        [
+            {"ok": True, "deleted": r"C:\t\a.txt", "trashed": True},
+            {"ok": True, "emptied": True},
+        ],
+    )
+    assert "Silindi" in text
+    assert "geri donusum" in text.lower() or "donusum" in text.lower()
+    assert "bosaltildi" in text.lower()
