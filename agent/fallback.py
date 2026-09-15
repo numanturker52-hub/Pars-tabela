@@ -155,6 +155,8 @@ _CLOSE_STOP = frozenset(
         "klasor",
         "klasör",
         "pencere",
+        "pencereyi",
+        "pencerenin",
         "bunu",
         "onu",
         "program",
@@ -822,6 +824,17 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
          "ctrl+shift+t"),
         (r"(?i)^(?:yeni\s+pencere)$", "ctrl+n"),
+        (r"(?i)^(?:sola\s+yasla|pencereyi\s+sola|sola\s+hizala|yarim\s+sola)$", "win+left"),
+        (r"(?i)^(?:saga\s+yasla|sağa\s+yasla|pencereyi\s+saga|pencereyi\s+sağa|"
+         r"saga\s+hizala|sağa\s+hizala|yarim\s+saga|yarim\s+sağa)$", "win+right"),
+        (r"(?i)^(?:pencereyi\s+(?:kapla|buyut|büyüt)|ekran[iı]\s+kapla)$", "win+up"),
+        (r"(?i)^(?:pencereyi\s+(?:kucult|küçült)|eski\s+haline(?:\s+getir)?|"
+         r"pencereyi\s+geri\s+yukle|pencereyi\s+geri\s+yükle)$", "win+down"),
+        (r"(?i)^(?:diger\s+ekrana|diğer\s+ekrana|diger\s+monitore|diğer\s+monitöre|"
+         r"sonraki\s+ekran)$", "win+shift+right"),
+        (r"(?i)^(?:onceki\s+ekran|önceki\s+ekran)$", "win+shift+left"),
+        (r"(?i)^(?:projeksiyon|yansit|yansıt|win\s*\+?\s*p)$", "win+p"),
+        (r"(?i)^(?:pencereyi\s+kapat|aktif\s+pencereyi\s+kapat|alt\s*\+?\s*f4)$", "alt+f4"),
         (r"(?i)^(?:satir\s+basi|satır\s+başı|basa\s+git|başa\s+git)$", "home"),
         (r"(?i)^(?:satir\s+sonu|satır\s+sonu)$", "end"),
         (r"(?i)^(?:kopyala)$", "ctrl+c"),
@@ -1799,6 +1812,7 @@ Ses
   • ajan dikte / dikteyi bitir; kaydet; bilgisayari kapat (onay)
   • masaustunu goster / gorev gorunumu / sonraki masaustu
   • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
+  • sola yasla / pencereyi kapla / diger ekrana / pencereyi kapat
   • sonraki sarki / parlakligi arttir / yazdir
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile

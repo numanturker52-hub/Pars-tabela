@@ -275,6 +275,22 @@ class TestParseDirect:
         ]
         assert parse_direct("parlaklik") == [("brightness_control", {"action": "get"})]
         assert parse_direct("yazdir") == [("press_keys", {"keys": "ctrl+p"})]
+        assert parse_direct("sola yasla") == [("press_keys", {"keys": "win+left"})]
+        assert parse_direct("saga yasla") == [("press_keys", {"keys": "win+right"})]
+        assert parse_direct("pencereyi kapla") == [("press_keys", {"keys": "win+up"})]
+        assert parse_direct("pencereyi kucult") == [("press_keys", {"keys": "win+down"})]
+        assert parse_direct("eski haline") == [("press_keys", {"keys": "win+down"})]
+        assert parse_direct("diger ekrana") == [("press_keys", {"keys": "win+shift+right"})]
+        assert parse_direct("projeksiyon") == [("press_keys", {"keys": "win+p"})]
+        assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
+        assert parse_direct("chrome kapat") == [
+            ("window_action", {"title": "chrome", "action": "close"}),
+        ]
+        assert parse_direct("chrome buyut") == [
+            ("window_action", {"title": "chrome", "action": "maximize"}),
+        ]
+        assert parse_direct("pencereleri kucult") == [("minimize_all_windows", {})]
+        assert parse_direct("sola") == [("press_keys", {"keys": "left"})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")

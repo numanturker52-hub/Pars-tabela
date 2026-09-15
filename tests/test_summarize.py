@@ -354,7 +354,11 @@ def test_summarize_press_keys():
         [
             {"ok": True, "keys": "win+d"},
             {"ok": True, "keys": "ctrl+y"},
+            {"ok": True, "keys": "win+left"},
+            {"ok": True, "keys": "alt+f4"},
         ],
     )
     assert "Masaüstü" in text
     assert "Yinelendi" in text
+    assert "Sola" in text
+    assert "kapatıldı" in text.lower() or "Kapat" in text

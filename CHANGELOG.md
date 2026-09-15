@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.29.0] — 2026-09-15
+
+Sesle aktif pencereyi yasla, kapla, diger ekrana, kapat.
+
+- `ajan sola yasla` / `saga yasla` (Win+Left/Right)
+- `ajan pencereyi kapla` / `pencereyi kucult` / `eski haline`
+- `ajan diger ekrana` / `projeksiyon`
+- `ajan pencereyi kapat` (Alt+F4); `chrome kapat` ayni
+
 ## [1.28.0] — 2026-09-15
 
 Sesle sarki, parlaklik ve yazdir (aktif belge).
