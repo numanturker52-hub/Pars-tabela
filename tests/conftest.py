@@ -12,6 +12,7 @@ def cfg(tmp_path):
     config["database"] = str(tmp_path / "test.db")
     config["log_file"] = str(tmp_path / "test.log")
     config["code_project"] = str(tmp_path / "code")
+    config["allowed_roots"] = ["*"]
     return config
 
 

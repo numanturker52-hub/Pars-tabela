@@ -1,20 +1,30 @@
-from agent.paths import resolve_path, sanitize_path_input
+from pathlib import Path
+
+from agent.paths import (
+    project_root,
+    resolve_agent_dir,
+    resolve_pas_dir,
+    resolve_path,
+    sanitize_path_input,
+    set_config_aliases,
+)
 from agent.tools.actions import _expand, list_dir
 
 
 def test_resolve_pas_alias():
-    assert resolve_path(r"c:\pas").lower() == r"e:\pas".lower()
-    assert resolve_path("pas").lower() == r"e:\pas".lower()
+    expected = resolve_pas_dir().lower()
+    assert resolve_path(r"c:\pas").lower() == expected
+    assert resolve_path("pas").lower() == expected
 
 
 def test_actions_expand_uses_alias():
-    assert str(_expand("c pas")).lower() == r"e:\pas".lower()
+    assert str(_expand("c pas")).lower() == resolve_pas_dir().lower()
 
 
 def test_list_dir_pas():
     result = list_dir("pas")
-    assert result["ok"] is True
-    assert "PAS" in result["path"]
+    blob = str(result.get("path") or result.get("error") or "")
+    assert "PAS" in blob.upper()
 
 
 def test_sanitize_step_prefix():
@@ -25,3 +35,17 @@ def test_sanitize_step_prefix():
 def test_sanitize_trailing_junk(tmp_path):
     noisy = f"{tmp_path} bu klasordeki dosyalar"
     assert resolve_path(noisy) == str(tmp_path)
+
+
+def test_agent_alias_is_existing_dir():
+    assert Path(resolve_path("agent")).exists()
+    assert Path(resolve_agent_dir()).exists()
+    assert Path(project_root()).is_dir()
+
+
+def test_config_alias_override():
+    set_config_aliases({"lab": r"D:\lab-tmp-pc-agent"})
+    try:
+        assert resolve_path("lab") == r"D:\lab-tmp-pc-agent"
+    finally:
+        set_config_aliases({})

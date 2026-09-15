@@ -30,7 +30,8 @@ Windows kısayolu için `KURULUM.bat` veya `pip install -e .` sonrası `pc-agent
 pc-agent "pas klasorundeki dosyalari listele"
 pc-agent -i                    # interaktif mod
 pc-agent --daemon              # zamanlayici servisi
-python ui_app.py               # grafik arayuz
+pc-agent-ui                    # grafik arayuz
+python ui_app.py               # ayni GUI (paket yonlendiricisi)
 ```
 
 ## Test
@@ -48,7 +49,11 @@ Coverage eşiği: %80.
 `config.json` — Ollama URL, onay bayrakları, `stt_engine`, `allowed_roots`, `scheduler_in_ui`.
 
 - `scheduler_in_ui: true` — GUI açılınca zamanlayıcı otomatik başlar (önerilen).
-- `allowed_roots: []` — boşsa tüm yollar serbest; doluysa yalnızca listelenen kökler.
+- `allowed_roots` — boşsa güvenli varsayılan kökler (proje, Desktop/Downloads/Documents, PAS). Tüm yollar için `["*"]`.
+- `code_auto_run: false` — kod yazınca otomatik çalıştırma kapalı (güvenli varsayılan).
+- `code_project` göreli ise proje köküne bağlanır (`code` → `<repo>/code`).
+- `--daemon` tehlikeli işlemleri otomatik onaylamaz; bunun için `scheduled_auto_confirm: true` gerekir.
+- `model` varsayılanı `llama3.2:3b` (hafif). Araç çağırma için `llama3.1:8b` veya native tools destekleyen daha büyük bir model önerilir.
 
 ## Dokumantasyon
 
@@ -56,12 +61,13 @@ Coverage eşiği: %80.
 - [CHANGELOG.md](CHANGELOG.md) — sürüm notları
 
 ```
-agent.py / ui_app.py → AgentOrchestrator
+pc-agent / pc-agent-ui → AgentOrchestrator
+  ├── analysis + summarize
   ├── Database (SQLite)
   ├── Brain (Ollama + fallback)
   ├── CodeMode
   ├── TaskScheduler
   ├── Learner
-  ├── safety + tool_schemas (Pydantic)
+  ├── safety + tool_schemas (Pydantic, tek kaynak)
   └── tools/ (actions, web)
 ```

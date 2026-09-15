@@ -4,6 +4,15 @@ from pathlib import Path
 from agent.db.database import Database
 
 
+def test_wal_and_timeout(cfg):
+    db = Database(cfg["database"])
+    with db._connection() as c:
+        mode = c.execute("PRAGMA journal_mode").fetchone()[0]
+        busy = c.execute("PRAGMA busy_timeout").fetchone()[0]
+    assert str(mode).lower() == "wal"
+    assert int(busy) >= 30000
+
+
 def test_preferences_roundtrip(cfg):
     db = Database(cfg["database"])
     db.set_pref("test_key", "test_val")

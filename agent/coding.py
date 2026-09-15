@@ -48,7 +48,7 @@ class CodeMode:
         self.db = db
         self.cfg = cfg
         self.brain = brain
-        self.auto_run = bool(cfg.get("code_auto_run", True))
+        self.auto_run = bool(cfg.get("code_auto_run", False))
         self.max_fix = int(cfg.get("code_max_fix_rounds", 3))
 
     def project_dir(self) -> Path:
@@ -285,8 +285,8 @@ Otomatik calistir: {"acik" if self.auto_run else "kapali"}
 Hata duzeltme: en fazla {self.max_fix} deneme
 
 Ornekler:
-  proje E:\\Agent\\code
-  kod proje E:\\PAS
+  proje <klasor>
+  kod proje <klasor>
   hello.py yaz ekrana merhaba yazdir ve calistir
   kod yaz test.py: print("test")
   kod calistir hello.py

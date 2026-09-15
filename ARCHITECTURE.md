@@ -5,15 +5,16 @@
 PC Agent, Windows uzerinde calisan yerel bir otomasyon ajanidir. Kullanici talimatini alir, guvenlik katmanindan gecirir, uygun araci calistirir ve sonucu loglar / ogrenir.
 
 ```
-┌─────────────┐     ┌─────────────┐
-│  agent.py   │     │  ui_app.py  │
-│  (CLI)      │     │  (GUI)      │
-└──────┬──────┘     └──────┬──────┘
-       │                   │
-       └─────────┬─────────┘
-                 ▼
+┌─────────────┐     ┌──────────────────┐
+│  agent.cli  │     │  agent.ui_app    │
+│  (CLI)      │     │  (GUI + Confirm) │
+└──────┬──────┘     └────────┬─────────┘
+       │                     │
+       └──────────┬──────────┘
+                  ▼
        ┌─────────────────────┐
        │  AgentOrchestrator  │
+       │  analysis / summarize│
        └─────────┬───────────┘
                  │
     ┌────────────┼────────────┬──────────────┬─────────────┐
@@ -40,7 +41,7 @@ PC Agent, Windows uzerinde calisan yerel bir otomasyon ajanidir. Kullanici talim
 
 ## Talimat Akisi
 
-1. **Giris** — CLI (`agent/cli.py`), GUI (`ui_app.py`) veya zamanlayici (`TaskScheduler`) talimat iletir.
+1. **Giris** — CLI (`agent/cli.py`), GUI (`agent/ui_app.py`) veya zamanlayici (`TaskScheduler`) talimat iletir.
 2. **Oncelik** — `Learner.before_run()` ozel komutlari (ne ogrendin, duzeltme) yakalar.
 3. **Kisa yollar** — `CodeMode.try_handle()`, `parse_schedule_instruction()`, `parse_direct()` (Ollama yokken).
 4. **LLM yolu** — Ollama aciksa `Brain.chat_with_tools()` arac dongusu calistirir.
@@ -51,7 +52,11 @@ PC Agent, Windows uzerinde calisan yerel bir otomasyon ajanidir. Kullanici talim
 
 ### AgentOrchestrator (`agent/orchestrator.py`)
 
-Merkezi koordinator. `_tool_errors` ile gercek basari/hata takibi yapar; string sezgisi kullanmaz.
+Merkezi koordinator. `_tool_errors` ile gercek basari/hata takibi yapar; string sezgisi kullanmaz. Analiz/salt-okunur kurallar `agent/analysis.py`, dogal dil ozeti `agent/summarize.py`.
+
+### Arac semasi (`agent/tool_schemas.py`)
+
+LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `build_tool_schemas()`). `TOOL_MAP` yalnizca calistirilabilir dosya/web araclari icerir.
 
 ### Brain (`agent/brain.py`)
 
@@ -60,13 +65,15 @@ Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama 
 ### Guvenlik (`agent/safety.py`)
 
 - **Pydantic** (`tool_schemas.py`) — LLM arguman tip/aralik dogrulama
-- **Allowlist shell** — `Get-*`, `dir` vb. salt okunur; diger shell komutlari onay ister
-- **Blocklist** — `format`, `rm -rf`, `diskpart` vb. tehlikeli kalıplar
-- **Onay** — `confirm_action()` CLI input veya GUI dialog (`set_confirm_hook`)
+- **Allowlist shell** — `Get-*` vb. salt okunur; boru varsa her segment allowlist'te olmali
+- **Blocklist** — `format`, `rm -rf`, `diskpart`, PowerShell `;` / `iex`
+- **Onay** — `confirm_action()` CLI input veya GUI dialog (`set_confirm_hook`); `--daemon` onay atlamaz
+- **SSRF** — `web_fetch` loopback / ozel IP reddeder
+- **Path guard** — bos `allowed_roots` guvenli varsayilan; `["*"]` kisitlamayi kapatir
 
 ### Path cozumleme (`agent/paths.py`)
 
-Statik + ogrenilmis alias'lar (`pas` → `E:\PAS`). `sanitize_path_input` LLM onek/gurultusunu temizler; `actions._expand()` her path isleminde `resolve_path()` cagirir. `list_dir` opsiyonel `recursive=true` ile alt klasorleri tarar.
+Builtin alias'lar mevcut disk/home/proje adaylarindan cozulur (`pas` yoksa `E:\PAS` fallback). `config.json` `path_aliases` ve ogrenilmis alias'lar ustune yazar. `sanitize_path_input` LLM onek/gurultusunu temizler; `actions._expand()` her path isleminde `resolve_path()` cagirir. `list_dir` opsiyonel `recursive=true` ile alt klasorleri tarar.
 
 ### Path guard (`agent/path_guard.py`)
 
@@ -93,7 +100,10 @@ Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile g
 | `auto_confirm_*` | Yazma/shell/silme onay bayraklari |
 | `stt_engine` | `auto` / `vosk` / `google` |
 | `scheduler_in_ui` | GUI acilisinda zamanlayici |
-| `allowed_roots` | Opsiyonel path kisitlamasi (`status.py` bos ise ipucu gosterir) |
+| `allowed_roots` | Yol kisitlamasi. Bos = guvenli varsayilan; `["*"]` = serbest |
+| `path_aliases` | Extra alias haritasi (`{"lab": "D:\\lab"}`) |
+| `code_project` | Kod modu klasoru; goreli ise proje kokune baglanir |
+| `code_auto_run` | Kod yazinca otomatik calistir (varsayilan `false`) |
 
 ## Test Stratejisi
 
@@ -110,6 +120,7 @@ GitHub Actions: `ruff check`, `ruff format --check`, `mypy agent`, `pytest --cov
 ```bash
 pip install -e ".[dev]"
 pc-agent "help"
+pc-agent-ui
 ```
 
-Entry point: `agent.cli:main` — versiyon `agent.__version__`.
+Entry point: `agent.cli:main` (CLI), `agent.ui_app:main` (GUI). Versiyon `agent.__version__`.

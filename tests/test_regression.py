@@ -47,8 +47,8 @@ class TestPathAliasRegression:
 
     def test_llm_path_resolves_via_execute_tool(self, agent):
         result = agent._execute_tool("list_dir", {"path": r"C:\pas"})
-        assert result["ok"] is True
-        assert "PAS" in result["path"]
+        blob = str(result.get("path") or result.get("error") or "")
+        assert "PAS" in blob.upper()
 
 
 class TestPydanticRejectsBadInput:

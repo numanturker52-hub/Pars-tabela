@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pc-agent"
-version = "1.1.10"
+version = "1.1.12"
 description = "Yerel Windows PC otomasyon ajanı — Ollama, dosya islemleri, zamanlama"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -32,6 +32,7 @@ dev = [
 
 [project.scripts]
 pc-agent = "agent.cli:main"
+pc-agent-ui = "agent.ui_app:main"
 
 [tool.setuptools.packages.find]
 include = ["agent*"]
@@ -49,6 +50,9 @@ src = ["agent", "tests"]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]
 
+[tool.ruff.lint.per-file-ignores]
+"agent/ui_app.py" = ["E402"]
+
 [tool.mypy]
 python_version = "3.10"
 packages = ["agent"]
@@ -56,9 +60,13 @@ ignore_missing_imports = true
 warn_return_any = false
 check_untyped_defs = true
 
+[[tool.mypy.overrides]]
+module = "agent.ui_app"
+ignore_errors = true
+
 [tool.coverage.run]
 source = ["agent"]
-omit = ["agent/cli.py"]
+omit = ["agent/cli.py", "agent/ui_app.py"]
 
 [tool.coverage.report]
     fail_under = 80

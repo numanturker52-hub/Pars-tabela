@@ -3,18 +3,24 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any
 
+from agent.analysis import (
+    ANALYSIS_BLOCKED_TOOLS,
+    extract_analysis_roots,
+    is_analysis_readonly_mode,
+    is_strict_analysis_mode,
+    sanitize_strict_analysis_output,
+)
 from agent.brain import Brain, ollama_available, ollama_status_report
 from agent.coding import CodeMode
 from agent.db.database import Database
 from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct
 from agent.learner import Learner
 from agent.path_guard import validate_paths_in_args
-from agent.paths import resolve_path
 from agent.safety import check_tool, confirm_action
 from agent.schedule_parser import parse_schedule_instruction
 from agent.scheduler import TaskScheduler
+from agent.summarize import clean_llm_answer, summarize_tool_outputs
 from agent.tool_schemas import validate_tool_args
 from agent.tools.registry import TOOL_MAP
 from agent.ui_helpers import schedule_created_hint
@@ -22,91 +28,7 @@ from agent.voice import voice_status
 
 
 class AgentOrchestrator:
-    STRICT_JSON_HINTS = (
-        "json envanter",
-        "sadece json",
-        "yalnizca json",
-        "yalnızca json",
-        "strict json",
-        "json-only",
-        "json only",
-    )
-    STRICT_SECTION_HINTS = (
-        "3 bolum",
-        "3 bölüm",
-        "bulgular",
-        "riskler",
-        "oncelik aksiyon",
-        "öncelik aksiyon",
-    )
-    STRICT_SOURCE_HINTS = (
-        "kaynak",
-        "fullname",
-        "source citation",
-    )
-
-    _STRICT_SECTION_RULES = (
-        (
-            1,
-            "1) Bulgular",
-            re.compile(r"(?i)^\s*1[\)\.\-:]*\s*(bulgular|tespitler|findings)\b"),
-        ),
-        (
-            2,
-            "2) Riskler",
-            re.compile(r"(?i)^\s*2[\)\.\-:]*\s*(riskler|riskler ve etkiler|risks)\b"),
-        ),
-        (
-            3,
-            "3) Oncelik Aksiyonlari",
-            re.compile(
-                r"(?i)^\s*3[\)\.\-:]*\s*"
-                r"(oncelik aksiyonlari|öncelik aksiyonları|"
-                r"oncelikli aksiyonlar|öncelikli aksiyonlar)\b",
-            ),
-        ),
-    )
-    _STRICT_CITED_BULLET_RE = re.compile(
-        r"^\s*-\s+.+\[\s*kaynak\s*:\s*[^\[\]]+\]\s*$",
-        re.IGNORECASE,
-    )
-    _STRICT_EMPTY_SECTION_RE = re.compile(
-        r"(?i)\b(yok|bulunamadi|bulunamad[iı]|none|n/?a|veri yok|tespit yok|risk yok)\b",
-    )
-    _ANALYSIS_READONLY_RE = re.compile(
-        r"(?i)\b("
-        r"analiz|de[gğ]erlendir|kapsaml[iı]\s+rapor|dosya.?bazl[iı]|"
-        r"json\s+envanter|kanitli\s+rapor|kanıtlı\s+rapor"
-        r")\b",
-    )
-    _ANALYSIS_PATH_RE = re.compile(
-        r"(?i)(?:\"([^\"]+)\"|'([^']+)'|"
-        r"([A-Za-z]:\\[^\s\"'`]+)|"
-        r"(\\\\[^\s\"'`]+)|"
-        r"\b(pas|agent|indirilenler|downloads|masaustu|desktop|belgeler|documents)\b)",
-    )
-    _ANALYSIS_BLOCKED_TOOLS = frozenset(
-        {
-            "write_file",
-            "copy_path",
-            "move_path",
-            "delete_path",
-            "create_dir",
-            "run_powershell",
-            "run_cmd",
-            "open_app",
-            "kill_process",
-            "clipboard_write",
-            "remember",
-            "schedule_task",
-            "cancel_scheduled_task",
-            "enable_scheduled_task",
-            "disable_scheduled_task",
-            "web_search",
-            "web_fetch",
-            "web_research",
-        }
-    )
+    _ANALYSIS_BLOCKED_TOOLS = ANALYSIS_BLOCKED_TOOLS
 
     def __init__(self, cfg: dict, auto_yes: bool = False, enable_scheduler: bool = False):
         self.cfg = cfg
@@ -442,143 +364,18 @@ class AgentOrchestrator:
                 )
 
     def _summarize(self, instruction: str, outputs: list[dict]) -> str:
-        ok = sum(1 for o in outputs if o.get("ok"))
-        fail = len(outputs) - ok
-        lines: list[str] = []
-
-        for o in outputs:
-            if not o.get("ok"):
-                lines.append(f"Hata: {o.get('error', o)}")
-                continue
-
-            if "items" in o:
-                path = o.get("path", "")
-                items = o.get("items", [])
-                dirs = [i for i in items if i.get("is_dir")]
-                files = [i for i in items if not i.get("is_dir")]
-                lines.append(f"{path}")
-                lines.append(f"{len(dirs)} klasor, {len(files)} dosya\n")
-                shown = 0
-                for i in sorted(
-                    items,
-                    key=lambda x: (not x.get("is_dir"), x.get("name", "").lower()),
-                ):
-                    if shown >= 40:
-                        lines.append(f"... ve {len(items) - shown} oge daha")
-                        break
-                    icon = "[DIR] " if i.get("is_dir") else "      "
-                    size = ""
-                    if not i.get("is_dir") and i.get("size") is not None:
-                        sz = i["size"]
-                        if sz < 1024 * 1024:
-                            size = f" ({sz:,} B)"
-                        else:
-                            size = f" ({sz / (1024 * 1024):.1f} MB)"
-                    lines.append(f"{icon}{i.get('name')}{size}")
-                    shown += 1
-                continue
-
-            if "stdout" in o and o["stdout"].strip():
-                raw = o["stdout"].strip()
-                if raw.startswith("{") and "Caption" in raw:
-                    try:
-                        import json as _json
-
-                        data = _json.loads(raw)
-                        if isinstance(data, list):
-                            data = data[0] if data else {}
-                        lines.append("Sistem bilgisi:")
-                        lines.append(f"  OS: {data.get('Caption', '?')}")
-                        lines.append(f"  Surum: {data.get('Version', '?')}")
-                        free = data.get("FreePhysicalMemory")
-                        total = data.get("TotalVisibleMemorySize")
-                        if free and total:
-                            lines.append(
-                                f"  Bellek: {int(free) // 1024} MB bos / "
-                                f"{int(total) // 1024} MB toplam",
-                            )
-                        continue
-                    except Exception:
-                        pass
-                lines.append(raw[:1200])
-                continue
-
-            if "task_id" in o:
-                lines.append(f"Gorev #{o['task_id']} planlandi — sonraki: {o.get('next_run_at')}")
-            elif "matches" in o:
-                lines.append(f"{len(o['matches'])} eslesme:")
-                for m in o["matches"][:15]:
-                    lines.append(f"  {m}")
-            elif "results" in o and isinstance(o["results"], list):
-                count = o.get("count", len(o["results"]))
-                lines.append(f"Internet aramasi: {o.get('query', '')} ({count} sonuc)\n")
-                for i, r in enumerate(o["results"][:8], 1):
-                    lines.append(f"{i}. {r.get('title', '?')}")
-                    if r.get("url"):
-                        lines.append(f"   {r['url']}")
-                    if r.get("snippet"):
-                        lines.append(f"   {r['snippet'][:200]}")
-                if o.get("details"):
-                    lines.append("\nDetay okunan sayfalar:")
-                    for d in o["details"][:3]:
-                        lines.append(f"- {d.get('title', d.get('url'))}")
-                        ex = (d.get("page_excerpt") or "")[:400]
-                        if ex:
-                            lines.append(f"  {ex}")
-            elif "content" in o and o.get("url"):
-                lines.append(f"Sayfa: {o['url']}\n{(o.get('content') or '')[:1200]}")
-            elif "tasks" in o:
-                lines.append(f"{o.get('count', 0)} zamanlanmis gorev")
-            elif "path" in o:
-                lines.append(f"Tamam: {o.get('path') or o.get('destination') or o.get('opened')}")
-            else:
-                lines.append(json.dumps(o, ensure_ascii=False)[:300])
-
-        if not lines:
-            return f"Islem tamam ({ok} basarili, {fail} hata)."
-        return "\n".join(lines)
+        return summarize_tool_outputs(instruction, outputs)
 
     def _clean_llm_answer(self, answer: str) -> str:
-        """Sahte/hatali JSON arac cevaplarini temizler."""
-        text = answer.strip()
-        if text.startswith("{") and "name" in text and "parameters" in text:
-            try:
-                data = json.loads(text)
-                name = data.get("name") or data.get("tool")
-                if name and name not in TOOL_MAP:
-                    return (
-                        f"Bu islem icin arac bulunamadi ({name}).\n"
-                        "Lutfen daha acik yazin, ornek:\n"
-                        "  pas klasorundeki dosyalari sirala\n"
-                        "  listele E:\\PAS"
-                    )
-            except json.JSONDecodeError:
-                pass
-        return answer
+        return clean_llm_answer(answer)
 
     @classmethod
     def _is_analysis_readonly_mode(cls, instruction: str) -> bool:
-        """Analiz/rapor talimatlarinda yan etki (silme/yazma/shell) engellenir."""
-        return bool(cls._ANALYSIS_READONLY_RE.search(instruction or ""))
+        return is_analysis_readonly_mode(instruction)
 
     @classmethod
     def _extract_analysis_roots(cls, instruction: str) -> list[str]:
-        """Analiz talimatindan yerel kok yollari cikarir."""
-        roots: list[str] = []
-        seen: set[str] = set()
-        for m in cls._ANALYSIS_PATH_RE.finditer(instruction or ""):
-            raw = next((g for g in m.groups() if g), "")
-            if not raw:
-                continue
-            path = resolve_path(raw.strip().rstrip(".,;:"))
-            key = path.lower()
-            if key in seen:
-                continue
-            seen.add(key)
-            roots.append(path)
-            if len(roots) >= 2:
-                break
-        return roots
+        return extract_analysis_roots(instruction)
 
     def _build_analysis_inventory(self, instruction: str, *, silent: bool = False) -> str:
         """Analiz icin recursive list_dir envanteri olusturur (kanit baglami)."""
@@ -607,80 +404,8 @@ class AgentOrchestrator:
 
     @classmethod
     def _is_strict_analysis_mode(cls, instruction: str) -> bool:
-        text = instruction.lower()
-        has_strict_json_hint = any(k in text for k in cls.STRICT_JSON_HINTS)
-        has_section_hint = any(k in text for k in cls.STRICT_SECTION_HINTS)
-        has_source_hint = any(k in text for k in cls.STRICT_SOURCE_HINTS)
-        if has_strict_json_hint and (has_section_hint or has_source_hint):
-            return True
-        has_json = "json" in text
-        has_sources = "kaynak" in text or "source" in text or "fullname" in text
-        has_three_sections = bool(
-            re.search(
-                r"(?i)(3\s*(bolum|bölüm)|1[\)\.]?.*bulgular.*2[\)\.]?.*riskler.*3[\)\.]?)",
-                text,
-            ),
-        )
-        return has_json and has_sources and has_three_sections
-
-    @classmethod
-    def _match_strict_section_header(cls, line: str) -> tuple[int, str] | None:
-        for section_id, canonical_header, pattern in cls._STRICT_SECTION_RULES:
-            if pattern.match(line):
-                return section_id, canonical_header
-        return None
+        return is_strict_analysis_mode(instruction)
 
     @classmethod
     def _sanitize_strict_analysis_output(cls, text: str) -> str:
-        lines = text.splitlines()
-        sections: dict[int, dict[str, Any]] = {
-            section_id: {
-                "header": canonical,
-                "items": [],
-                "has_no_data": False,
-                "seen": False,
-            }
-            for section_id, canonical, _ in cls._STRICT_SECTION_RULES
-        }
-        current_section: int | None = None
-
-        for raw_line in lines:
-            line = raw_line.strip()
-            if not line:
-                continue
-
-            header = cls._match_strict_section_header(line)
-            if header:
-                section_id, header_text = header
-                sections[section_id]["header"] = header_text
-                sections[section_id]["seen"] = True
-                current_section = section_id
-                continue
-
-            if current_section is None:
-                continue
-
-            if cls._STRICT_CITED_BULLET_RE.match(line):
-                items = sections[current_section]["items"]
-                assert isinstance(items, list)
-                items.append(line)
-                continue
-
-            if cls._STRICT_EMPTY_SECTION_RE.search(line):
-                sections[current_section]["has_no_data"] = True
-
-        out_lines: list[str] = []
-        for section_id, _, _ in cls._STRICT_SECTION_RULES:
-            sec = sections[section_id]
-            if not sec["seen"]:
-                continue
-
-            out_lines.append(str(sec["header"]))
-            items = sec["items"]
-            assert isinstance(items, list)
-            if items:
-                out_lines.extend(str(x) for x in items)
-            elif sec["has_no_data"]:
-                out_lines.append("- Yok [kaynak: N/A]")
-
-        return "\n".join(out_lines).strip()
+        return sanitize_strict_analysis_output(text)

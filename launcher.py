@@ -25,7 +25,8 @@ def main() -> int:
     cfg = load_config()
     begin_managed(cfg)
     try:
-        from ui_app import main as ui_main
+        from agent.ui_app import main as ui_main
+
         ui_main()
     finally:
         end_managed()

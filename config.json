@@ -16,8 +16,8 @@
   "stt_engine": "auto",
   "vosk_model_path": "models/vosk-tr",
   "web_search_max_results": 5,
-  "code_project": "E:\\Agent\\code",
-  "code_auto_run": true,
+  "code_project": "code",
+  "code_auto_run": false,
   "code_max_fix_rounds": 3,
   "allowed_roots": []
 }

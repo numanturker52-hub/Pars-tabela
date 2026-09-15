@@ -9,7 +9,12 @@ from pathlib import Path
 
 from agent.coerce import clamp_int
 from agent.paths import resolve_path
-from agent.safety import validate_shell_target
+from agent.safety import (
+    is_protected_pid,
+    is_protected_process_name,
+    validate_powershell_command,
+    validate_shell_target,
+)
 from agent.subprocess_win import popen_hidden, run_hidden
 
 
@@ -152,6 +157,9 @@ def search_files(root: str, query: str, max_results: int = 100) -> dict:
 
 
 def run_powershell(command: str, timeout: int = 120) -> dict:
+    err = validate_powershell_command(command)
+    if err:
+        return {"ok": False, "error": err}
     timeout = clamp_int(timeout, default=120, lo=5, hi=600)
     enc = _console_encoding()
     try:
@@ -232,7 +240,17 @@ def get_processes(top: int = 15) -> dict:
 
 
 def kill_process(pid: int) -> dict:
-    return run_powershell(f"Stop-Process -Id {int(pid)} -Force")
+    pid_i = int(pid)
+    if is_protected_pid(pid_i):
+        return _fail("protected_process", f"Korunan sistem sureci: PID {pid_i}")
+    info = run_powershell(f"(Get-Process -Id {pid_i} -ErrorAction SilentlyContinue).ProcessName")
+    name = (info.get("stdout") or "").strip()
+    if is_protected_process_name(name):
+        return _fail(
+            "protected_process",
+            f"Korunan surec: {name.strip()} (PID {pid_i})",
+        )
+    return run_powershell(f"Stop-Process -Id {pid_i} -Force")
 
 
 def clipboard_read() -> dict:

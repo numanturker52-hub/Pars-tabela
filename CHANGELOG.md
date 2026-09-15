@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.1.12] — 2026-09-15
+
+### Muhendislik
+- `TOOL_SCHEMAS` artik Pydantic modellerinden uretiliyor (tek kaynak)
+- Orchestrator analiz/ozet kodu `agent/analysis.py` ve `agent/summarize.py` dosyalarina tasindi
+- Yol alias'lari `project_root` / home / mevcut disk adaylarindan cozuluyor; `path_aliases` config ile genisletilebilir
+- `AgentSettings` ile typed `config.json`; bilinmeyen anahtarlar yok sayilir
+- `code_auto_run` varsayilani `false`; goreli `code_project` proje kokune baglanir
+- GUI `agent/ui_app.py` paketinde; `pc-agent-ui` entry point; kok `ui_app.py` yonlendirici
+- GUI onaylari `ConfirmBridge` ile thread-guvenli (X kapatma = red)
+- README: tool-calling icin 8B+ model onerisi; `allowed_roots: []` depo varsayilani (guvenli kokler)
+
+## [1.1.11] — 2026-09-15
+
+### Guvenlik
+- `--daemon` artik `auto_yes` acmaz; zamanlanmis yazma/silme/shell yalnizca `scheduled_auto_confirm` ile onaylanir
+- PowerShell allowlist boru segmenti bazinda; `Get-* | Stop-Process` onay ister
+- PowerShell `;` `&` `` ` `` `&&` `||` ve `iex` / `Invoke-Expression` engellenir
+- `allowed_roots` bos liste artik guvenli varsayilan (proje, kullanici klasorleri, PAS); tum yollar icin `["*"]`
+- `web_fetch` loopback / link-local / ozel IP / metadata SSRF denylist
+- `open_app` onay ister; `kill_process` PID<=4 ve sistem surec adlarini reddeder
+
+### Stabilite
+- SQLite `WAL` + `timeout=30` / `busy_timeout=30000` (GUI + zamanlayici kilitleri)
+
 ## [1.1.10] — 2026-07-28
 
 ### Arayuz

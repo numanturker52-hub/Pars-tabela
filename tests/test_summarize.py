@@ -1,0 +1,96 @@
+import json
+
+from agent.summarize import clean_llm_answer, summarize_tool_outputs
+
+
+def test_summarize_error_line():
+    text = summarize_tool_outputs("x", [{"ok": False, "error": "boom"}])
+    assert "Hata" in text
+    assert "boom" in text
+
+
+def test_summarize_list_dir():
+    text = summarize_tool_outputs(
+        "listele",
+        [
+            {
+                "ok": True,
+                "path": r"E:\PAS",
+                "items": [
+                    {"name": "a", "is_dir": True},
+                    {"name": "b.txt", "is_dir": False, "size": 12},
+                ],
+            }
+        ],
+    )
+    assert "1 klasor" in text
+    assert "1 dosya" in text
+
+
+def test_clean_unknown_tool_json():
+    raw = json.dumps({"name": "not_a_real_tool", "parameters": {}})
+    out = clean_llm_answer(raw)
+    assert "arac bulunamadi" in out
+
+
+def test_clean_invalid_json_passthrough():
+    raw = '{"name": "x", "parameters":'
+    assert clean_llm_answer(raw) == raw
+
+
+def test_summarize_stdout_system_info():
+    payload = json.dumps(
+        {
+            "Caption": "Windows 10",
+            "Version": "10.0",
+            "FreePhysicalMemory": 2048,
+            "TotalVisibleMemorySize": 4096,
+        }
+    )
+    text = summarize_tool_outputs("bilgi", [{"ok": True, "stdout": payload}])
+    assert "Sistem bilgisi" in text
+    assert "Windows 10" in text
+
+
+def test_summarize_plain_stdout():
+    text = summarize_tool_outputs("cmd", [{"ok": True, "stdout": "hello-out"}])
+    assert "hello-out" in text
+
+
+def test_summarize_task_matches_web_and_path():
+    text = summarize_tool_outputs(
+        "mix",
+        [
+            {"ok": True, "task_id": 7, "next_run_at": "2026-01-01 10:00:00"},
+            {"ok": True, "matches": ["a.py", "b.py"]},
+            {
+                "ok": True,
+                "query": "python",
+                "results": [{"title": "Py", "url": "https://example.com", "snippet": "lang"}],
+                "details": [{"title": "Docs", "page_excerpt": "excerpt-here"}],
+            },
+            {"ok": True, "url": "https://example.com/x", "content": "page-body"},
+            {"ok": True, "tasks": [], "count": 2},
+            {"ok": True, "path": r"D:\out.txt"},
+            {"ok": True, "note": "diger"},
+        ],
+    )
+    assert "Gorev #7" in text
+    assert "2 eslesme" in text
+    assert "Internet aramasi" in text
+    assert "excerpt-here" in text
+    assert "Sayfa:" in text
+    assert "2 zamanlanmis gorev" in text
+    assert "Tamam: D:\\out.txt" in text
+
+
+def test_summarize_empty_success():
+    text = summarize_tool_outputs("x", [{"ok": True}])
+    assert "diger" in text or "ok" in text or "Islem tamam" in text or "{" in text
+
+
+def test_summarize_truncates_long_listing():
+    items = [{"name": f"f{i}.txt", "is_dir": False, "size": 2_000_000} for i in range(45)]
+    text = summarize_tool_outputs("liste", [{"ok": True, "path": r"D:\x", "items": items}])
+    assert "oge daha" in text
+    assert "MB" in text

@@ -40,6 +40,9 @@ DANGEROUS_PATTERNS = [
 READONLY_PS_PATTERNS = [
     re.compile(r"^\s*Get-[A-Za-z]", re.I),
     re.compile(r"^\s*Select-Object\b", re.I),
+    re.compile(r"^\s*Sort-Object\b", re.I),
+    re.compile(r"^\s*Where-Object\b", re.I),
+    re.compile(r"^\s*Format-(List|Table|Wide)\b", re.I),
     re.compile(r"^\s*Test-Path\b", re.I),
     re.compile(r"^\s*Resolve-Path\b", re.I),
     re.compile(r"^\s*ConvertTo-Json\b", re.I),
@@ -57,6 +60,24 @@ READONLY_CMD_PATTERNS = [
 ]
 
 SHELL_METACHAR = re.compile(r'[&|^><;\n\r"]')
+# PowerShell: boru serbest; ifade ayirici / cagri operatoru yasak
+PS_UNSAFE = re.compile(r"[;&\n\r`]|&&|\|\|")
+PS_BLOCKED_CMD = re.compile(r"(?i)\b(Invoke-Expression|iex|Invoke-Command)\b")
+PROTECTED_PROCESS_NAMES = frozenset(
+    {
+        "csrss",
+        "wininit",
+        "winlogon",
+        "services",
+        "lsass",
+        "smss",
+        "system",
+        "registry",
+        "idle",
+        "memcompression",
+        "secure system",
+    }
+)
 
 PYTHON_DANGER_PATTERNS = [
     (r"\bsubprocess\b", "subprocess"),
@@ -94,13 +115,46 @@ def validate_shell_target(target: str) -> str | None:
     return None
 
 
+def validate_powershell_command(command: str) -> str | None:
+    """PowerShell komutunda zincir/ayirici ve tehlikeli cmdlet kontrolu."""
+    cmd = command.strip()
+    if not cmd:
+        return "Bos PowerShell komutu"
+    if PS_UNSAFE.search(cmd):
+        return "Gecersiz karakter: PowerShell zincir/ayirici yasak (; & ` && ||)"
+    if PS_BLOCKED_CMD.search(cmd):
+        return "Engellenen komut: Invoke-Expression / Invoke-Command"
+    return None
+
+
+def is_protected_pid(pid: int) -> bool:
+    """Sistem PID araligi (Idle/System)."""
+    try:
+        return int(pid) <= 4
+    except (TypeError, ValueError):
+        return True
+
+
+def is_protected_process_name(name: str) -> bool:
+    return (name or "").strip().strip("[]\"'").lower() in PROTECTED_PROCESS_NAMES
+
+
 def is_readonly_shell(command: str, *, powershell: bool = True) -> bool:
-    """Allowlist: yalnizca tanili salt okunur komutlar otomatik gecer."""
+    """Allowlist: her boru segmentinin ilk komutu salt okunur olmali."""
     cmd = command.strip()
     if not cmd:
         return False
+    if re.search(r"[<>;\n\r`]", cmd):
+        return False
+    if not powershell and SHELL_METACHAR.search(cmd):
+        return False
+    if powershell and (PS_UNSAFE.search(cmd) or PS_BLOCKED_CMD.search(cmd)):
+        return False
     patterns = READONLY_PS_PATTERNS if powershell else READONLY_CMD_PATTERNS
-    return any(p.search(cmd) for p in patterns)
+    segments = [s.strip() for s in cmd.split("|")]
+    if not segments or any(not s for s in segments):
+        return False
+    return all(any(p.search(seg) for p in patterns) for seg in segments)
 
 
 def classify_shell(command: str) -> RiskLevel:
@@ -150,6 +204,14 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
 
     if tool_name in ("run_powershell", "run_cmd"):
         command = args.get("command", "")
+        if tool_name == "run_cmd":
+            err = validate_shell_target(command)
+            if err:
+                return SafetyDecision(False, False, err)
+        else:
+            err = validate_powershell_command(command)
+            if err:
+                return SafetyDecision(False, False, err)
         if is_readonly_shell(command, powershell=(tool_name == "run_powershell")):
             return SafetyDecision(True, False)
         risk = classify_shell(command)
@@ -167,13 +229,17 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         err = validate_shell_target(args.get("target", ""))
         if err:
             return SafetyDecision(False, False, err)
-        return SafetyDecision(True, False)
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "Uygulama/dosya acma")
 
     if tool_name == "run_python":
         return check_python_run(args.get("code", ""), cfg)
 
     if tool_name == "kill_process":
-        auto = cfg.get("auto_confirm_exec", False)
+        pid = args.get("pid", -1)
+        if is_protected_pid(pid):
+            return SafetyDecision(False, False, f"Korunan sistem sureci: PID {pid}")
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "Surec sonlandirma")
 
     return SafetyDecision(True, True, f"Bilinmeyen arac: {tool_name}")

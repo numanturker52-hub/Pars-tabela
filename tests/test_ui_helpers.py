@@ -49,3 +49,5 @@ def test_allowed_roots_status_line():
     assert "boş" in empty
     filled = allowed_roots_status_line({"allowed_roots": [r"E:\Agent"]})
     assert "1 kök" in filled
+    star = allowed_roots_status_line({"allowed_roots": ["*"]})
+    assert "*" in star

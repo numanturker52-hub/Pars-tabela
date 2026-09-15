@@ -22,9 +22,17 @@ if sys.platform == "win32":
             pass
 
 
+def build_orchestrator(cfg: dict, *, daemon: bool, yes: bool):
+    """Daemon asla auto_yes acmaz; onay yalnizca config scheduled_auto_confirm."""
+    from agent.orchestrator import AgentOrchestrator
+
+    if daemon:
+        return AgentOrchestrator(cfg, auto_yes=False, enable_scheduler=True)
+    return AgentOrchestrator(cfg, auto_yes=yes)
+
+
 def main() -> int:
     from agent.config import load_config
-    from agent.orchestrator import AgentOrchestrator
 
     parser = argparse.ArgumentParser(
         description="PC Agent — talimatlarinizi bu bilgisayarda uygular",
@@ -59,10 +67,11 @@ def main() -> int:
     if args.auto_delete:
         cfg["auto_confirm_delete"] = True
 
+    agent = build_orchestrator(cfg, daemon=args.daemon, yes=args.yes)
     if args.daemon:
-        agent = AgentOrchestrator(cfg, auto_yes=True, enable_scheduler=True)
         print("PC Agent zamanlayici calisiyor (SQL gorevler). Durdurmak: Ctrl+C")
         print(f"Veritabani: {cfg['database']}")
+        print("Onay: scheduled_auto_confirm kapaliysa yazma/silme/shell durur.")
         try:
             while True:
                 time.sleep(3600)
@@ -70,8 +79,6 @@ def main() -> int:
             agent.scheduler.stop()
             print("\nZamanlayici durduruldu.")
         return 0
-
-    agent = AgentOrchestrator(cfg, auto_yes=args.yes)
 
     if args.instruction:
         text = " ".join(args.instruction)

@@ -21,6 +21,20 @@ class TestShellAllowlist:
         cmd = "Get-Process | Select-Object Name"
         assert is_readonly_shell(cmd, powershell=True) is True
 
+    def test_piped_stop_process_not_readonly(self):
+        cmd = "Get-Process | Stop-Process -Force"
+        assert is_readonly_shell(cmd, powershell=True) is False
+        d = check_tool("run_powershell", {"command": cmd}, {})
+        assert d.needs_confirm is True
+
+    def test_powershell_chain_rejected(self):
+        d = check_tool("run_powershell", {"command": "Get-Date; notepad"}, {})
+        assert d.allowed is False
+
+    def test_iex_rejected(self):
+        d = check_tool("run_powershell", {"command": "iex (Get-Content x.ps1)"}, {})
+        assert d.allowed is False
+
     def test_write_command_needs_confirm(self):
         d = check_tool("run_powershell", {"command": "Set-Content x.txt hi"}, {})
         assert d.needs_confirm is True
@@ -44,6 +58,11 @@ class TestShellTargetValidation:
     def test_open_app_clean_target(self):
         d = check_tool("open_app", {"target": "notepad.exe"}, {})
         assert d.allowed is True
+        assert d.needs_confirm is True
+
+    def test_kill_protected_pid_blocked(self):
+        d = check_tool("kill_process", {"pid": 4}, {})
+        assert d.allowed is False
 
     def test_run_cmd_rejects_pipe(self):
         from agent.tools.actions import run_cmd

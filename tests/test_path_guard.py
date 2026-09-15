@@ -1,8 +1,16 @@
-from agent.path_guard import is_path_allowed, validate_paths_in_args
+from agent.path_guard import is_path_allowed, is_unrestricted, validate_paths_in_args
 
 
 def test_no_roots_allows_all(cfg):
+    cfg["allowed_roots"] = []
     assert is_path_allowed(r"C:\anything", cfg) is True
+    assert is_unrestricted(cfg) is True
+
+
+def test_star_allows_all(cfg):
+    cfg["allowed_roots"] = ["*"]
+    assert is_path_allowed(r"C:\Windows\System32", cfg) is True
+    assert is_unrestricted(cfg) is True
 
 
 def test_allowed_roots_restricts(cfg, tmp_path):

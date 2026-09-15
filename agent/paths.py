@@ -4,20 +4,8 @@ import os
 import re
 from pathlib import Path
 
-ALIASES: dict[str, str] = {
-    "pas": r"E:\PAS",
-    "c pas": r"E:\PAS",
-    "c:\\pas": r"E:\PAS",
-    "c:/pas": r"E:\PAS",
-    "agent": r"E:\Agent",
-    "indirilenler": r"%USERPROFILE%\Downloads",
-    "downloads": r"%USERPROFILE%\Downloads",
-    "masaustu": r"%USERPROFILE%\Desktop",
-    "desktop": r"%USERPROFILE%\Desktop",
-    "belgeler": r"%USERPROFILE%\Documents",
-    "documents": r"%USERPROFILE%\Documents",
-}
-
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_config_aliases: dict[str, str] = {}
 _dynamic_aliases: dict[str, str] = {}
 
 # LLM gurultusu: "ADIM-1: D:\resim", "Step 2) C:\foo"
@@ -29,18 +17,86 @@ _WIN_PATH_RE = re.compile(r"[A-Za-z]:[\\/][^\s\"'`<>|]*")
 _UNC_PATH_RE = re.compile(r"\\\\[^\s\"'`<>|]+")
 
 
-def set_dynamic_aliases(aliases: dict[str, str]) -> None:
-    global _dynamic_aliases
-    _dynamic_aliases = {k.lower(): v for k, v in aliases.items()}
+def project_root() -> Path:
+    return _PROJECT_ROOT
 
 
 def _expand(path: str) -> str:
     return os.path.expandvars(os.path.expanduser(path.strip().strip("\"'`")))
 
 
+def _first_existing(candidates: list[str], fallback: str) -> str:
+    for raw in candidates:
+        try:
+            p = Path(_expand(raw))
+            if p.exists():
+                return str(p)
+        except (OSError, ValueError):
+            continue
+    return fallback
+
+
+def resolve_pas_dir() -> str:
+    home = Path.home()
+    return _first_existing(
+        [
+            r"E:\PAS",
+            r"D:\PAS",
+            r"C:\PAS",
+            str(home / "PAS"),
+            str(_PROJECT_ROOT.parent / "PAS"),
+        ],
+        r"E:\PAS",
+    )
+
+
+def resolve_agent_dir() -> str:
+    return _first_existing(
+        [str(_PROJECT_ROOT), r"E:\Agent", r"D:\Agent"],
+        str(_PROJECT_ROOT),
+    )
+
+
+def builtin_aliases() -> dict[str, str]:
+    pas = resolve_pas_dir()
+    agent_dir = resolve_agent_dir()
+    home_downloads = r"%USERPROFILE%\Downloads"
+    home_desktop = r"%USERPROFILE%\Desktop"
+    home_docs = r"%USERPROFILE%\Documents"
+    return {
+        "pas": pas,
+        "c pas": pas,
+        "c:\\pas": pas,
+        "c:/pas": pas,
+        "agent": agent_dir,
+        "indirilenler": home_downloads,
+        "downloads": home_downloads,
+        "masaustu": home_desktop,
+        "desktop": home_desktop,
+        "belgeler": home_docs,
+        "documents": home_docs,
+    }
+
+
+ALIASES: dict[str, str] = builtin_aliases()
+
+
+def set_config_aliases(aliases: dict[str, str]) -> None:
+    global _config_aliases
+    _config_aliases = {k.lower(): v for k, v in aliases.items()}
+
+
+def set_dynamic_aliases(aliases: dict[str, str]) -> None:
+    global _dynamic_aliases
+    _dynamic_aliases = {k.lower(): v for k, v in aliases.items()}
+
+
 def _all_aliases() -> dict[str, str]:
-    merged = dict(ALIASES)
+    merged = dict(builtin_aliases())
+    merged.update(_config_aliases)
     merged.update(_dynamic_aliases)
+    global ALIASES
+    ALIASES = merged
     return merged
 
 

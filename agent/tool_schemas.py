@@ -185,6 +185,92 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "web_research": WebResearchArgs,
 }
 
+TOOL_DESCRIPTIONS: dict[str, str] = {
+    "list_dir": "Klasor icerigini listele",
+    "read_file": "Metin dosyasi oku",
+    "write_file": "Dosyaya yazi yaz",
+    "copy_path": "Dosya veya klasor kopyala",
+    "move_path": "Dosya veya klasor tasi",
+    "delete_path": "Dosya veya klasor sil",
+    "create_dir": "Klasor olustur",
+    "search_files": "Dosya adinda arama yap",
+    "run_powershell": "PowerShell komutu calistir",
+    "run_cmd": "Windows cmd komutu calistir",
+    "open_app": "Program veya dosya ac",
+    "system_info": "Windows sistem bilgisi",
+    "get_processes": "En cok CPU kullanan surecleri listele",
+    "kill_process": "Sureci PID ile sonlandir",
+    "clipboard_read": "Panodaki metni oku",
+    "clipboard_write": "Panoya metin yaz",
+    "remember": "Kullanici tercihini kalici hafizaya kaydet",
+    "schedule_task": "Talimati belirli saatte/tekrarla SQL gorev tablosuna kaydet",
+    "list_scheduled_tasks": "Zamanlanmis gorevleri listele",
+    "cancel_scheduled_task": "Zamanlanmis gorevi sil",
+    "enable_scheduled_task": "Gorevi aktif et",
+    "disable_scheduled_task": "Gorevi durdur",
+    "web_search": "Internet aramasi yap (DuckDuckGo)",
+    "web_fetch": "Web sayfasinin metin icerigini oku",
+    "web_research": "Internet arastirmasi: ara + ilk sayfalari oku",
+}
+
+TOOL_REQUIRED: dict[str, list[str]] = {
+    "list_dir": ["path"],
+    "read_file": ["path"],
+    "write_file": ["path", "content"],
+    "copy_path": ["source", "destination"],
+    "move_path": ["source", "destination"],
+    "delete_path": ["path"],
+    "create_dir": ["path"],
+    "search_files": ["root", "query"],
+    "run_powershell": ["command"],
+    "run_cmd": ["command"],
+    "open_app": ["target"],
+    "kill_process": ["pid"],
+    "clipboard_write": ["text"],
+    "remember": ["key", "value"],
+    "schedule_task": ["instruction", "schedule_type", "schedule_value"],
+    "cancel_scheduled_task": ["task_id"],
+    "enable_scheduled_task": ["task_id"],
+    "disable_scheduled_task": ["task_id"],
+    "web_search": ["query"],
+    "web_fetch": ["url"],
+    "web_research": ["query"],
+}
+
+
+def _openai_parameters(model_cls: type[BaseModel], required: list[str] | None) -> dict[str, Any]:
+    schema = model_cls.model_json_schema()
+    props: dict[str, Any] = {}
+    for key, spec in schema.get("properties", {}).items():
+        if not isinstance(spec, dict):
+            continue
+        props[key] = {k: v for k, v in spec.items() if k not in ("title",)}
+    out: dict[str, Any] = {"type": "object", "properties": props}
+    req = list(required) if required is not None else list(schema.get("required") or [])
+    if req:
+        out["required"] = req
+    return out
+
+
+def build_tool_schemas() -> list[dict[str, Any]]:
+    """Pydantic modellerinden Ollama/OpenAI function schemas."""
+    built: list[dict[str, Any]] = []
+    for name, model_cls in TOOL_ARG_MODELS.items():
+        built.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": name,
+                    "description": TOOL_DESCRIPTIONS.get(name, name),
+                    "parameters": _openai_parameters(model_cls, TOOL_REQUIRED.get(name)),
+                },
+            }
+        )
+    return built
+
+
+TOOL_SCHEMAS: list[dict[str, Any]] = build_tool_schemas()
+
 
 def validate_tool_args(tool_name: str, args: dict) -> tuple[dict | None, str | None]:
     """LLM argumanlarini Pydantic ile dogrular ve normalize eder."""

@@ -1,0 +1,125 @@
+from __future__ import annotations
+
+import json
+
+from agent.tools.registry import TOOL_MAP
+
+
+def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
+    """Dogal dil ozeti — instruction yalnizca imza uyumu icin tutulur."""
+    del instruction
+    ok = sum(1 for o in outputs if o.get("ok"))
+    fail = len(outputs) - ok
+    lines: list[str] = []
+
+    for o in outputs:
+        if not o.get("ok"):
+            lines.append(f"Hata: {o.get('error', o)}")
+            continue
+
+        if "items" in o:
+            path = o.get("path", "")
+            items = o.get("items", [])
+            dirs = [i for i in items if i.get("is_dir")]
+            files = [i for i in items if not i.get("is_dir")]
+            lines.append(f"{path}")
+            lines.append(f"{len(dirs)} klasor, {len(files)} dosya\n")
+            shown = 0
+            for i in sorted(
+                items,
+                key=lambda x: (not x.get("is_dir"), x.get("name", "").lower()),
+            ):
+                if shown >= 40:
+                    lines.append(f"... ve {len(items) - shown} oge daha")
+                    break
+                icon = "[DIR] " if i.get("is_dir") else "      "
+                size = ""
+                if not i.get("is_dir") and i.get("size") is not None:
+                    sz = i["size"]
+                    if sz < 1024 * 1024:
+                        size = f" ({sz:,} B)"
+                    else:
+                        size = f" ({sz / (1024 * 1024):.1f} MB)"
+                lines.append(f"{icon}{i.get('name')}{size}")
+                shown += 1
+            continue
+
+        if "stdout" in o and o["stdout"].strip():
+            raw = o["stdout"].strip()
+            if raw.startswith("{") and "Caption" in raw:
+                try:
+                    data = json.loads(raw)
+                    if isinstance(data, list):
+                        data = data[0] if data else {}
+                    lines.append("Sistem bilgisi:")
+                    lines.append(f"  OS: {data.get('Caption', '?')}")
+                    lines.append(f"  Surum: {data.get('Version', '?')}")
+                    free = data.get("FreePhysicalMemory")
+                    total = data.get("TotalVisibleMemorySize")
+                    if free and total:
+                        lines.append(
+                            f"  Bellek: {int(free) // 1024} MB bos / "
+                            f"{int(total) // 1024} MB toplam",
+                        )
+                    continue
+                except Exception:
+                    pass
+            lines.append(raw[:1200])
+            continue
+
+        if "task_id" in o:
+            lines.append(f"Gorev #{o['task_id']} planlandi — sonraki: {o.get('next_run_at')}")
+        elif "matches" in o:
+            lines.append(f"{len(o['matches'])} eslesme:")
+            for m in o["matches"][:15]:
+                lines.append(f"  {m}")
+        elif "results" in o and isinstance(o["results"], list):
+            count = o.get("count", len(o["results"]))
+            lines.append(f"Internet aramasi: {o.get('query', '')} ({count} sonuc)\n")
+            for i, r in enumerate(o["results"][:8], 1):
+                lines.append(f"{i}. {r.get('title', '?')}")
+                if r.get("url"):
+                    lines.append(f"   {r['url']}")
+                if r.get("snippet"):
+                    lines.append(f"   {r['snippet'][:200]}")
+            if o.get("details"):
+                lines.append("\nDetay okunan sayfalar:")
+                for d in o["details"][:3]:
+                    lines.append(f"- {d.get('title', d.get('url'))}")
+                    ex = (d.get("page_excerpt") or "")[:400]
+                    if ex:
+                        lines.append(f"  {ex}")
+        elif "content" in o and o.get("url"):
+            lines.append(f"Sayfa: {o['url']}\n{(o.get('content') or '')[:1200]}")
+        elif "tasks" in o:
+            lines.append(f"{o.get('count', 0)} zamanlanmis gorev")
+        elif "path" in o:
+            lines.append(f"Tamam: {o.get('path') or o.get('destination') or o.get('opened')}")
+        else:
+            lines.append(json.dumps(o, ensure_ascii=False)[:300])
+
+    if not lines:
+        return f"Islem tamam ({ok} basarili, {fail} hata)."
+    return "\n".join(lines)
+
+
+def clean_llm_answer(answer: str) -> str:
+    """Sahte/hatali JSON arac cevaplarini temizler."""
+    text = answer.strip()
+    if text.startswith("{") and "name" in text and "parameters" in text:
+        try:
+            data = json.loads(text)
+            name = data.get("name") or data.get("tool")
+            if name and name not in TOOL_MAP:
+                from agent.paths import resolve_path
+
+                pas = resolve_path("pas")
+                return (
+                    f"Bu islem icin arac bulunamadi ({name}).\n"
+                    "Lutfen daha acik yazin, ornek:\n"
+                    "  pas klasorundeki dosyalari sirala\n"
+                    f"  listele {pas}"
+                )
+        except json.JSONDecodeError:
+            pass
+    return answer

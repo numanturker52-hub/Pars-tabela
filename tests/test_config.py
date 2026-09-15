@@ -7,13 +7,64 @@ def test_defaults_keys():
     assert "stt_engine" in DEFAULTS
     assert "scheduler_in_ui" in DEFAULTS
     assert DEFAULTS["scheduler_in_ui"] is True
+    assert "allowed_roots" in DEFAULTS
+    assert DEFAULTS["code_auto_run"] is False
+    assert DEFAULTS["code_project"]
 
 
 def test_load_config_paths(tmp_path, monkeypatch):
     cfg = load_config()
     assert cfg["database"].endswith(".db")
     assert cfg["log_file"].endswith(".log")
+    assert cfg["allowed_roots"]
+    assert "*" not in cfg["allowed_roots"] or cfg["allowed_roots"] == ["*"]
+
+
+def test_empty_allowed_roots_become_defaults(tmp_path, monkeypatch):
+    from agent import config as cfgmod
+
+    p = tmp_path / "config.json"
+    p.write_text('{"allowed_roots": []}', encoding="utf-8")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", p)
+    loaded = cfgmod.load_config()
+    assert loaded["allowed_roots"]
+    assert "*" not in loaded["allowed_roots"]
+
+
+def test_star_keeps_unrestricted(tmp_path, monkeypatch):
+    from agent import config as cfgmod
+
+    p = tmp_path / "config.json"
+    p.write_text('{"allowed_roots": ["*"]}', encoding="utf-8")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", p)
+    loaded = cfgmod.load_config()
+    assert loaded["allowed_roots"] == ["*"]
 
 
 def test_version():
-    assert __version__ == "1.1.10"
+    assert __version__ == "1.1.12"
+
+
+def test_relative_code_project_is_absolute(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from agent import config as cfgmod
+    from agent.paths import project_root
+
+    p = tmp_path / "config.json"
+    p.write_text('{"code_project": "code"}', encoding="utf-8")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", p)
+    loaded = cfgmod.load_config()
+    assert Path(loaded["code_project"]).is_absolute()
+    assert loaded["code_project"] == str(project_root() / "code")
+
+
+def test_unknown_config_keys_dropped(tmp_path, monkeypatch):
+    from agent import config as cfgmod
+
+    p = tmp_path / "config.json"
+    p.write_text('{"code_auto_run": true, "unknown_xyz": 1}', encoding="utf-8")
+    monkeypatch.setattr(cfgmod, "CONFIG_PATH", p)
+    loaded = cfgmod.load_config()
+    assert loaded["code_auto_run"] is True
+    assert "unknown_xyz" not in loaded

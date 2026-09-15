@@ -1,10 +1,21 @@
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 from html.parser import HTMLParser
 from typing import Any
+from urllib.parse import urlparse
 
 from agent.coerce import clamp_int
+
+_BLOCKED_HOSTS = frozenset(
+    {
+        "localhost",
+        "metadata.google.internal",
+        "metadata.google.com",
+    }
+)
 
 _req: Any = None
 try:
@@ -59,6 +70,55 @@ class _TextExtractor(HTMLParser):
         return re.sub(r"\n{3,}", "\n\n", "".join(self._chunks).strip())
 
 
+def _host_is_blocked(host: str) -> bool:
+    h = (host or "").strip().strip("[]").lower()
+    if not h:
+        return True
+    if h in _BLOCKED_HOSTS or h.endswith(".localhost") or h.endswith(".internal"):
+        return True
+    try:
+        ip = ipaddress.ip_address(h)
+        return not ip.is_global
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(h, None)
+    except socket.gaierror:
+        return True
+    for info in infos:
+        addr = info[4][0]
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            continue
+        if not ip.is_global:
+            return True
+    return False
+
+
+def blocked_url_reason(url: str) -> str | None:
+    """SSRF: loopback, link-local, ozel IP ve metadata hostlari engelle."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        return "Yalnizca http/https adreslerine izin verilir"
+    host = parsed.hostname
+    if not host:
+        return "Gecersiz URL"
+    if _host_is_blocked(host):
+        return f"Ic ag / yerel adres engellendi: {host}"
+    return None
+
+
+def _ssrf_response_hook(resp: Any, *_args: Any, **_kwargs: Any) -> None:
+    err = blocked_url_reason(getattr(resp, "url", "") or "")
+    if err:
+        try:
+            resp.close()
+        except Exception:
+            pass
+        raise ValueError(err)
+
+
 def _run_search(query: str, max_results: int) -> list[dict]:
     if not _DDG:
         return []
@@ -98,11 +158,15 @@ def web_fetch(url: str, max_chars: int = 8000) -> dict:
     url = url.strip()
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
+    blocked = blocked_url_reason(url)
+    if blocked:
+        return {"ok": False, "error": blocked, "error_code": "ssrf_blocked"}
     try:
         r = _req.get(
             url,
             timeout=20,
             headers={"User-Agent": "PC-Agent/1.0 (local research bot)"},
+            hooks={"response": _ssrf_response_hook},
         )
         r.raise_for_status()
         ctype = r.headers.get("content-type", "")

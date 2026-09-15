@@ -1,4 +1,11 @@
-from agent.tool_schemas import validate_tool_args
+from agent.tool_schemas import TOOL_ARG_MODELS, TOOL_SCHEMAS, validate_tool_args
+from agent.tools.registry import TOOL_MAP
+
+
+def test_schema_names_match_pydantic_models():
+    schema_names = {s["function"]["name"] for s in TOOL_SCHEMAS}
+    assert schema_names == set(TOOL_ARG_MODELS)
+    assert set(TOOL_MAP).issubset(schema_names)
 
 
 class TestWebSearchSchema:

@@ -40,17 +40,18 @@ def format_task_card(task: dict, instruction_max: int = 55) -> dict[str, str | i
 def schedule_created_hint(cfg: dict) -> str:
     if cfg.get("scheduler_in_ui"):
         return (
-            "  (Arayüz açıkken zamanlayıcı otomatik çalışır; "
-            "ayrı servis: python agent.py --daemon)"
+            "  (Arayüz açıkken zamanlayıcı otomatik çalışır; ayrı servis: python agent.py --daemon)"
         )
     return "  (Zamanlayıcı için: python agent.py --daemon)"
 
 
 def allowed_roots_status_line(cfg: dict) -> str:
     roots = cfg.get("allowed_roots") or []
+    if any(str(r).strip() == "*" for r in roots):
+        return "allowed_roots: * (tüm yollar serbest)"
     if not roots:
         return (
             "allowed_roots: boş (tüm yollar serbest) — "
-            'güvenlik için örnek: ["E:\\\\Agent", "E:\\\\PAS"]'
+            'kaçış: ["*"]  |  boş config güvenli varsayılana döner'
         )
     return f"allowed_roots: {len(roots)} kök tanımlı"

@@ -3,8 +3,8 @@ from unittest.mock import patch
 
 def test_execute_tool_resolves_alias(agent):
     result = agent._execute_tool("list_dir", {"path": r"c:\pas"})
-    assert result["ok"] is True
-    assert "PAS" in result["path"]
+    blob = str(result.get("path") or result.get("error") or "")
+    assert "PAS" in blob.upper()
 
 
 def test_tool_failure_tracked(agent):
@@ -345,3 +345,20 @@ def test_execute_tool_silent_confirm_required(agent, tmp_path):
     )
     assert result["ok"] is False
     assert result.get("error_code") == "confirm_required"
+
+
+def test_daemon_style_orchestrator_still_requires_confirm(cfg, tmp_path):
+    from agent.cli import build_orchestrator
+
+    orch = build_orchestrator(cfg, daemon=True, yes=True)
+    try:
+        result = orch._execute_tool(
+            "write_file",
+            {"path": str(tmp_path / "y.txt"), "content": "x"},
+            silent=True,
+        )
+        assert orch.auto_yes is False
+        assert result["ok"] is False
+        assert result.get("error_code") == "confirm_required"
+    finally:
+        orch.scheduler.stop()

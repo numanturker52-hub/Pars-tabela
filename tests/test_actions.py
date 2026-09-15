@@ -164,3 +164,22 @@ def test_processes_kill_clipboard(mock_proc):
     from agent.tools.actions import clipboard_write
 
     assert clipboard_write("hi")["ok"] is True
+
+
+def test_run_powershell_rejects_chain():
+    result = run_powershell("Get-Date; notepad")
+    assert result["ok"] is False
+
+
+def test_kill_protected_pid():
+    assert kill_process(0)["ok"] is False
+    assert kill_process(4)["ok"] is False
+    assert kill_process(4).get("error_code") == "protected_process"
+
+
+@patch("agent.tools.actions._run_powershell_proc")
+def test_kill_protected_name(mock_proc):
+    mock_proc.return_value = type("P", (), {"returncode": 0, "stdout": b"csrss", "stderr": b""})()
+    result = kill_process(100)
+    assert result["ok"] is False
+    assert result.get("error_code") == "protected_process"
