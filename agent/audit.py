@@ -61,6 +61,25 @@ class AuditLog:
         except OSError:
             pass
 
+    def tail(self, n: int = 20) -> list[dict]:
+        """Son n denetim kaydini (JSONL) okur; en yeni sonda."""
+        if self.path is None or not self.path.exists():
+            return []
+        try:
+            lines = self.path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return []
+        out: list[dict] = []
+        for line in lines[-max(1, n) :]:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                continue
+        return out
+
     def record(self, **fields: Any) -> None:
         if self.path is None:
             return

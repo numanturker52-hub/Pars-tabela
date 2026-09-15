@@ -50,6 +50,22 @@ def test_audit_rotates_when_oversized(tmp_path):
     assert json.loads(last[-1])["tool"] == "x"
 
 
+def test_audit_tail(tmp_path):
+    p = tmp_path / "audit.jsonl"
+    log = AuditLog(str(p))
+    for i in range(5):
+        log.record(tool=f"t{i}", ok=True)
+    last3 = log.tail(3)
+    assert len(last3) == 3
+    assert last3[-1]["tool"] == "t4"
+    assert last3[0]["tool"] == "t2"
+
+
+def test_audit_tail_no_file(tmp_path):
+    assert AuditLog(str(tmp_path / "yok.jsonl")).tail() == []
+    assert AuditLog(None).tail() == []
+
+
 def test_orchestrator_writes_audit(agent):
     agent._execute_tool("list_scheduled_tasks", {})
     path = agent.cfg["audit_log"]

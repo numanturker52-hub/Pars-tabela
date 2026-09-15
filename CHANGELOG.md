@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.0] — 2026-09-15
+
+Faz 5/6: Sistem paneli — canli izleyici, denetim ve indeks gorunumu.
+
+### Arayuz
+- Sidebar'da "Sistem Paneli": klasor izleyicileri (aktif/pasif/sil), son arac
+  denetim kayitlari, belge indeksi ozeti
+- `auto_confirm_gui` anahtari (fare/klavye onayini atla)
+- Arayuz kapanisinda watcher da durur
+- Panel verisi Tk bagimsiz `system_panel_snapshot` ile uretilir (testli)
+
 ## [1.5.0] — 2026-09-15
 
 Faz 4/6: Daha akilli beyin (planlama + kendini duzeltme).

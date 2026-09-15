@@ -1,11 +1,93 @@
 from agent.ui_helpers import (
     allowed_roots_status_line,
+    format_audit_line,
     format_task_card,
+    format_watch_card,
+    index_status_line,
     schedule_created_hint,
+    system_panel_snapshot,
     task_status_label,
     task_toggle_label,
     truncate_text,
 )
+
+
+def test_format_watch_card():
+    card = format_watch_card(
+        {
+            "id": 5,
+            "enabled": 1,
+            "path": r"C:\izle",
+            "instruction": "isle {path}",
+            "events": "created",
+            "patterns": "*.txt",
+        }
+    )
+    assert card["id"] == 5
+    assert card["status"] == "Aktif"
+    assert card["toggle"] == "Pasif yap"
+    assert "created" in card["detail"] and "*.txt" in card["detail"]
+
+
+def test_format_audit_line():
+    line = format_audit_line(
+        {
+            "ts": "2026-09-15T11:22:33",
+            "tool": "read_file",
+            "ok": True,
+            "duration_ms": 12,
+            "source": "watch#3",
+        }
+    )
+    assert "read_file" in line
+    assert "OK" in line
+    assert "12ms" in line
+    assert "watch#3" in line
+
+
+def test_format_audit_line_error():
+    line = format_audit_line(
+        {"ts": "x", "tool": "delete_path", "ok": False, "error_code": "user_cancelled"}
+    )
+    assert "HATA" in line
+    assert "user_cancelled" in line
+
+
+def test_index_status_line():
+    assert index_status_line({"ok": True, "files": 3, "chunks": 9}) == "İndeks: 3 dosya / 9 parça"
+    assert index_status_line({}) == "İndeks: —"
+
+
+def test_system_panel_snapshot():
+    snap = system_panel_snapshot(
+        watches=[
+            {
+                "id": 1,
+                "enabled": 1,
+                "path": r"C:\izle",
+                "instruction": "isle",
+                "events": "created",
+                "patterns": "*",
+            }
+        ],
+        audit_entries=[
+            {"ts": "2026-09-15T11:00:00", "tool": "list_dir", "ok": True, "duration_ms": 4},
+            {"ts": "2026-09-15T11:00:01", "tool": "read_file", "ok": False},
+        ],
+        index_status={"ok": True, "files": 2, "chunks": 8},
+    )
+    assert snap["watch_count"] == 1
+    assert snap["audit_count"] == 2
+    assert "2 dosya" in str(snap["index_line"])
+    assert "read_file" in str(snap["audit_lines"][0])  # en yeni basta
+    assert snap["watch_cards"][0]["id"] == 1
+
+
+def test_system_panel_snapshot_empty():
+    snap = system_panel_snapshot([], [], {})
+    assert snap["watch_count"] == 0
+    assert snap["audit_lines"] == []
+    assert "İndeks: —" in str(snap["index_line"])
 
 
 def test_truncate_text():

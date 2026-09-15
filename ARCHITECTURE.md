@@ -89,6 +89,13 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - Kendini duzeltme: bir arac ust uste (2.) hata verince modele duzeltme yonlendirmesi (`system`) eklenir.
 - `describe_image` — ekran goruntusunu gorsel modele gonderir (vision).
 
+### Sistem paneli (`agent/ui_app.py` + `agent/ui_helpers.py`)
+
+- Sidebar "Sistem Paneli" penceresi: izleyiciler, son `audit.jsonl` kayitlari, indeks ozeti.
+- Gorunum metinleri `system_panel_snapshot` / `format_watch_card` / `format_audit_line` ile uretilir (Tk bagimsiz, testli).
+- GUI kapanisinda `scheduler.stop()` + `watcher.stop()`.
+- `auto_confirm_gui` fare/klavye/pencere onayini atlar.
+
 ### Brain (`agent/brain.py`)
 
 Ollama `/api/chat` (tool calling) ve gerekirse `/api/generate` fallback. Ollama yoksa `fallback.parse_direct()` devreye girer.

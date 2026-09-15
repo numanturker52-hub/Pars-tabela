@@ -20,7 +20,10 @@ from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
 from agent.ui_confirm import ConfirmBridge
-from agent.ui_helpers import format_task_card
+from agent.ui_helpers import (
+    format_task_card,
+    system_panel_snapshot,
+)
 from agent.voice import listen, offline_stt_ready, speak, stt_available, tts_available
 
 # ── Tema ──────────────────────────────────────────────────────
@@ -59,6 +62,7 @@ class PCAgentApp(ctk.CTk):
         self._listening = False
         self._voice_reply = bool(self.cfg.get("voice_reply", False))
         self._confirm = ConfirmBridge()
+        self._system_panel = None
 
         set_confirm_hook(self._thread_safe_confirm)
         self._build_ui()
@@ -266,6 +270,26 @@ class PCAgentApp(ctk.CTk):
         self.sw_auto_exec.pack(anchor="w", padx=16, pady=2)
         if self.cfg.get("auto_confirm_exec"):
             self.sw_auto_exec.select()
+
+        self.sw_auto_gui = ctk.CTkSwitch(
+            side,
+            text="GUI (fare/klavye) otomatik onay",
+            font=ctk.CTkFont(size=11),
+            command=self._sync_settings,
+        )
+        self.sw_auto_gui.pack(anchor="w", padx=16, pady=2)
+        if self.cfg.get("auto_confirm_gui"):
+            self.sw_auto_gui.select()
+
+        ctk.CTkButton(
+            side,
+            text="Sistem Paneli",
+            height=30,
+            font=ctk.CTkFont(size=12),
+            fg_color=COLORS["surface2"],
+            hover_color=COLORS["surface"],
+            command=self._open_system_panel,
+        ).pack(fill="x", padx=12, pady=(8, 4))
 
         self.sw_voice = ctk.CTkSwitch(
             side,
@@ -502,6 +526,7 @@ class PCAgentApp(ctk.CTk):
         self.btn_send.configure(state="normal", text="Gönder")
         self.lbl_status.configure(text="Hazır")
         self._load_tasks()
+        self._refresh_system_panel()
         self._refresh_status()
         self._refresh_code_project()
         if self._voice_reply and tts_available():
@@ -641,6 +666,7 @@ class PCAgentApp(ctk.CTk):
         """Zamanlayıcı çalışıyorsa görev listesini periyodik yenile."""
         try:
             self._load_tasks()
+            self._refresh_system_panel()
         except Exception:
             pass
         self.after(15000, self._schedule_task_poll)
@@ -667,14 +693,197 @@ class PCAgentApp(ctk.CTk):
     def _sync_settings(self):
         self.cfg["auto_confirm_write"] = bool(self.sw_auto_write.get())
         self.cfg["auto_confirm_exec"] = bool(self.sw_auto_exec.get())
+        if hasattr(self, "sw_auto_gui"):
+            self.cfg["auto_confirm_gui"] = bool(self.sw_auto_gui.get())
         self.agent.cfg = self.cfg
 
     def _on_close(self):
+        self._close_system_panel()
         if self.agent.scheduler._thread and self.agent.scheduler._thread.is_alive():
             self.agent.scheduler.stop()
+        if getattr(self.agent, "watcher", None) is not None:
+            self.agent.watcher.stop()
         set_confirm_hook(None)
         end_managed()
         self.destroy()
+
+    def _system_snapshot(self) -> dict:
+        return system_panel_snapshot(
+            self.agent.db.list_watches(),
+            self.agent.audit.tail(30),
+            self.agent.indexer.status(),
+        )
+
+    def _open_system_panel(self) -> None:
+        if self._system_panel is not None and self._system_panel.winfo_exists():
+            self._system_panel.lift()
+            self._refresh_system_panel()
+            return
+
+        win = ctk.CTkToplevel(self)
+        win.title("Sistem Paneli")
+        win.geometry("720x520")
+        win.configure(fg_color=COLORS["bg"])
+        win.transient(self)
+        self._system_panel = win
+        win.protocol("WM_DELETE_WINDOW", self._close_system_panel)
+
+        header = ctk.CTkFrame(win, fg_color="transparent")
+        header.pack(fill="x", padx=12, pady=(12, 6))
+        self.lbl_index_status = ctk.CTkLabel(
+            header,
+            text="İndeks: —",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            text_color=COLORS["text"],
+        )
+        self.lbl_index_status.pack(side="left")
+        ctk.CTkButton(
+            header,
+            text="Yenile",
+            width=80,
+            height=28,
+            fg_color=COLORS["surface2"],
+            hover_color=COLORS["surface"],
+            command=self._refresh_system_panel,
+        ).pack(side="right")
+
+        body = ctk.CTkFrame(win, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=12, pady=(0, 12))
+        body.grid_columnconfigure(0, weight=1)
+        body.grid_columnconfigure(1, weight=1)
+        body.grid_rowconfigure(1, weight=1)
+
+        ctk.CTkLabel(
+            body,
+            text="Klasör izleyicileri",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            text_color=COLORS["text"],
+        ).grid(row=0, column=0, sticky="w", pady=(0, 6))
+        ctk.CTkLabel(
+            body,
+            text="Son araçlar (denetim)",
+            font=ctk.CTkFont(size=13, weight="bold"),
+            text_color=COLORS["text"],
+        ).grid(row=0, column=1, sticky="w", padx=(8, 0), pady=(0, 6))
+
+        self.watch_list = ctk.CTkScrollableFrame(body, fg_color=COLORS["surface"], corner_radius=8)
+        self.watch_list.grid(row=1, column=0, sticky="nsew", padx=(0, 6))
+        self.audit_list = ctk.CTkScrollableFrame(body, fg_color=COLORS["surface"], corner_radius=8)
+        self.audit_list.grid(row=1, column=1, sticky="nsew", padx=(6, 0))
+
+        self._refresh_system_panel()
+
+    def _close_system_panel(self) -> None:
+        if self._system_panel is not None and self._system_panel.winfo_exists():
+            self._system_panel.destroy()
+        self._system_panel = None
+
+    def _refresh_system_panel(self) -> None:
+        if self._system_panel is None or not self._system_panel.winfo_exists():
+            return
+        snap = self._system_snapshot()
+        if hasattr(self, "lbl_index_status"):
+            self.lbl_index_status.configure(text=str(snap["index_line"]))
+        self._fill_watch_list(snap)
+        self._fill_audit_list(snap)
+
+    def _fill_watch_list(self, snap: dict) -> None:
+        if not hasattr(self, "watch_list"):
+            return
+        for w in self.watch_list.winfo_children():
+            w.destroy()
+        cards = snap.get("watch_cards") or []
+        if not cards:
+            ctk.CTkLabel(
+                self.watch_list,
+                text=str(snap.get("empty_watches") or ""),
+                font=ctk.CTkFont(size=11),
+                text_color=COLORS["muted"],
+                justify="left",
+            ).pack(anchor="w", padx=8, pady=8)
+            return
+        for view in cards:
+            card = ctk.CTkFrame(self.watch_list, fg_color=COLORS["surface2"], corner_radius=8)
+            card.pack(fill="x", pady=4, padx=4)
+            wid = int(view["id"])
+            enabled = bool(view["enabled"])
+            color = COLORS["ok"] if enabled else COLORS["muted"]
+            ctk.CTkLabel(
+                card,
+                text=f"#{wid}  {view['status']}",
+                font=ctk.CTkFont(size=11, weight="bold"),
+                text_color=color,
+            ).pack(anchor="w", padx=8, pady=(6, 0))
+            ctk.CTkLabel(
+                card,
+                text=str(view["path"]),
+                font=ctk.CTkFont(size=11),
+                text_color=COLORS["text"],
+            ).pack(anchor="w", padx=8, pady=2)
+            ctk.CTkLabel(
+                card,
+                text=f"{view['instruction']}\n{view['detail']}",
+                font=ctk.CTkFont(size=10),
+                text_color=COLORS["muted"],
+                justify="left",
+            ).pack(anchor="w", padx=8, pady=(0, 4))
+            btn_row = ctk.CTkFrame(card, fg_color="transparent")
+            btn_row.pack(fill="x", padx=6, pady=(0, 6))
+            ctk.CTkButton(
+                btn_row,
+                text=str(view["toggle"]),
+                width=88,
+                height=24,
+                font=ctk.CTkFont(size=11),
+                fg_color=COLORS["surface"],
+                hover_color="#333",
+                command=lambda i=wid, e=not enabled: self._toggle_watch(i, e),
+            ).pack(side="left", padx=(0, 4))
+            ctk.CTkButton(
+                btn_row,
+                text="Sil",
+                width=52,
+                height=24,
+                font=ctk.CTkFont(size=11),
+                fg_color="#5c2a2a",
+                hover_color="#7a3535",
+                command=lambda i=wid: self._delete_watch_ui(i),
+            ).pack(side="left")
+
+    def _fill_audit_list(self, snap: dict) -> None:
+        if not hasattr(self, "audit_list"):
+            return
+        for w in self.audit_list.winfo_children():
+            w.destroy()
+        lines = snap.get("audit_lines") or []
+        if not lines:
+            ctk.CTkLabel(
+                self.audit_list,
+                text=str(snap.get("empty_audit") or ""),
+                font=ctk.CTkFont(size=11),
+                text_color=COLORS["muted"],
+            ).pack(anchor="w", padx=8, pady=8)
+            return
+        for line in lines:
+            ctk.CTkLabel(
+                self.audit_list,
+                text=str(line),
+                font=ctk.CTkFont(size=11),
+                text_color=COLORS["text"],
+                anchor="w",
+            ).pack(fill="x", padx=8, pady=2)
+
+    def _toggle_watch(self, watch_id: int, enabled: bool) -> None:
+        self.agent.db.set_watch_enabled(watch_id, enabled)
+        self.agent.watcher.reload()
+        self._refresh_system_panel()
+
+    def _delete_watch_ui(self, watch_id: int) -> None:
+        if not self._ask_yes_no(f"İzleyici #{watch_id} silinsin mi?"):
+            return
+        self.agent.db.delete_watch(watch_id)
+        self.agent.watcher.reload()
+        self._refresh_system_panel()
 
 
 def main():
