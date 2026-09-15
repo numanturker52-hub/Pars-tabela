@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent.tool_schemas import TOOL_SCHEMAS
-from agent.tools import actions
+from agent.tools import actions, desktop, screen
 from agent.tools import web as web_actions
 
 __all__ = ["TOOL_MAP", "TOOL_SCHEMAS"]
@@ -29,4 +29,18 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "web_search": web_actions.web_search,
     "web_fetch": web_actions.web_fetch,
     "web_research": web_actions.web_research,
+    "screen_capture": screen.screen_capture,
+    "screen_read_text": screen.screen_read_text,
+    "get_screen_size": desktop.get_screen_size,
+    "get_mouse_position": desktop.get_mouse_position,
+    "mouse_move": desktop.mouse_move,
+    "mouse_click": desktop.mouse_click,
+    "mouse_scroll": desktop.mouse_scroll,
+    "type_text": desktop.type_text,
+    "press_keys": desktop.press_keys,
+    "list_windows": desktop.list_windows,
+    "activate_window": desktop.activate_window,
+    "move_window": desktop.move_window,
+    "resize_window": desktop.resize_window,
+    "window_action": desktop.window_action,
 }

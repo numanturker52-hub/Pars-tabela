@@ -11,6 +11,38 @@ from agent.safety import (
 )
 
 
+class TestNewCapabilityTools:
+    def test_screen_read_tools_no_confirm(self):
+        for name in (
+            "screen_capture",
+            "screen_read_text",
+            "screen_describe",
+            "get_screen_size",
+            "get_mouse_position",
+            "list_windows",
+        ):
+            d = check_tool(name, {}, {})
+            assert d.allowed is True and d.needs_confirm is False
+
+    def test_gui_actions_need_confirm(self):
+        for name in (
+            "mouse_move",
+            "mouse_click",
+            "type_text",
+            "press_keys",
+            "activate_window",
+            "window_action",
+        ):
+            d = check_tool(name, {}, {})
+            assert d.allowed is True and d.needs_confirm is True
+
+    def test_gui_auto_confirm(self):
+        d = check_tool("type_text", {"text": "x"}, {"auto_confirm_gui": True})
+        assert d.needs_confirm is False
+        d2 = check_tool("mouse_click", {}, {"auto_confirm_exec": True})
+        assert d2.needs_confirm is False
+
+
 class TestShellAllowlist:
     def test_get_date_readonly(self):
         assert is_readonly_shell("Get-Date", powershell=True) is True

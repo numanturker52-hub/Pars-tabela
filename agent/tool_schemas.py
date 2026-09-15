@@ -162,6 +162,99 @@ class TaskIdArgs(_StrictModel):
         return int(v)
 
 
+# --- Ekran gorme (vision) ---
+
+
+class ScreenCaptureArgs(_StrictModel):
+    region: str = ""
+    save_path: str = ""
+
+
+class ScreenReadTextArgs(_StrictModel):
+    region: str = ""
+    lang: str = "tur+eng"
+
+
+class ScreenDescribeArgs(_StrictModel):
+    prompt: str = ""
+    region: str = ""
+
+
+# --- GUI otomasyonu ---
+
+
+class MouseMoveArgs(_StrictModel):
+    x: int
+    y: int
+    duration: float = 0.2
+
+    @field_validator("x", "y", mode="before")
+    @classmethod
+    def _xy(cls, v: Any) -> int:
+        return _coerce_int(v, 0)
+
+
+class MouseClickArgs(_StrictModel):
+    x: int | None = None
+    y: int | None = None
+    button: Literal["left", "right", "middle"] = "left"
+    clicks: int = Field(default=1, ge=1, le=3)
+
+    @field_validator("clicks", mode="before")
+    @classmethod
+    def _clicks(cls, v: Any) -> int:
+        return _coerce_int(v, 1)
+
+
+class MouseScrollArgs(_StrictModel):
+    amount: int
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def _amount(cls, v: Any) -> int:
+        return _coerce_int(v, 0)
+
+
+class TypeTextArgs(_StrictModel):
+    text: str
+    interval: float = 0.02
+
+
+class PressKeysArgs(_StrictModel):
+    keys: str = Field(min_length=1)
+
+
+class WindowTitleArgs(_StrictModel):
+    title: str = Field(min_length=1)
+
+
+class MoveWindowArgs(_StrictModel):
+    title: str = Field(min_length=1)
+    x: int
+    y: int
+
+    @field_validator("x", "y", mode="before")
+    @classmethod
+    def _xy(cls, v: Any) -> int:
+        return _coerce_int(v, 0)
+
+
+class ResizeWindowArgs(_StrictModel):
+    title: str = Field(min_length=1)
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+
+    @field_validator("width", "height", mode="before")
+    @classmethod
+    def _wh(cls, v: Any) -> int:
+        return _coerce_int(v, 1)
+
+
+class WindowActionArgs(_StrictModel):
+    title: str = Field(min_length=1)
+    action: Literal["minimize", "maximize", "restore", "close"]
+
+
 TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "list_dir": ListDirArgs,
     "read_file": ReadFileArgs,
@@ -188,6 +281,21 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "web_search": WebSearchArgs,
     "web_fetch": WebFetchArgs,
     "web_research": WebResearchArgs,
+    "screen_capture": ScreenCaptureArgs,
+    "screen_read_text": ScreenReadTextArgs,
+    "screen_describe": ScreenDescribeArgs,
+    "get_screen_size": EmptyArgs,
+    "get_mouse_position": EmptyArgs,
+    "mouse_move": MouseMoveArgs,
+    "mouse_click": MouseClickArgs,
+    "mouse_scroll": MouseScrollArgs,
+    "type_text": TypeTextArgs,
+    "press_keys": PressKeysArgs,
+    "list_windows": EmptyArgs,
+    "activate_window": WindowTitleArgs,
+    "move_window": MoveWindowArgs,
+    "resize_window": ResizeWindowArgs,
+    "window_action": WindowActionArgs,
 }
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
@@ -216,6 +324,21 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "web_search": "Internet aramasi yap (DuckDuckGo)",
     "web_fetch": "Web sayfasinin metin icerigini oku",
     "web_research": "Internet arastirmasi: ara + ilk sayfalari oku",
+    "screen_capture": "Ekranin (veya bir bolgenin) goruntusunu PNG olarak al",
+    "screen_read_text": "Ekrandaki metni OCR ile oku",
+    "screen_describe": "Ekran goruntusunu gorsel modele gonderip ne oldugunu anlat",
+    "get_screen_size": "Ekran cozunurlugunu ver",
+    "get_mouse_position": "Fare imlecinin konumunu ver",
+    "mouse_move": "Fareyi belirtilen x,y konumuna tasi",
+    "mouse_click": "Fare ile tikla (konum opsiyonel)",
+    "mouse_scroll": "Fare tekerini kaydir (+ yukari, - asagi)",
+    "type_text": "Klavyeden metin yaz",
+    "press_keys": "Tus(lar)a bas: 'enter', 'ctrl+c', 'a,b,c'",
+    "list_windows": "Acik pencereleri listele",
+    "activate_window": "Basligi eslesen pencereyi one getir",
+    "move_window": "Pencereyi x,y konumuna tasi",
+    "resize_window": "Pencereyi genislik,yukseklik olarak boyutlandir",
+    "window_action": "Pencereyi kucult/buyut/eski hal/kapat",
 }
 
 TOOL_REQUIRED: dict[str, list[str]] = {
@@ -240,6 +363,14 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "web_search": ["query"],
     "web_fetch": ["url"],
     "web_research": ["query"],
+    "mouse_move": ["x", "y"],
+    "mouse_scroll": ["amount"],
+    "type_text": ["text"],
+    "press_keys": ["keys"],
+    "activate_window": ["title"],
+    "move_window": ["title", "x", "y"],
+    "resize_window": ["title", "width", "height"],
+    "window_action": ["title", "action"],
 }
 
 

@@ -26,6 +26,7 @@ from agent.scheduler import TaskScheduler
 from agent.summarize import clean_llm_answer, summarize_tool_outputs
 from agent.tool_schemas import validate_tool_args
 from agent.tools.registry import TOOL_MAP
+from agent.tools.screen import screen_capture
 from agent.ui_helpers import schedule_created_hint
 from agent.voice import voice_status
 
@@ -134,6 +135,15 @@ class AgentOrchestrator:
         if name == "disable_scheduled_task":
             ok = self.db.set_task_enabled(int(args["task_id"]), False)
             return {"ok": ok}
+
+        if name == "screen_describe":
+            cap = screen_capture(region=args.get("region") or None)
+            if not cap.get("ok"):
+                return cap
+            res = self.brain.describe_image(cap["path"], args.get("prompt", ""))
+            if isinstance(res, dict):
+                res.setdefault("path", cap["path"])
+            return res
 
         fn = TOOL_MAP.get(name)
         if not fn:

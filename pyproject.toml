@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pc-agent"
-version = "1.1.18"
+version = "1.2.0"
 description = "Yerel Windows PC otomasyon ajanı — Ollama, dosya islemleri, zamanlama"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,6 +21,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+desktop = [
+    "pillow>=10.0.0",
+    "pyautogui>=0.9.54",
+    "pygetwindow>=0.0.9",
+    "pytesseract>=0.3.10",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-mock>=3.12.0",

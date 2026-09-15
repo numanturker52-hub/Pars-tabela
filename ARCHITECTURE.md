@@ -36,6 +36,8 @@ PC Agent, Windows uzerinde calisan yerel bir otomasyon ajanidir. Kullanici talim
        ┌─────────────────────┐
        │  tools/actions.py   │
        │  tools/web.py       │
+       │  tools/screen.py    │  (vision: capture/OCR)
+       │  tools/desktop.py   │  (GUI: fare/klavye/pencere)
        └─────────────────────┘
 ```
 
@@ -56,7 +58,14 @@ Merkezi koordinator. `_tool_errors` ile gercek basari/hata takibi yapar; string 
 
 ### Arac semasi (`agent/tool_schemas.py`)
 
-LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `build_tool_schemas()`). `TOOL_MAP` yalnizca calistirilabilir dosya/web araclari icerir.
+LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `build_tool_schemas()`). `TOOL_MAP` calistirilabilir dosya/web/ekran/GUI araclari icerir. `screen_describe` gorsel model gerektirdiginden orchestrator'da ozel ele alinir (`Brain.describe_image`).
+
+### Ekrani gorme ve GUI otomasyonu
+
+- `tools/screen.py` — `screen_capture` (Pillow), `screen_read_text` (pytesseract OCR). Salt-okunur.
+- `tools/desktop.py` — fare/klavye (`pyautogui`) ve pencere yonetimi (`pygetwindow`). Etkilesimli oldugundan `check_tool` onay ister; `auto_confirm_gui` ile otomatiklestirilir.
+- `Brain.describe_image` — ekran goruntusunu Ollama gorsel modeline (base64) gonderir; `vision_model` config anahtari.
+- Bagimliliklar opsiyoneldir (`.[desktop]`); kurulu degilse araclar zarif hata dondurur.
 
 ### Brain (`agent/brain.py`)
 

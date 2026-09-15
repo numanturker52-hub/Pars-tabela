@@ -25,9 +25,11 @@ class AgentSettings(BaseModel):
 
     ollama_url: str = "http://127.0.0.1:11434"
     model: str = "llama3.2:3b"
+    vision_model: str = "llama3.2-vision"
     auto_confirm_write: bool = False
     auto_confirm_exec: bool = False
     auto_confirm_delete: bool = False
+    auto_confirm_gui: bool = False
     max_tool_rounds: int = Field(default=12, ge=1, le=32)
     log_file: str = "agent.log"
     audit_log: str = "audit.jsonl"

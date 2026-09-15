@@ -196,8 +196,29 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "web_search",
         "web_fetch",
         "web_research",
+        "screen_capture",
+        "screen_read_text",
+        "screen_describe",
+        "get_screen_size",
+        "get_mouse_position",
+        "list_windows",
     ):
         return SafetyDecision(True, False)
+
+    if tool_name in (
+        "mouse_move",
+        "mouse_click",
+        "mouse_scroll",
+        "type_text",
+        "press_keys",
+        "activate_window",
+        "move_window",
+        "resize_window",
+        "window_action",
+    ):
+        auto = cfg.get("auto_confirm_gui", False) or cfg.get("auto_confirm_exec", False)
+        auto = auto or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "GUI otomasyon islemi (fare/klavye/pencere)")
 
     if tool_name in ("write_file", "copy_path", "move_path", "create_dir", "clipboard_write"):
         auto = cfg.get("auto_confirm_write", False)

@@ -172,8 +172,48 @@ class Brain:
     def __init__(self, cfg: dict):
         self.url = cfg["ollama_url"].rstrip("/")
         self.model = cfg["model"]
+        self.vision_model = cfg.get("vision_model", "llama3.2-vision")
         self.max_rounds = int(cfg.get("max_tool_rounds", 12))
         self._resolved_model: str | None = None
+
+    def describe_image(self, image_path: str, prompt: str = "") -> dict:
+        """Gorsel modele resmi gonderip aciklama/analiz alir."""
+        if requests is None:
+            return {"ok": False, "error": "requests paketi yok"}
+        import base64
+        from pathlib import Path
+
+        p = Path(image_path)
+        if not p.is_file():
+            return {"ok": False, "error": f"Gorsel bulunamadi: {image_path}"}
+        models = ollama_models(self.url)
+        picked = _model_matches(models, self.vision_model)
+        if not picked:
+            return {
+                "ok": False,
+                "error": (
+                    f"Gorsel model yok. Indir: ollama pull {self.vision_model} "
+                    f"(config 'vision_model' ile degistirilebilir)"
+                ),
+            }
+        try:
+            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+        except OSError as e:
+            return {"ok": False, "error": f"Gorsel okunamadi: {e}"}
+        question = prompt.strip() or "Bu ekran goruntusunde ne var? Turkce, kisa ve net anlat."
+        payload = {
+            "model": picked,
+            "messages": [{"role": "user", "content": question, "images": [b64]}],
+            "stream": False,
+        }
+        try:
+            data = self._chat_api(payload)
+        except requests.RequestException as e:
+            return {"ok": False, "error": f"Ollama hatasi: {e}"}
+        if not data:
+            return {"ok": False, "error": "Gorsel model yanit vermedi"}
+        answer = (data.get("message", {}) or {}).get("content", "").strip()
+        return {"ok": True, "description": answer, "model": picked}
 
     def _resolve_model(self) -> str:
         if self._resolved_model is not None:

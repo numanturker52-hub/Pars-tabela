@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.2.0] — 2026-09-15
+
+Kisisel kullanim icin buyuk yetenek surumu (Faz 1/6): ekrani gorme + GUI otomasyonu.
+
+### Ekrani gorme (vision)
+- `screen_capture` — ekranin/bir bolgenin PNG goruntusunu alir
+- `screen_read_text` — ekrandaki metni OCR ile okur (pytesseract)
+- `screen_describe` — ekran goruntusunu gorsel modele gonderip anlatir
+  (config `vision_model`, varsayilan `llama3.2-vision`)
+
+### GUI otomasyonu (masaustu kontrolu)
+- Fare: `mouse_move`, `mouse_click`, `mouse_scroll`, `get_mouse_position`
+- Klavye: `type_text`, `press_keys` ('enter' / 'ctrl+c' / 'a,b,c')
+- Pencere: `list_windows`, `activate_window`, `move_window`, `resize_window`,
+  `window_action` (minimize/maximize/restore/close), `get_screen_size`
+- GUI eylemleri onay ister; `auto_confirm_gui` ile otomatiklestirilebilir
+
+### Diger
+- Yeni opsiyonel bagimlilik grubu: `pip install -e ".[desktop]"`
+  (pillow, pyautogui, pygetwindow, pytesseract)
+- Kutuphaneler kurulu degilse araclar zarifce hata dondurur
+
 ## [1.1.18] — 2026-09-15
 
 ### Gozlemlenebilirlik / Guvenlik
