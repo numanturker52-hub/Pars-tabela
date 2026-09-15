@@ -20,6 +20,30 @@ def _strip_recursive_hint(path: str) -> str:
     return _norm(re.sub(r"\s+", " ", cleaned))
 
 
+def parse_web_query(instruction: str) -> str | None:
+    """Internet arama niyetini yakalar (yazim hatalari dahil: interneete, internete)."""
+    t = instruction.strip()
+    if not t:
+        return None
+    m = re.search(
+        r"(?i)(?:intern\w*|webde|webden|online)\s+(?:ara|arastir|araştır)\s+(.+)",
+        t,
+    )
+    if m:
+        return _norm(m.group(1))
+    m = re.search(
+        r"(?i)(?:ara|arastir|araştır)\s+(.+?)\s+"
+        r"(?:internette|internetten|intern\w*|webde|webden)\b",
+        t,
+    )
+    if m:
+        return _norm(m.group(1))
+    m = re.search(r"(?i)(?:web ara|google(?:['’]?da)? ara|ara web)\s+(.+)", t)
+    if m:
+        return _norm(m.group(1))
+    return None
+
+
 def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     """Ollama yokken basit Turkce/Ingilizce talimatlari araca cevirir."""
     t = instruction.strip()
@@ -114,6 +138,11 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     m = re.match(r"(?i)(?:sil|delete)\s+(.+)", t)
     if m:
         return [("delete_path", {"path": _norm(m.group(1))})]
+
+    # internet arastirma (yazim hatasi: interneete / internete) — dosya arasindan once
+    web_q = parse_web_query(t)
+    if web_q:
+        return [("web_research", {"query": web_q})]
 
     # ara / search
     m = re.match(r"(?i)(?:ara|search)\s+(.+?)\s+(?:in|içinde|icinde|klasör|klasor)\s+(.+)", t)
@@ -227,16 +256,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
             )
         ]
 
-    # internet arastirma
-    m = re.match(r"(?i)(?:internette|webde|internet)\s+(?:ara|arastir|araştır)\s+(.+)", t)
-    if m:
-        return [("web_research", {"query": _norm(m.group(1))})]
     m = re.match(r"(?i)(?:araştır|arastir|research)\s+(.+)", t)
     if m:
         return [("web_research", {"query": _norm(m.group(1))})]
-    m = re.match(r"(?i)(?:web ara|google ara|ara web)\s+(.+)", t)
-    if m:
-        return [("web_search", {"query": _norm(m.group(1))})]
     m = re.match(r"(?i)(?:oku|fetch|getir)\s+(https?://\S+)", t)
     if m:
         return [("web_fetch", {"url": m.group(1).strip()})]

@@ -444,6 +444,49 @@ def test_run_relative_reminder(agent):
     assert "bildirim goster kahve" in out.lower() or "kahve" in out.lower()
 
 
+def test_typo_internet_search_runs_research(agent, monkeypatch):
+    seen: list[tuple[str, dict]] = []
+
+    def fake(name, args, silent=False):
+        seen.append((name, args))
+        return {
+            "ok": True,
+            "query": args.get("query"),
+            "results": [{"title": "Caravella", "url": "https://x", "snippet": "ok"}],
+        }
+
+    monkeypatch.setattr(agent, "_execute_tool", fake)
+    out = agent.run("interneete ara caravella")
+    assert seen
+    assert seen[0][0] == "web_research"
+    assert seen[0][1]["query"] == "caravella"
+    assert "indir" not in out.lower()
+    assert "notify me" not in out.lower()
+
+
+@patch("agent.orchestrator.ollama_available", return_value=True)
+def test_llm_howto_is_replaced_with_search(_oa, agent, monkeypatch):
+    monkeypatch.setattr(
+        agent.brain,
+        "chat_with_tools",
+        lambda *a, **k: "DuckDuckGo browser indirin ve Notify me butonuna tiklayin.",
+    )
+    seen: list[str] = []
+
+    def fake(name, args, silent=False):
+        seen.append(name)
+        return {
+            "ok": True,
+            "query": args.get("query"),
+            "results": [{"title": "X", "url": "https://x", "snippet": "s"}],
+        }
+
+    monkeypatch.setattr(agent, "_execute_tool", fake)
+    out = agent.run("ozel bir ifade ara caravella")
+    assert "web_research" in seen
+    assert "notify me" not in out.lower()
+
+
 def test_clipboard_history_tools(agent, monkeypatch):
     agent.db.add_clip("bir")
     agent.db.add_clip("iki")

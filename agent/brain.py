@@ -21,6 +21,8 @@ Gorevin: kullanicinin talimatlarini anlayip uygun araclari cagirmak.
 KURALLAR:
 - Turkce yanit ver.
 - Talimati uygulamak icin arac kullan; sadece konusarak gecme.
+- Kullaniciya nasil yapacagini ogretme; kendin yap. Tarayici/uygulama kurdurma.
+- "internette ara" yazim hatali olsa da web_research cagir; tarayici tarif etme.
 - Dosya yollarinda ~ ve %USERPROFILE% kullanilabilir.
 - 'pas' veya 'c:\\pas' = {pas} klasoru.
 - Soru sorulursa (neler yapabilirsin) once metinle acikla, sahte arac uydurma.
@@ -95,8 +97,9 @@ Asagidaki araclardan birini kullanman gerekiyorsa YALNIZCA su JSON formatinda ya
 
 Araclar: {_TOOL_LIST}
 
-Arac gerekmiyorsa normal Turkce cumle ile yanit ver.
-Internet arastirmasi icin web_research veya web_search kullan.
+Is talimatinda (ara, listele, oku, ac, sil, planla, hatirlat) mutlaka arac kullan.
+Sadece selamlasma veya yetenek sorusu ise duz metin yaz.
+Internet arastirmasi icin web_research kullan; tarayici kurmasini soyleme.
 """
 
 

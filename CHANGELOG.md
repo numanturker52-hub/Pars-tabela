@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1] — 2026-09-15
+
+Arama talimatini tarif etmek yerine gercekten arar.
+
+- `interneete ara` / `internete ara` yazim hatalari `web_research` olur
+- Model arac cagirmadan "indirin, tiklayin" derse arama yine calistirilir
+- Sistem prompt: ogretme, kendin yap
+
 ## [1.10.0] — 2026-09-15
 
 Kisisel kullanim: kopyalanan metinler kaybolmasin.

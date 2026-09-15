@@ -41,6 +41,18 @@ class TestParseDirect:
         r = parse_direct("internette ara yapay zeka")
         assert r == [("web_research", {"query": "yapay zeka"})]
 
+    def test_web_research_typos(self):
+        assert parse_direct("interneete ara caravella") == [
+            ("web_research", {"query": "caravella"})
+        ]
+        assert parse_direct("internete ara caravella") == [("web_research", {"query": "caravella"})]
+        assert parse_direct("lutfen interneete ara caravella") == [
+            ("web_research", {"query": "caravella"})
+        ]
+        assert parse_direct("ara caravella internette") == [
+            ("web_research", {"query": "caravella"})
+        ]
+
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")
         assert r == [("remember", {"key": "proje", "value": "E:\\code"})]

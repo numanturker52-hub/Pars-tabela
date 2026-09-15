@@ -17,7 +17,7 @@ from agent.audit import AuditLog, safe_args
 from agent.brain import Brain, ollama_available, ollama_status_report
 from agent.coding import CodeMode
 from agent.db.database import Database
-from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct
+from agent.fallback import CAPABILITIES_TEXT, HELP_TEXT, parse_direct, parse_web_query
 from agent.knowledge import Indexer
 from agent.learner import Learner
 from agent.notify import show_toast
@@ -537,6 +537,14 @@ class AgentOrchestrator:
             if ollama_available(self.cfg["ollama_url"]):
                 try:
                     answer = self.brain.chat_with_tools(instruction, ctx, tool_fn)
+                    if not self._current_tools:
+                        forced = self._force_action_instead_of_advice(
+                            instruction, answer, silent=silent
+                        )
+                        if forced is not None:
+                            result = forced
+                            self.db.add_history(instruction, result, source=source)
+                            return result
                     result = self._clean_llm_answer(answer)
                     if strict_mode:
                         result = self._sanitize_strict_analysis_output(result)
@@ -578,6 +586,28 @@ class AgentOrchestrator:
 
     def _summarize(self, instruction: str, outputs: list[dict]) -> str:
         return summarize_tool_outputs(instruction, outputs)
+
+    def _force_action_instead_of_advice(
+        self, instruction: str, answer: str, silent: bool = False
+    ) -> str | None:
+        """Model tarif ederse (arac cagirmadan) internet aramasini kendimiz yap."""
+        query = parse_web_query(instruction)
+        if not query:
+            howto = bool(
+                re.search(
+                    r"(?i)(indir(?:in|iniz)|tiklayarak|notify me|browser|"
+                    r"yapabilirsiniz|kurman[iı]z)",
+                    answer or "",
+                )
+            )
+            if howto:
+                m = re.search(r"(?i)\b(?:ara|arastir|araştır)\s+(.+)$", instruction)
+                if m:
+                    query = m.group(1).strip().strip("\"'`")
+        if not query:
+            return None
+        outputs = [self._execute_tool("web_research", {"query": query}, silent=silent)]
+        return self._summarize(instruction, outputs)
 
     def _clean_llm_answer(self, answer: str) -> str:
         return clean_llm_answer(answer)
