@@ -234,6 +234,27 @@ class TestParseDirect:
         assert parse_direct("gmail") == [
             ("open_app", {"target": "https://mail.google.com"}),
         ]
+        assert parse_direct("harita") == [
+            ("open_app", {"target": "https://maps.google.com"}),
+        ]
+        assert parse_direct("instagram") == [
+            ("open_app", {"target": "https://www.instagram.com"}),
+        ]
+        assert parse_direct("netflix") == [
+            ("open_app", {"target": "https://www.netflix.com"}),
+        ]
+        assert parse_direct("chatgpt") == [
+            ("open_app", {"target": "https://chatgpt.com"}),
+        ]
+        assert parse_direct("windows magaza") == [
+            ("open_app", {"target": "ms-windows-store:"}),
+        ]
+        assert parse_direct("windows guncelleme") == [
+            ("open_app", {"target": "ms-settings:windowsupdate"}),
+        ]
+        assert parse_direct("harita nedir") == [
+            ("web_research", {"query": "harita"}),
+        ]
         assert parse_direct("youtube nedir") == [
             ("web_research", {"query": "youtube"}),
         ]
@@ -311,6 +332,11 @@ class TestParseDirect:
         assert parse_direct("kayit baslat") == [("press_keys", {"keys": "win+alt+r"})]
         assert parse_direct("kes") == [("press_keys", {"keys": "ctrl+x"})]
         assert parse_direct("kaydet") == [("press_keys", {"keys": "ctrl+s"})]
+        assert parse_direct("farkli kaydet") == [("press_keys", {"keys": "ctrl+shift+s"})]
+        assert parse_direct("kalin yap") == [("press_keys", {"keys": "ctrl+b"})]
+        assert parse_direct("italik") == [("press_keys", {"keys": "ctrl+i"})]
+        assert parse_direct("alti ciz") == [("press_keys", {"keys": "ctrl+u"})]
+        assert parse_direct("oyun cubugu") == [("press_keys", {"keys": "win+g"})]
         assert parse_direct("geri git") == [("press_keys", {"keys": "alt+left"})]
         assert parse_direct("yenile") == [("press_keys", {"keys": "f5"})]
         assert parse_direct("zorla yenile") == [("press_keys", {"keys": "ctrl+f5"})]

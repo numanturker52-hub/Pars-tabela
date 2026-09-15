@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.38.0] — 2026-09-15
+
+Sesle harita, Netflix, farkli kaydet ve yazi bicimi.
+
+- `ajan harita` / `instagram` / `netflix` / `chatgpt`
+- `ajan windows magaza` / `windows guncelleme` / `oyun cubugu`
+- `ajan farkli kaydet` / `kalin yap` / `italik` / `alti ciz`
+
 ## [1.37.0] — 2026-09-15
 
 Sesle WhatsApp, YouTube, Gmail; widget ve yer imi cubugu.

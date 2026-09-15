@@ -770,6 +770,37 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:gmail)(?:\s+(?:ac|aç|open))?$",
         "https://mail.google.com",
     ),
+    (
+        r"(?i)^(?:harita(?:lar)?|google\s+maps|yol\s+tarifi)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "https://maps.google.com",
+    ),
+    (
+        r"(?i)^(?:instagram)(?:\s+(?:ac|aç|open))?$",
+        "https://www.instagram.com",
+    ),
+    (
+        r"(?i)^(?:netflix)(?:\s+(?:ac|aç|open))?$",
+        "https://www.netflix.com",
+    ),
+    (
+        r"(?i)^(?:chatgpt|chat\s+gpt)(?:\s+(?:ac|aç|open))?$",
+        "https://chatgpt.com",
+    ),
+    (
+        r"(?i)^(?:twitter)(?:\s+(?:ac|aç|open))?$",
+        "https://x.com",
+    ),
+    (
+        r"(?i)^(?:windows\s+magaza|windows\s+mağaza|microsoft\s+store)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-windows-store:",
+    ),
+    (
+        r"(?i)^(?:windows\s+guncelleme(?:si)?|windows\s+güncelleme(?:si)?|"
+        r"guncelleme\s+kontrol(?:u|ü)?)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:windowsupdate",
+    ),
 )
 
 
@@ -961,6 +992,8 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
          r"snip(?:ping)?)$", "win+shift+s"),
         (r"(?i)^(?:ekran\s+kaydi|ekran\s+kaydı|kayit\s+baslat|kayıt\s+başlat|"
          r"kaydi\s+durdur|kaydı\s+durdur)$", "win+alt+r"),
+        (r"(?i)^(?:oyun\s+cubugu|oyun\s+çubuğu|game\s+bar|xbox\s+cubugu|"
+         r"xbox\s+çubuğu)$", "win+g"),
         (r"(?i)^(?:dosya\s+gezgini|gezgini\s+ac|gezgini\s+aç)$", "win+e"),
         (r"(?i)^(?:yinele|ileri\s+al|ctrl\s*\+?\s*y)$", "ctrl+y"),
         (r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
@@ -1026,7 +1059,12 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yenile|sayfayi\s+yenile|sayfayı\s+yenile)$", "f5"),
         (r"(?i)^(?:tam\s+ekran)$", "f11"),
         (r"(?i)^(?:gelistirici\s+araclari|geliştirici\s+araçları|f12)$", "f12"),
+        (r"(?i)^(?:farkli\s+kaydet|farklı\s+kaydet|save\s+as)$", "ctrl+shift+s"),
         (r"(?i)^(?:kaydet|dosyayi\s+kaydet|dosyayı\s+kaydet|ctrl\s*\+?\s*s)$", "ctrl+s"),
+        (r"(?i)^(?:kalin\s+yap|kalın\s+yap|yazi\s+kalin|yazı\s+kalın|bold)$", "ctrl+b"),
+        (r"(?i)^(?:italik(?:\s+yap)?|italic)$", "ctrl+i"),
+        (r"(?i)^(?:alti\s+ciz|altı\s+çiz|altini\s+ciz|altını\s+çiz|underline)$",
+         "ctrl+u"),
         (r"(?i)^(?:tumunu\s+sec|tümünü\s+seç|hepsini\s+sec)$", "ctrl+a"),
         (r"(?i)^(?:sayfada\s+bul|ctrl\s*\+?\s*f)$", "ctrl+f"),
         (r"(?i)^(?:kes|ctrl\s*\+?\s*x)$", "ctrl+x"),
@@ -1970,6 +2008,8 @@ Program ve sistem
   • word / excel / edge / spotify / vscode
   • whatsapp / telegram / discord / teams / onenote
   • youtube / gmail
+  • harita / instagram / netflix / chatgpt
+  • windows magaza / windows guncelleme
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2015,6 +2055,7 @@ Ses
   • ust klasor / ozellikler / seciliyi adlandir
   • tum sekmeleri kapat / zorla yenile / yakinlastirmayi sifirla
   • widgetler / kablosuz ekran / yer imi cubugu / ana sayfa
+  • farkli kaydet / kalin yap / italik / alti ciz / oyun cubugu
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
