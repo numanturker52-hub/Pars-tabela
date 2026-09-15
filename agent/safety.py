@@ -217,6 +217,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "monitor_off",
         "file_info",
         "disk_usage",
+        "abort_shutdown",
     ):
         return SafetyDecision(True, False)
 
@@ -267,6 +268,14 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     if tool_name == "sleep_workstation":
         auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "Bilgisayari uykuya al")
+    if tool_name in ("shutdown_workstation", "restart_workstation"):
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        reason = (
+            "Bilgisayari yeniden baslat"
+            if tool_name == "restart_workstation"
+            else "Bilgisayari kapat"
+        )
+        return SafetyDecision(True, not auto, reason)
     if tool_name == "reveal_in_explorer":
         auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "Explorer'da goster")

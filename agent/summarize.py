@@ -183,6 +183,12 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"Yol kopyalandi: {o.get('copied_path')}")
         elif o.get("sleeping"):
             lines.append("Uyku")
+        elif o.get("shutting_down"):
+            lines.append(f"Kapatma: {o.get('delay', 60)} sn (iptal: kapatmayi iptal)")
+        elif o.get("restarting"):
+            lines.append(f"Yeniden baslatma: {o.get('delay', 60)} sn (iptal: kapatmayi iptal)")
+        elif o.get("shutdown_aborted"):
+            lines.append("Kapatma iptal edildi")
         elif o.get("monitor_off"):
             lines.append("Ekran kapatildi")
         elif o.get("saved_image"):

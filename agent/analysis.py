@@ -82,6 +82,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "duplicate_path",
         "sleep_workstation",
         "monitor_off",
+        "shutdown_workstation",
+        "restart_workstation",
         "reveal_in_explorer",
         "copy_path_clipboard",
         "volume_control",

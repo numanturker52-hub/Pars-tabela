@@ -235,6 +235,11 @@ class TestParseDirect:
         assert parse_direct("tam ekran") == [("press_keys", {"keys": "f11"})]
         assert parse_direct("baslat menusu") == [("press_keys", {"keys": "win"})]
         assert parse_direct("sonraki") == [("press_keys", {"keys": "tab"})]
+        assert parse_direct("kaydet") == [("press_keys", {"keys": "ctrl+s"})]
+        assert parse_direct("tumunu sec") == [("press_keys", {"keys": "ctrl+a"})]
+        assert parse_direct("bilgisayari kapat") == [("shutdown_workstation", {})]
+        assert parse_direct("yeniden baslat") == [("restart_workstation", {})]
+        assert parse_direct("kapatmayi iptal") == [("abort_shutdown", {})]
 
     def test_remember(self):
         r = parse_direct("hatirla proje = E:\\code")

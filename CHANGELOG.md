@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.26.0] — 2026-09-15
+
+Dikte, kaydet/sec, bilgisayari kapat (60 sn, onay).
+
+- `ajan dikte` — konusulan yazilir; `dikteyi bitir`
+- `ajan kaydet` / `tumunu sec` / `kes` / `sayfada bul`
+- `ajan bilgisayari kapat` / `yeniden baslat` (evet, 60 sn)
+- `kapatmayi iptal`
+
 ## [1.25.0] — 2026-09-15
 
 Eller serbest: Windows acilisinda basla, sesle sekme/medya/ok.

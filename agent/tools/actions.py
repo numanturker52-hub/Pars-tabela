@@ -318,6 +318,49 @@ def monitor_off() -> dict:
         return _fail("monitor_failed", str(e))
 
 
+_SHUTDOWN_DELAY = 60
+
+
+def _run_shutdown(args: list[str]) -> dict:
+    try:
+        proc = run_hidden(["shutdown", *args], capture_output=True, timeout=15)
+    except Exception as e:
+        return _fail("shutdown_failed", str(e))
+    enc = _console_encoding()
+    stdout = (proc.stdout or b"").decode(enc, errors="replace")
+    stderr = (proc.stderr or b"").decode(enc, errors="replace")
+    if proc.returncode not in (0, 1116):
+        return _fail(
+            "shutdown_failed",
+            (stderr or stdout or f"exit {proc.returncode}").strip()[:400],
+        )
+    return {"ok": True, "exit_code": proc.returncode}
+
+
+def shutdown_workstation() -> dict:
+    """Bilgisayari kapat (onay, 60 sn)."""
+    r = _run_shutdown(["/s", "/t", str(_SHUTDOWN_DELAY)])
+    if not r.get("ok"):
+        return r
+    return {"ok": True, "shutting_down": True, "delay": _SHUTDOWN_DELAY}
+
+
+def restart_workstation() -> dict:
+    """Bilgisayari yeniden baslat (onay, 60 sn)."""
+    r = _run_shutdown(["/r", "/t", str(_SHUTDOWN_DELAY)])
+    if not r.get("ok"):
+        return r
+    return {"ok": True, "restarting": True, "delay": _SHUTDOWN_DELAY}
+
+
+def abort_shutdown() -> dict:
+    """Bekleyen kapatma/yeniden baslatmayi iptal et."""
+    r = _run_shutdown(["/a"])
+    if not r.get("ok"):
+        return r
+    return {"ok": True, "shutdown_aborted": True}
+
+
 def _duplicate_dest(src: Path) -> Path:
     if src.is_dir():
         stem, suffix = src.name, ""

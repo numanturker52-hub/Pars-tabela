@@ -620,3 +620,20 @@ def test_copy_text_clipboard_binary(tmp_path):
     res = copy_text_clipboard(str(fp))
     assert res["ok"] is False
     assert res.get("error_code") == "not_text"
+
+
+def test_shutdown_workstation_mocked(monkeypatch):
+    from agent.tools import actions as act
+
+    class P:
+        returncode = 0
+        stdout = b""
+        stderr = b""
+
+    monkeypatch.setattr(act, "run_hidden", lambda *a, **k: P())
+    off = act.shutdown_workstation()
+    assert off["ok"] is True and off.get("shutting_down")
+    rst = act.restart_workstation()
+    assert rst["ok"] is True and rst.get("restarting")
+    ab = act.abort_shutdown()
+    assert ab["ok"] is True and ab.get("shutdown_aborted")

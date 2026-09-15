@@ -318,3 +318,17 @@ def test_summarize_disk_copy_text():
     assert "GB bos" in text
     assert "Panoya alindi" in text
     assert "12" in text
+
+
+def test_summarize_shutdown():
+    text = summarize_tool_outputs(
+        "kapat",
+        [
+            {"ok": True, "shutting_down": True, "delay": 60},
+            {"ok": True, "restarting": True, "delay": 60},
+            {"ok": True, "shutdown_aborted": True},
+        ],
+    )
+    assert "Kapatma" in text
+    assert "Yeniden" in text
+    assert "iptal" in text.lower()

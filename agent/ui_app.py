@@ -19,6 +19,7 @@ from agent.config import load_config, save_user_flags
 from agent.handsfree import (
     extract_command,
     parse_confirm_speech,
+    parse_dictation_cmd,
     parse_handsfree_cmd,
     parse_ui_window_cmd,
     wake_words,
@@ -83,6 +84,7 @@ class PCAgentApp(ctk.CTk):
         self._hf_hold = False
         self._hf_primed = False
         self._hf_greeted = False
+        self._dictating = False
         self._hf_thread: threading.Thread | None = None
         self._confirm = ConfirmBridge()
         self._system_panel = None
@@ -651,6 +653,15 @@ class PCAgentApp(ctk.CTk):
             self.lift()
             self._on_result("Arayüz açık.")
             return
+        dcmd = parse_dictation_cmd(instruction)
+        if dcmd == "start":
+            self._dictating = True
+            self._on_result("Dikte açık. Bitirmek için: dikteyi bitir.")
+            return
+        if dcmd == "stop":
+            self._dictating = False
+            self._on_result("Dikte bitti.")
+            return
         self.btn_send.configure(state="disabled", text="...")
         self.lbl_status.configure(text="İş yapılıyor...")
         self._add_typing()
@@ -905,6 +916,7 @@ class PCAgentApp(ctk.CTk):
             self._hf_primed = False
             self._hf_hold = False
             self._hf_greeted = False
+            self._dictating = False
 
     def _noop(self) -> None:
         return None
@@ -931,6 +943,23 @@ class PCAgentApp(ctk.CTk):
                 break
             if mode == "start":
                 continue
+            dcmd = parse_dictation_cmd(text)
+            if dcmd == "stop":
+                self._dictating = False
+                self.after(0, lambda: self._on_result("Dikte bitti."))
+                continue
+            if dcmd == "start":
+                self._dictating = True
+                self.after(0, lambda: self._on_result("Dikte açık. Bitirmek için: dikteyi bitir."))
+                continue
+            if self._dictating:
+                self._hf_hold = True
+                uttered = extract_command(text, wake_words(self.cfg), primed=True) or text
+                self.after(0, lambda c=uttered: self._hf_dictate(c))
+                while self._hf_hold and self._hands_free:
+                    time.sleep(0.15)
+                time.sleep(0.2)
+                continue
             cmd = extract_command(text, wake_words(self.cfg), primed=self._hf_primed)
             self._hf_primed = False
             if cmd is None:
@@ -949,6 +978,18 @@ class PCAgentApp(ctk.CTk):
         self.lbl_status.configure(text="Dinliyorum — komutu söyleyin")
         if tts_available():
             speak("Dinliyorum")
+
+    def _hf_dictate(self, text: str) -> None:
+        from agent.tools.desktop import type_text
+
+        ui = parse_ui_window_cmd(text)
+        if ui:
+            self._hf_hold = False
+            self._run_instruction(text)
+            return
+        type_text((text or "").strip() + " ")
+        self.lbl_status.configure(text=f"Dikte: {(text or '')[:48]}")
+        self._hf_hold = False
 
     def _hf_stop_from_voice(self) -> None:
         self._set_hands_free(False)

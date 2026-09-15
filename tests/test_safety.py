@@ -81,6 +81,12 @@ class TestNewCapabilityTools:
         assert d_dup.needs_confirm is True
         d_sleep = check_tool("sleep_workstation", {}, {})
         assert d_sleep.needs_confirm is True
+        d_off = check_tool("shutdown_workstation", {}, {})
+        assert d_off.needs_confirm is True
+        d_rst = check_tool("restart_workstation", {}, {})
+        assert d_rst.needs_confirm is True
+        d_ab = check_tool("abort_shutdown", {}, {})
+        assert d_ab.needs_confirm is False
         d_mon = check_tool("monitor_off", {}, {})
         assert d_mon.allowed is True and d_mon.needs_confirm is False
         d_clip = check_tool("copy_path_clipboard", {"path": r"C:\t\a.txt"}, {})

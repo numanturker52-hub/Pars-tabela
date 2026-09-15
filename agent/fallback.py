@@ -169,6 +169,11 @@ _CLOSE_STOP = frozenset(
         "sekme",
         "sekmeyi",
         "sekmenin",
+        "bilgisayar",
+        "bilgisayari",
+        "bilgisayarı",
+        "sistemi",
+        "pc",
     }
 )
 
@@ -400,6 +405,25 @@ def parse_power(instruction: str) -> list[tuple[str, dict]] | None:
         t,
     ):
         return [("monitor_off", {})]
+    if re.match(
+        r"(?i)^(?:kapatmay[iı]\s+(?:iptal|durdur)|kapatmayi\s+iptal|"
+        r"shutdown\s+(?:abort|cancel))$",
+        t,
+    ):
+        return [("abort_shutdown", {})]
+    if re.match(
+        r"(?i)^(?:(?:bilgisayar[iı]?y?[iı]?|pc['’]?yi|sistemi)\s+)?"
+        r"(?:yeniden\s+baslat|yeniden\s+başlat|restart)$",
+        t,
+    ):
+        return [("restart_workstation", {})]
+    if re.match(
+        r"(?i)^(?:bilgisayar[iı]?y?[iı]?|pc['’]?yi|sistemi)\s+"
+        r"(?:kapat|kapa)$"
+        r"|^(?:pc\s+kapat|shutdown)$",
+        t,
+    ):
+        return [("shutdown_workstation", {})]
     return None
 
 
@@ -726,6 +750,13 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:adres\s+cubugu|adres\s+çubuğu|adresi\s+sec|adresi\s+seç)$", "ctrl+l"),
         (r"(?i)^(?:yenile|sayfayi\s+yenile|sayfayı\s+yenile)$", "f5"),
         (r"(?i)^(?:tam\s+ekran)$", "f11"),
+        (r"(?i)^(?:kaydet|dosyayi\s+kaydet|dosyayı\s+kaydet|ctrl\s*\+?\s*s)$", "ctrl+s"),
+        (r"(?i)^(?:tumunu\s+sec|tümünü\s+seç|hepsini\s+sec)$", "ctrl+a"),
+        (r"(?i)^(?:sayfada\s+bul|ctrl\s*\+?\s*f)$", "ctrl+f"),
+        (r"(?i)^(?:kes|ctrl\s*\+?\s*x)$", "ctrl+x"),
+        (r"(?i)^(?:yakinlastir|yakınlaştır)$", "ctrl+="),
+        (r"(?i)^(?:uzaklastir|uzaklaştır)$", "ctrl+-"),
+        (r"(?i)^(?:yeni\s+satir|yeni\s+satır)$", "enter"),
         (r"(?i)^(?:baslat\s+menusu|başlat\s+menüsü|baslat\s+menusunu\s+ac|"
          r"windows\s+tusu|windows\s+tuşu)$", "win"),
     )
@@ -1664,7 +1695,7 @@ Ogrenme (otomatik)
   • ogrenmeyi sil <anahtar>
 
 Ses
-  • Uygulama acilinca dinler; ajan <komut>
+  • ajan dikte / dikteyi bitir; kaydet; bilgisayari kapat (onay)
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir

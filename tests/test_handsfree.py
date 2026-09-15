@@ -43,6 +43,16 @@ def test_parse_confirm_speech():
     assert parse_confirm_speech("belki") is None
 
 
+def test_parse_dictation_cmd():
+    from agent.handsfree import parse_dictation_cmd
+
+    assert parse_dictation_cmd("dikte") == "start"
+    assert parse_dictation_cmd("ajan dikte") == "start"
+    assert parse_dictation_cmd("dikteyi bitir") == "stop"
+    assert parse_dictation_cmd("yazmaya basla") == "start"
+    assert parse_dictation_cmd("chrome ac") is None
+
+
 def test_parse_ui_window_cmd():
     assert parse_ui_window_cmd("beni gizle") == "hide"
     assert parse_ui_window_cmd("ajan beni gizle") == "hide"

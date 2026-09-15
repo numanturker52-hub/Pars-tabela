@@ -27,6 +27,12 @@ _HIDE_RE = re.compile(
 _SHOW_RE = re.compile(
     r"(?i)^(?:beni\s+goster|beni\s+göster|aray[uü]z[uü]\s+ac|aray[uü]z[uü]\s+aç)$"
 )
+_DICTATE_START_RE = re.compile(
+    r"(?i)^(?:dikte(?:yi)?\s+(?:baslat|başlat|ac|aç)|yazmaya\s+basla|yazmaya\s+başla|dikte)$"
+)
+_DICTATE_STOP_RE = re.compile(
+    r"(?i)^(?:dikte(?:yi)?\s+(?:bitir|durdur|kapat)|yazmay[iı]\s+durdur)$"
+)
 
 
 def wake_words(cfg: dict | None = None) -> list[str]:
@@ -103,4 +109,17 @@ def parse_ui_window_cmd(instruction: str) -> str | None:
             return "hide"
         if _SHOW_RE.match(cand):
             return "show"
+    return None
+
+
+def parse_dictation_cmd(instruction: str) -> str | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t:
+        return None
+    stripped = _WAKE_STRIP.sub("", t).strip() or t
+    for cand in (t, stripped):
+        if _DICTATE_STOP_RE.match(cand):
+            return "stop"
+        if _DICTATE_START_RE.match(cand):
+            return "start"
     return None
