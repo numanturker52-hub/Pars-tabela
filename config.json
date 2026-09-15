@@ -6,6 +6,7 @@
   "auto_confirm_delete": false,
   "max_tool_rounds": 12,
   "log_file": "agent.log",
+  "audit_log": "audit.jsonl",
   "database": "agent.db",
   "scheduler_poll_seconds": 15,
   "scheduled_auto_confirm": false,

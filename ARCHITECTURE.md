@@ -106,12 +106,18 @@ Arka plan thread'i `due_tasks` sorgular; `run_internal(auto_confirm=True)` ile g
 | `path_aliases` | Extra alias haritasi (`{"lab": "D:\\lab"}`) |
 | `code_project` | Kod modu klasoru; goreli ise proje kokune baglanir |
 | `code_auto_run` | Kod yazinca otomatik calistir (varsayilan `false`) |
+| `audit_log` | Arac denetim logu (JSONL); bos = kapali |
 
 ## Test Stratejisi
 
 - `pytest` + `tmp_path` — gecici DB, proje dizinine yazilmaz
 - `unittest.mock` — Ollama, subprocess, ag cagrilari mock'lanir
 - `test_regression.py` — agent.log'dan turetilen bug testleri
+- `test_audit.py` — denetim logu; `test_orchestrator.py` uctan uca arac-dongu
+
+### Denetim logu (`agent/audit.py`)
+
+`AuditLog` her arac yurutmesini JSONL satiri olarak yazar (`tool, args, ok, error_code, duration_ms`). Hassas/buyuk alanlar kirpilir. Orchestrator `_execute_tool` sarmalayici olarak sureyi olcer ve kaydeder.
 
 ## CI
 

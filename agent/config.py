@@ -30,6 +30,7 @@ class AgentSettings(BaseModel):
     auto_confirm_delete: bool = False
     max_tool_rounds: int = Field(default=12, ge=1, le=32)
     log_file: str = "agent.log"
+    audit_log: str = "audit.jsonl"
     database: str = "agent.db"
     scheduler_poll_seconds: int = Field(default=15, ge=5, le=3600)
     scheduled_auto_confirm: bool = False
@@ -122,6 +123,8 @@ def load_config() -> dict:
     cfg = settings.model_dump()
     log_name = str(cfg.get("log_file") or "agent.log")
     cfg["log_file"] = str(ROOT / log_name)
+    audit_name = str(cfg.get("audit_log") or "").strip()
+    cfg["audit_log"] = str(ROOT / audit_name) if audit_name else ""
     db_name = str(cfg.get("database") or "agent.db")
     cfg["database"] = str(ROOT / db_name)
     cfg["memory_db"] = cfg["database"]

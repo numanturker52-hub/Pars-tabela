@@ -52,6 +52,39 @@ def test_run_without_ollama_unknown(_mock, agent):
     assert "Ollama" in result or "anlasilamadi" in result.lower()
 
 
+@patch("agent.brain.ollama_available", return_value=True)
+@patch("agent.orchestrator.ollama_available", return_value=True)
+@patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
+@patch("agent.brain.Brain._chat_api")
+def test_end_to_end_tool_round(mock_chat, _models, _oa1, _oa2, agent, tmp_path):
+    """run -> Brain tool_call -> _execute_tool -> audit -> final cevap."""
+    target = tmp_path / "veri.txt"
+    target.write_text("icerik", encoding="utf-8")
+    mock_chat.side_effect = [
+        {
+            "message": {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "function": {
+                            "name": "read_file",
+                            "arguments": f'{{"path":"{target.as_posix()}"}}',
+                        }
+                    }
+                ],
+            }
+        },
+        {"message": {"content": "Dosya okundu.", "tool_calls": []}},
+    ]
+    result = agent.run("dosyayi oku")
+    assert "Dosya okundu" in result
+
+    import json as _json
+
+    rows = [_json.loads(x) for x in open(agent.cfg["audit_log"], encoding="utf-8") if x.strip()]
+    assert any(r["tool"] == "read_file" and r["ok"] is True for r in rows)
+
+
 def test_summarize_list_dir(agent):
     outputs = [
         {

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 
 from agent.analysis import (
     ANALYSIS_BLOCKED_TOOLS,
@@ -11,6 +12,7 @@ from agent.analysis import (
     is_strict_analysis_mode,
     sanitize_strict_analysis_output,
 )
+from agent.audit import AuditLog, safe_args
 from agent.brain import Brain, ollama_available, ollama_status_report
 from agent.coding import CodeMode
 from agent.db.database import Database
@@ -40,6 +42,7 @@ class AgentOrchestrator:
         self.brain = Brain(cfg)
         self.coding.brain = self.brain
         self.logger = self._setup_log(cfg["log_file"])
+        self.audit = AuditLog(cfg.get("audit_log") or None)
         self._tool_errors = False
         self._last_run_success = True
         self._last_tool_error: dict | None = None
@@ -64,6 +67,19 @@ class AgentOrchestrator:
         return logger
 
     def _execute_tool(self, name: str, args: dict, silent: bool = False) -> dict:
+        start = time.perf_counter()
+        result = self._execute_tool_inner(name, args, silent=silent)
+        duration_ms = int((time.perf_counter() - start) * 1000)
+        self.audit.record(
+            tool=name,
+            args=safe_args(args if isinstance(args, dict) else {}),
+            ok=result.get("ok") if isinstance(result, dict) else None,
+            error_code=result.get("error_code") if isinstance(result, dict) else None,
+            duration_ms=duration_ms,
+        )
+        return result
+
+    def _execute_tool_inner(self, name: str, args: dict, silent: bool = False) -> dict:
         validated, verr = validate_tool_args(name, args)
         if verr:
             self._tool_errors = True

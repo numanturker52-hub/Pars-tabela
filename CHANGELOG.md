@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.16] — 2026-09-15
+
+### Gozlemlenebilirlik / Kalite
+- Yapilandirilmis denetim logu: her arac yurutmesi `audit.jsonl`'e (`tool, args, ok, error_code, duration_ms`)
+- Buyuk/hassas argumanlar (`content`/`text`/`value`) loga kirpilarak yazilir
+- `audit_log` config anahtari; bos birakilirsa devre disi
+- CI artik Python 3.10/3.11/3.12 matrisinde calisir
+- Uctan uca arac-dongu testi (orchestrator + Brain + audit)
+
 ## [1.1.15] — 2026-09-15
 
 ### Dayaniklilik

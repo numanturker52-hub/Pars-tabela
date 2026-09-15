@@ -11,6 +11,7 @@ def cfg(tmp_path):
     config = load_config()
     config["database"] = str(tmp_path / "test.db")
     config["log_file"] = str(tmp_path / "test.log")
+    config["audit_log"] = str(tmp_path / "audit.jsonl")
     config["code_project"] = str(tmp_path / "code")
     config["allowed_roots"] = ["*"]
     return config
