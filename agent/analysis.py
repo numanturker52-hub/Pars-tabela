@@ -102,6 +102,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "run_powershell",
         "run_cmd",
         "open_app",
+        "start_menu_search",
         "kill_process",
         "clipboard_write",
         "clipboard_restore",

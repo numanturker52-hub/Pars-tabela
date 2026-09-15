@@ -208,6 +208,11 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "ctrl+y": "Yinelendi",
                 "ctrl+shift+t": "Sekme geri açıldı",
                 "ctrl+n": "Yeni pencere",
+                "ctrl+shift+n": "Gizli pencere",
+                "ctrl+shift+o": "Yer imleri",
+                "ctrl+h": "Geçmiş",
+                "ctrl+d": "Yer imi eklendi",
+                "ctrl+j": "İndirmeler",
                 "ctrl+c": "Kopyalandı",
                 "ctrl+s": "Kaydedildi",
                 "ctrl+v": "Yapıştırıldı",
@@ -277,6 +282,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append("Oturum kilitlendi")
         elif o.get("action") in {"close", "minimize", "maximize", "restore"}:
             lines.append(f"Pencere {o['action']}: {o.get('title', '')}")
+        elif o.get("searched"):
+            lines.append(f"Başlat: {o.get('searched')}")
         elif o.get("opened"):
             extra = f" ({o['app']})" if o.get("app") else ""
             lines.append(f"Acildi: {o['opened']}{extra}")

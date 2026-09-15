@@ -359,6 +359,10 @@ class TypeTextArgs(_StrictModel):
     interval: float = 0.02
 
 
+class StartMenuSearchArgs(_StrictModel):
+    query: str = Field(min_length=1)
+
+
 class PressKeysArgs(_StrictModel):
     keys: str = Field(min_length=1)
 
@@ -530,6 +534,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "mouse_scroll": MouseScrollArgs,
     "type_text": TypeTextArgs,
     "press_keys": PressKeysArgs,
+    "start_menu_search": StartMenuSearchArgs,
     "list_windows": EmptyArgs,
     "activate_window": WindowTitleArgs,
     "move_window": MoveWindowArgs,
@@ -623,6 +628,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "mouse_scroll": "Fare tekerini kaydir (+ yukari, - asagi)",
     "type_text": "Klavyeden metin yaz",
     "press_keys": "Tus(lar)a bas: 'enter', 'ctrl+c', 'a,b,c'",
+    "start_menu_search": "Baslat aramasinda program/dosya ac (Win+S)",
     "list_windows": "Acik pencereleri listele",
     "activate_window": "Basligi eslesen pencereyi one getir",
     "move_window": "Pencereyi x,y konumuna tasi",
@@ -701,6 +707,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "mouse_scroll": ["amount"],
     "type_text": ["text"],
     "press_keys": ["keys"],
+    "start_menu_search": ["query"],
     "activate_window": ["title"],
     "move_window": ["title", "x", "y"],
     "resize_window": ["title", "width", "height"],

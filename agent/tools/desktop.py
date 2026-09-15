@@ -6,6 +6,7 @@ etkilesimli oldugundan orchestrator onay ister (bkz. safety.check_tool).
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 _pg: Any = None
@@ -129,6 +130,25 @@ def press_keys(keys: str) -> dict:
     except Exception as e:
         return {"ok": False, "error": str(e)}
     return {"ok": True, "keys": combo}
+
+
+def start_menu_search(query: str) -> dict:
+    """Win+S ile Baslat aramasi, metin yaz, Enter."""
+    q = (query or "").strip()
+    if not q:
+        return {"ok": False, "error": "Bos arama", "error_code": "empty_query"}
+    opened = press_keys("win+s")
+    if not opened.get("ok"):
+        return opened
+    time.sleep(0.4)
+    typed = type_text(q)
+    if not typed.get("ok"):
+        return typed
+    time.sleep(0.25)
+    entered = press_keys("enter")
+    if not entered.get("ok"):
+        return entered
+    return {"ok": True, "searched": q}
 
 
 def _window_summary(win: Any) -> dict:

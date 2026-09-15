@@ -41,6 +41,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "mouse_scroll": desktop.mouse_scroll,
     "type_text": desktop.type_text,
     "press_keys": desktop.press_keys,
+    "start_menu_search": desktop.start_menu_search,
     "list_windows": desktop.list_windows,
     "activate_window": desktop.activate_window,
     "move_window": desktop.move_window,

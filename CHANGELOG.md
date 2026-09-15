@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0] — 2026-09-15
+
+Sesle Baslat ara, gizli pencere, yer imleri, gecmis.
+
+- `ajan windows ara spotify` / `program ara calc`
+- `ajan gizli pencere` / `favoriler` / `sayfa gecmisi` / `favorilere ekle`
+
 ## [1.32.0] — 2026-09-15
 
 Sesle kamera, takvim, not defteri, paint, notlar, posta.

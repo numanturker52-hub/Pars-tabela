@@ -96,6 +96,20 @@ def test_type_text(monkeypatch):
     assert ("write", "selam") in fake.calls
 
 
+def test_start_menu_search(monkeypatch):
+    fake = _FakePg()
+    monkeypatch.setattr(desktop, "_pg", fake)
+    monkeypatch.setattr(desktop.time, "sleep", lambda _s: None)
+    res = desktop.start_menu_search("spotify")
+    assert res["ok"] is True
+    assert res.get("searched") == "spotify"
+    assert ("hotkey", ("win", "s")) in fake.calls
+    assert ("write", "spotify") in fake.calls
+    assert ("press", "enter") in fake.calls
+    empty = desktop.start_menu_search("  ")
+    assert empty["ok"] is False
+
+
 class _FakeBox:
     def __init__(self):
         self.left, self.top, self.width, self.height = 0, 0, 640, 480

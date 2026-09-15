@@ -232,6 +232,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "mouse_scroll",
         "type_text",
         "press_keys",
+        "start_menu_search",
         "click_text",
         "activate_window",
         "move_window",

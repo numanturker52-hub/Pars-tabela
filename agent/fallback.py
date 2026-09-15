@@ -795,6 +795,15 @@ def parse_mkdir(instruction: str) -> list[tuple[str, dict]] | None:
 def parse_search(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     m = re.match(
+        r"(?i)^(?:windows\s+ara|program\s+ara|uygulama(?:y[iı])?\s+ara|"
+        r"baslat\s+ara|başlat\s+ara)\s+(.+)$",
+        t,
+    )
+    if m:
+        q = _norm(m.group(1))
+        if q and q.lower() not in {"menusu", "menüsü"}:
+            return [("start_menu_search", {"query": q})]
+    m = re.match(
         r"(?i)^(?:ara|search)\s+(.+?)\s+(?:in|içinde|icinde|klasör|klasor)\s+(.+)$",
         t,
     )
@@ -883,6 +892,13 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
          "ctrl+shift+t"),
         (r"(?i)^(?:yeni\s+pencere)$", "ctrl+n"),
+        (r"(?i)^(?:gizli\s+(?:pencere|sekme)|incognito)$", "ctrl+shift+n"),
+        (r"(?i)^(?:yer\s+imleri|favoriler)$", "ctrl+shift+o"),
+        (r"(?i)^(?:sayfa\s+gecmisi|sayfa\s+geçmişi|tarayici\s+gecmisi|"
+         r"tarayıcı\s+geçmişi)$", "ctrl+h"),
+        (r"(?i)^(?:favorilere\s+ekle)$", "ctrl+d"),
+        (r"(?i)^(?:indirme\s+listesi|tarayici\s+indirmeleri|tarayıcı\s+indirmeleri)$",
+         "ctrl+j"),
         (r"(?i)^(?:sola\s+yasla|pencereyi\s+sola|sola\s+hizala|yarim\s+sola)$", "win+left"),
         (r"(?i)^(?:saga\s+yasla|sağa\s+yasla|pencereyi\s+saga|pencereyi\s+sağa|"
          r"saga\s+hizala|sağa\s+hizala|yarim\s+saga|yarim\s+sağa)$", "win+right"),
@@ -1853,6 +1869,7 @@ Program ve sistem
   • gorev yoneticisi / hesap makinesi / ayarlar
   • kamera / takvim / not defteri / paint / yapiskan notlar
   • saat uygulamasi / posta
+  • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
 
 Zamanlama
@@ -1891,6 +1908,7 @@ Ses
   • masaustunu goster / gorev gorunumu / sonraki masaustu
   • chrome'a gec / yinele / sekmeyi geri ac / dosya gezgini
   • sola yasla / pencereyi kapla / diger ekrana / pencereyi kapat
+  • gizli pencere / favoriler / sayfa gecmisi
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git

@@ -209,6 +209,18 @@ class TestParseDirect:
         assert parse_direct("yapiskan notlar") == [("open_app", {"target": "stikynot:"})]
         assert parse_direct("saat uygulamasi") == [("open_app", {"target": "ms-clock:"})]
         assert parse_direct("posta") == [("open_app", {"target": "outlookmail:"})]
+        assert parse_direct("windows ara spotify") == [
+            ("start_menu_search", {"query": "spotify"}),
+        ]
+        assert parse_direct("program ara calc") == [
+            ("start_menu_search", {"query": "calc"}),
+        ]
+        assert parse_direct("dosya ara rapor")[0][0] == "search_files"
+        assert parse_direct("gizli pencere") == [("press_keys", {"keys": "ctrl+shift+n"})]
+        assert parse_direct("favoriler") == [("press_keys", {"keys": "ctrl+shift+o"})]
+        assert parse_direct("sayfa gecmisi") == [("press_keys", {"keys": "ctrl+h"})]
+        assert parse_direct("pano gecmisi") == [("clipboard_history", {})]
+        assert parse_direct("baslat menusu") == [("press_keys", {"keys": "win"})]
         assert parse_direct("notepad ile ac rapor.txt") == [
             ("open_with", {"app": "notepad", "path": "rapor.txt"}),
         ]

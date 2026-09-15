@@ -376,3 +376,12 @@ def test_summarize_press_keys():
     assert "Yinelendi" in text
     assert "Sola" in text
     assert "kapatıldı" in text.lower() or "Kapat" in text
+
+
+def test_summarize_start_search():
+    text = summarize_tool_outputs(
+        "windows ara",
+        [{"ok": True, "searched": "spotify"}],
+    )
+    assert "spotify" in text
+    assert "Başlat" in text
