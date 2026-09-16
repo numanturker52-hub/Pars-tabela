@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.40.0] — 2026-09-16
+
+Sesle gece isigi, odak ayarlari, olay goruntuleyici ve trendyol.
+
+- `ajan gece isigi` / `odak ayarlari` / `rahatsiz etme`
+- `ajan olay goruntuleyici` / `windows hizmetleri` / `gorev zamanlayicisi`
+- `ajan google` / `trendyol` / `hepsiburada` / `sahibinden`
+
 ## [1.39.0] — 2026-09-16
 
 Sesle ses/ekran/bluetooth ayarlari, ekran klavyesi, seciliyi sil.

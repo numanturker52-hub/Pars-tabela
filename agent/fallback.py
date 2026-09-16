@@ -833,6 +833,47 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?:\s+(?:ac|aç|open))?$",
         "resmon",
     ),
+    (
+        r"(?i)^(?:gece\s+isigi|gece\s+ışığı|mavi\s+isik|mavi\s+ışık|"
+        r"night\s+light)(?:\s+(?:ac|aç|open|ayarlar[iı]))?$",
+        "ms-settings:nightlight",
+    ),
+    (
+        r"(?i)^(?:odak\s+ayarlar[iı]|rahatsiz\s+etme|rahatsız\s+etme|"
+        r"focus\s+assist)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:quiethours",
+    ),
+    (
+        r"(?i)^(?:olay\s+goruntuleyici|olay\s+görüntüleyici|event\s+viewer)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "eventvwr",
+    ),
+    (
+        r"(?i)^(?:windows\s+hizmetleri|hizmetler(?:i)?\s+yoneticisi|"
+        r"hizmetler(?:i)?\s+yöneticisi)(?:\s+(?:ac|aç|open))?$",
+        "services.msc",
+    ),
+    (
+        r"(?i)^(?:(?:windows\s+)?gorev\s+zamanlayic[iı]s[iı]|"
+        r"(?:windows\s+)?görev\s+zamanlayıcısı)(?:\s+(?:ac|aç|open))?$",
+        "taskschd.msc",
+    ),
+    (
+        r"(?i)^(?:google)(?:\s+(?:ac|aç|open))?$",
+        "https://www.google.com",
+    ),
+    (
+        r"(?i)^(?:trendyol)(?:\s+(?:ac|aç|open))?$",
+        "https://www.trendyol.com",
+    ),
+    (
+        r"(?i)^(?:hepsiburada|hepsi\s+burada)(?:\s+(?:ac|aç|open))?$",
+        "https://www.hepsiburada.com",
+    ),
+    (
+        r"(?i)^(?:sahibinden)(?:\s+(?:ac|aç|open))?$",
+        "https://www.sahibinden.com",
+    ),
 )
 
 
@@ -2047,6 +2088,9 @@ Program ve sistem
   • windows magaza / windows guncelleme
   • ses ayarlari / ekran ayarlari / bluetooth / ag ayarlari
   • ekran klavyesi / disk temizligi / kaynak izleyici
+  • gece isigi / odak ayarlari / olay goruntuleyici
+  • windows hizmetleri / gorev zamanlayicisi
+  • google / trendyol / hepsiburada / sahibinden
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2096,6 +2140,7 @@ Ses
   • seciliyi sil / yaziyi ortala
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
+  • gece isigi / odak ayarlari / rahatsiz etme
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir

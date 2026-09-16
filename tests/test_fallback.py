@@ -267,6 +267,40 @@ class TestParseDirect:
         assert parse_direct("ekran klavyesi") == [("open_app", {"target": "osk"})]
         assert parse_direct("disk temizligi") == [("open_app", {"target": "cleanmgr"})]
         assert parse_direct("kaynak izleyici") == [("open_app", {"target": "resmon"})]
+        assert parse_direct("gece isigi") == [
+            ("open_app", {"target": "ms-settings:nightlight"}),
+        ]
+        assert parse_direct("odak ayarlari") == [
+            ("open_app", {"target": "ms-settings:quiethours"}),
+        ]
+        assert parse_direct("rahatsiz etme") == [
+            ("open_app", {"target": "ms-settings:quiethours"}),
+        ]
+        assert parse_direct("olay goruntuleyici") == [
+            ("open_app", {"target": "eventvwr"}),
+        ]
+        assert parse_direct("windows hizmetleri") == [
+            ("open_app", {"target": "services.msc"}),
+        ]
+        assert parse_direct("gorev zamanlayicisi") == [
+            ("open_app", {"target": "taskschd.msc"}),
+        ]
+        assert parse_direct("gorevler") is None
+        assert parse_direct("google") == [
+            ("open_app", {"target": "https://www.google.com"}),
+        ]
+        assert parse_direct("google ara caravella") == [
+            ("web_research", {"query": "caravella"}),
+        ]
+        assert parse_direct("trendyol") == [
+            ("open_app", {"target": "https://www.trendyol.com"}),
+        ]
+        assert parse_direct("hepsiburada") == [
+            ("open_app", {"target": "https://www.hepsiburada.com"}),
+        ]
+        assert parse_direct("sahibinden") == [
+            ("open_app", {"target": "https://www.sahibinden.com"}),
+        ]
         assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
         assert parse_direct("ayarlar") == [("open_app", {"target": "ms-settings:"})]
         assert parse_direct("harita nedir") == [
