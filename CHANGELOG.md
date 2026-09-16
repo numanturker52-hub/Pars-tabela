@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.71.0] — 2026-09-16
+
+Gorsel ses, otomatik duzeltme, yazi onerileri, cift bosluk nokta ve pencere ici animasyon.
+
+- `ajan gorsel ses` / `kapat` — `sesi kapat`, `sistem bip`, `mono ses` ayri
+- `ajan otomatik duzeltme` / `kapat` — `otomatik oynatma` ayri
+- `ajan yazi onerileri kapat` — `yazarken imleci gizle` ayri
+- `ajan cift bosluk nokta` / `kapat` — `bosluk` ve `cift tikla` ayri
+- `ajan pencere ici animasyon kapat` — `animasyonlari kapat` ve `menu animasyonu` ayri
+
 ## [1.70.0] — 2026-09-16
 
 Ipucu/menu soldurma, duz menuler, ekran koruyucu kilidi ve gezgini acilista geri yukle.

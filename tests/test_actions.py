@@ -1886,6 +1886,66 @@ def test_explorer_persist_on(mock_ps, mock_refresh):
     assert any("PersistBrowsers" in c and "1" in c for c in cmds)
 
 
+@patch("agent.tools.actions._showsounds_set")
+@patch("agent.tools.actions._showsounds_get", return_value=False)
+def test_accessibility_showsounds_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("showsounds", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "showsounds"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._autocorrect_set")
+@patch("agent.tools.actions._autocorrect_get", return_value=False)
+def test_accessibility_autocorrect_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("autocorrect", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "autocorrect"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._predict_set")
+@patch("agent.tools.actions._predict_get", return_value=True)
+def test_accessibility_predict_off(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("predict", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "predict"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._dblspace_set")
+@patch("agent.tools.actions._dblspace_get", return_value=False)
+def test_accessibility_dblspace_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("dblspace", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "dblspace"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._clientanim_set")
+@patch("agent.tools.actions._clientanim_get", return_value=True)
+def test_appearance_clientanim_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("clientanim", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "clientanim"
+    mock_set.assert_called_once_with(False)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

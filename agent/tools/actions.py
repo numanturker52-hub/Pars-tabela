@@ -1885,6 +1885,10 @@ SPI_GETFLATMENU = 0x1022
 SPI_SETFLATMENU = 0x1023
 SPI_GETSCREENSAVESECURE = 0x0076
 SPI_SETSCREENSAVESECURE = 0x0077
+SPI_GETSHOWSOUNDS = 56
+SPI_SETSHOWSOUNDS = 57
+SPI_GETCLIENTAREAANIMATION = 0x1042
+SPI_SETCLIENTAREAANIMATION = 0x1043
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -2244,6 +2248,62 @@ def _numlock_set(on: bool) -> str | None:
     return None
 
 
+_INPUT_KEY = r"HKCU:\Software\Microsoft\Input\Settings"
+_TABLET_TIP_KEY = r"HKCU:\Software\Microsoft\Tablet Tip\1.7"
+
+
+def _dword_flag_get(path: str, name: str) -> bool | None:
+    raw = _reg_dword(path, name)
+    if raw is None:
+        return False
+    return bool(raw)
+
+
+def _dword_flag_set(path: str, name: str, on: bool, err: str) -> str | None:
+    r = _reg_set_dword(path, name, 1 if on else 0)
+    if not r.get("ok"):
+        return r.get("error") or r.get("stderr") or err
+    return None
+
+
+def _showsounds_get() -> bool | None:
+    return _spi_flag_get(SPI_GETSHOWSOUNDS)
+
+
+def _showsounds_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETSHOWSOUNDS, on, "Gorsel ses yazilamadi")
+
+
+def _autocorrect_get() -> bool | None:
+    return _dword_flag_get(_INPUT_KEY, "EnableHwkbAutocorrection2")
+
+
+def _autocorrect_set(on: bool) -> str | None:
+    return _dword_flag_set(
+        _INPUT_KEY, "EnableHwkbAutocorrection2", on, "Otomatik duzeltme yazilamadi"
+    )
+
+
+def _predict_get() -> bool | None:
+    return _dword_flag_get(_INPUT_KEY, "EnableHwkbTextPrediction")
+
+
+def _predict_set(on: bool) -> str | None:
+    return _dword_flag_set(
+        _INPUT_KEY, "EnableHwkbTextPrediction", on, "Yazi onerileri yazilamadi"
+    )
+
+
+def _dblspace_get() -> bool | None:
+    return _dword_flag_get(_TABLET_TIP_KEY, "EnableDoubleTapSpace")
+
+
+def _dblspace_set(on: bool) -> str | None:
+    return _dword_flag_set(
+        _TABLET_TIP_KEY, "EnableDoubleTapSpace", on, "Cift bosluk nokta yazilamadi"
+    )
+
+
 def accessibility_control(target: str, action: str = "get") -> dict:
     """on / off / toggle / get — anlatici, kontrast, yapiskan, suzme, degistir, fare tus."""
     tgt = (target or "").strip().lower()
@@ -2263,6 +2323,14 @@ def accessibility_control(target: str, action: str = "get") -> dict:
         "faretus": "mousekeys",
         "numlock": "numlock",
         "num-lock": "numlock",
+        "showsounds": "showsounds",
+        "gorselses": "showsounds",
+        "autocorrect": "autocorrect",
+        "otoduzelt": "autocorrect",
+        "predict": "predict",
+        "yazioneri": "predict",
+        "dblspace": "dblspace",
+        "ciftbosluk": "dblspace",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2319,6 +2387,18 @@ def accessibility_control(target: str, action: str = "get") -> dict:
     elif tgt == "numlock":
         getter, setter = _numlock_get, _numlock_set
         label = "NumLock acilista"
+    elif tgt == "showsounds":
+        getter, setter = _showsounds_get, _showsounds_set
+        label = "Gorsel ses"
+    elif tgt == "autocorrect":
+        getter, setter = _autocorrect_get, _autocorrect_set
+        label = "Otomatik duzeltme"
+    elif tgt == "predict":
+        getter, setter = _predict_get, _predict_set
+        label = "Yazi onerileri"
+    elif tgt == "dblspace":
+        getter, setter = _dblspace_get, _dblspace_set
+        label = "Cift bosluk nokta"
     else:
         return _fail("invalid_action", f"Gecersiz erisilebilirlik hedefi: {target}")
     if act == "get":
@@ -3295,6 +3375,16 @@ def _sssecure_set(on: bool) -> str | None:
     )
 
 
+def _clientanim_get() -> bool | None:
+    return _spi_flag_get(SPI_GETCLIENTAREAANIMATION)
+
+
+def _clientanim_set(on: bool) -> str | None:
+    return _spi_flag_set(
+        SPI_SETCLIENTAREAANIMATION, on, "Pencere ici animasyon yazilamadi"
+    )
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3353,6 +3443,8 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "flatmenu"
     if tgt in {"sssecure", "saverlock", "koruyucukilit"}:
         tgt = "sssecure"
+    if tgt in {"clientanim", "pencereici"}:
+        tgt = "clientanim"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3416,6 +3508,7 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "menufade": (_menufade_get, _menufade_set, "Menu soldurma"),
         "flatmenu": (_flatmenu_get, _flatmenu_set, "Duz menuler"),
         "sssecure": (_sssecure_get, _sssecure_set, "Ekran koruyucu kilidi"),
+        "clientanim": (_clientanim_get, _clientanim_set, "Pencere ici animasyon"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:

@@ -264,6 +264,10 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "magnifier": "Büyüteç",
                 "colorfilter": "Renk filtresi",
                 "numlock": "NumLock açılışta",
+                "showsounds": "Görsel ses",
+                "autocorrect": "Otomatik düzeltme",
+                "predict": "Yazı önerileri",
+                "dblspace": "Çift boşluk nokta",
             }
             name = names.get(str(o.get("target") or ""), "Erişilebilirlik")
             state = "açık" if o.get("accessibility") == "on" else "kapalı"
@@ -346,6 +350,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "menufade": "Menü soldurma",
                 "flatmenu": "Düz menüler",
                 "sssecure": "Ekran koruyucu kilidi",
+                "clientanim": "Pencere içi animasyon",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"

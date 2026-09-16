@@ -1055,6 +1055,50 @@ def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
         return [("accessibility_control", {"target": "numlock", "action": "on"})]
     if re.match(rf"(?i)^{nl}(?:\s+durumu)?$", t):
         return [("accessibility_control", {"target": "numlock", "action": "on"})]
+    ssnd = (
+        r"(?:g[oö]rsel\s+ses(?:ler(?:[iı])?)?|"
+        r"sesleri\s+g[oö]ster|"
+        r"show\s+sounds?)"
+    )
+    if re.match(rf"(?i)^{ssnd}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "showsounds", "action": "off"})]
+    if re.match(rf"(?i)^{ssnd}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "showsounds", "action": "on"})]
+    if re.match(rf"(?i)^{ssnd}(?:\s+durumu)?$", t):
+        return [("accessibility_control", {"target": "showsounds", "action": "on"})]
+    acorr = (
+        r"(?:otomatik\s+d[uü]zeltme(?:yi)?|"
+        r"yaz[iı]m\s+d[uü]zeltme|"
+        r"auto\s*correct)"
+    )
+    if re.match(rf"(?i)^{acorr}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "autocorrect", "action": "off"})]
+    if re.match(rf"(?i)^{acorr}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "autocorrect", "action": "on"})]
+    if re.match(rf"(?i)^{acorr}(?:\s+durumu)?$", t):
+        return [("accessibility_control", {"target": "autocorrect", "action": "on"})]
+    pred = (
+        r"(?:yaz[iı]\s+[oö]nerileri(?:ni)?|"
+        r"metin\s+[oö]nerileri|"
+        r"text\s+prediction)"
+    )
+    if re.match(rf"(?i)^{pred}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "predict", "action": "off"})]
+    if re.match(rf"(?i)^{pred}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "predict", "action": "on"})]
+    if re.match(rf"(?i)^{pred}(?:\s+durumu)?$", t):
+        return [("accessibility_control", {"target": "predict", "action": "on"})]
+    dbl = (
+        r"(?:[cç]ift\s+bo[sş]luk\s+nokta|"
+        r"[cç]ift\s+bo[sş]lukla\s+nokta|"
+        r"double\s+space\s+period)"
+    )
+    if re.match(rf"(?i)^{dbl}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "dblspace", "action": "off"})]
+    if re.match(rf"(?i)^{dbl}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "dblspace", "action": "on"})]
+    if re.match(rf"(?i)^{dbl}(?:\s+durumu)?$", t):
+        return [("accessibility_control", {"target": "dblspace", "action": "on"})]
     return None
 
 
@@ -1518,6 +1562,16 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "flatmenu", "action": "on"})]
     if re.match(rf"(?i)^{fm}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "flatmenu", "action": "on"})]
+    ca = (
+        r"(?:pencere\s+i[cç]i\s+animasyon(?:u(?:nu)?)?|"
+        r"client\s+area\s+animation)"
+    )
+    if re.match(rf"(?i)^{ca}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "clientanim", "action": "off"})]
+    if re.match(rf"(?i)^{ca}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "clientanim", "action": "on"})]
+    if re.match(rf"(?i)^{ca}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "clientanim", "action": "on"})]
     return None
 
 
@@ -3946,6 +4000,8 @@ Ses
   • paylasim sihirbazi / gorev cubugu animasyonu / yari saydam secim / gezgin kucuk resimler
   • ipucu soldurma / menu soldurma / duz menuler / ekran koruyucu kilidi
   • gezgini acilista geri yukle
+  • gorsel ses / otomatik duzeltme / yazi onerileri / cift bosluk nokta
+  • pencere ici animasyon
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

@@ -1269,8 +1269,39 @@ class TestParseDirect:
         assert parse_direct("gezgin ayri surec") == [
             ("explorer_control", {"target": "separate", "action": "on"}),
         ]
+        assert parse_direct("gorsel ses") == [
+            ("accessibility_control", {"target": "showsounds", "action": "on"}),
+        ]
+        assert parse_direct("otomatik duzeltme") == [
+            ("accessibility_control", {"target": "autocorrect", "action": "on"}),
+        ]
+        assert parse_direct("yazi onerileri kapat") == [
+            ("accessibility_control", {"target": "predict", "action": "off"}),
+        ]
+        assert parse_direct("cift bosluk nokta") == [
+            ("accessibility_control", {"target": "dblspace", "action": "on"}),
+        ]
+        assert parse_direct("pencere ici animasyon kapat") == [
+            ("appearance_control", {"target": "clientanim", "action": "off"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
+        ]
+        assert parse_direct("sistem bip") == [
+            ("appearance_control", {"target": "beep", "action": "on"}),
+        ]
+        assert parse_direct("mono ses") == [
+            ("mono_control", {"action": "on"}),
+        ]
+        assert parse_direct("otomatik oynatma kapat") == [
+            ("autoplay_control", {"action": "off"}),
+        ]
+        assert parse_direct("yazarken imleci gizle") == [
+            ("pointerfx_control", {"target": "vanish", "action": "on"}),
+        ]
+        assert parse_direct("bosluk") == [("press_keys", {"keys": "space"})]
+        assert parse_direct("animasyonlari kapat") == [
+            ("appearance_control", {"target": "animation", "action": "off"}),
         ]
         assert parse_direct("dosya gezgini") == [("press_keys", {"keys": "win+e"})]
         assert parse_direct("oynat") == [("press_keys", {"keys": "space"})]

@@ -377,6 +377,11 @@ def test_summarize_toggles():
             {"ok": True, "appearance": "on", "target": "flatmenu"},
             {"ok": True, "appearance": "on", "target": "sssecure"},
             {"ok": True, "explorer": "on", "target": "persist"},
+            {"ok": True, "accessibility": "on", "target": "showsounds"},
+            {"ok": True, "accessibility": "on", "target": "autocorrect"},
+            {"ok": True, "accessibility": "off", "target": "predict"},
+            {"ok": True, "accessibility": "on", "target": "dblspace"},
+            {"ok": True, "appearance": "off", "target": "clientanim"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -470,6 +475,11 @@ def test_summarize_toggles():
     assert "Düz menü" in text or "Duz menu" in text or "düz menü" in text.lower()
     assert "kilidi" in text.lower()
     assert "geri yükle" in text.lower() or "geri yukle" in text.lower()
+    assert "Görsel ses" in text or "Gorsel ses" in text or "görsel ses" in text.lower()
+    assert "düzeltme" in text.lower() or "duzeltme" in text.lower()
+    assert "öneri" in text.lower() or "oneri" in text.lower()
+    assert "boşluk nokta" in text.lower() or "bosluk nokta" in text.lower()
+    assert "içi anim" in text.lower() or "ici anim" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

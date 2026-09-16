@@ -349,6 +349,26 @@ class TestNewCapabilityTools:
             "explorer_control", {"target": "persist", "action": "on"}, {}
         )
         assert d_pe.allowed is True and d_pe.needs_confirm is False
+        d_ss = check_tool(
+            "accessibility_control", {"target": "showsounds", "action": "on"}, {}
+        )
+        assert d_ss.allowed is True and d_ss.needs_confirm is False
+        d_ac = check_tool(
+            "accessibility_control", {"target": "autocorrect", "action": "on"}, {}
+        )
+        assert d_ac.allowed is True and d_ac.needs_confirm is False
+        d_pr = check_tool(
+            "accessibility_control", {"target": "predict", "action": "off"}, {}
+        )
+        assert d_pr.allowed is True and d_pr.needs_confirm is False
+        d_db = check_tool(
+            "accessibility_control", {"target": "dblspace", "action": "on"}, {}
+        )
+        assert d_db.allowed is True and d_db.needs_confirm is False
+        d_ci = check_tool(
+            "appearance_control", {"target": "clientanim", "action": "off"}, {}
+        )
+        assert d_ci.allowed is True and d_ci.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

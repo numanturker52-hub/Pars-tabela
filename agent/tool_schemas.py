@@ -294,6 +294,10 @@ class AccessArgs(_StrictModel):
         "togglekeys",
         "mousekeys",
         "numlock",
+        "showsounds",
+        "autocorrect",
+        "predict",
+        "dblspace",
     ] = "narrator"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -319,6 +323,14 @@ class AccessArgs(_StrictModel):
             return "mousekeys"
         if s in {"numlock", "num-lock"}:
             return "numlock"
+        if s in {"showsounds", "gorselses"}:
+            return "showsounds"
+        if s in {"autocorrect", "otoduzelt"}:
+            return "autocorrect"
+        if s in {"predict", "yazioneri"}:
+            return "predict"
+        if s in {"dblspace", "ciftbosluk"}:
+            return "dblspace"
         return s
 
     @field_validator("action", mode="before")
@@ -474,6 +486,7 @@ class AppearanceArgs(_StrictModel):
         "menufade",
         "flatmenu",
         "sssecure",
+        "clientanim",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -525,6 +538,8 @@ class AppearanceArgs(_StrictModel):
             return "flatmenu"
         if s in {"sssecure", "saverlock", "koruyucukilit"}:
             return "sssecure"
+        if s in {"clientanim", "pencereici"}:
+            return "clientanim"
         return s
 
     @field_validator("action", mode="before")
@@ -1197,7 +1212,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
-        "mousekeys/magnifier/colorfilter/numlock"
+        "mousekeys/magnifier/colorfilter/numlock/showsounds/"
+        "autocorrect/predict/dblspace"
     ),
     "taskbar_control": (
         "Gorev cubugu: autohide/widgets/search/taskview/combine/align/"
@@ -1212,7 +1228,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
         "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu / "
         "menu anim / combo / tooltip / secim sol / yumusak kaydir / "
-        "ipucu sol / menu sol / duz menu / koruyucu kilit"
+        "ipucu sol / menu sol / duz menu / koruyucu kilit / pencere ici"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
