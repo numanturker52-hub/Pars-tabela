@@ -119,6 +119,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "clockseconds_control",
         "touchscreen_control",
         "capture_control",
+        "mouseacc_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

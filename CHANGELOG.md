@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.58.0] — 2026-09-16
+
+Fare ivmesi, suzme tuslari, gorev cubugu birlestirme ve gezgin onay kutulari.
+
+- `ajan fare ivmesi` / `kapat` — `fare ayarlari` sayfa
+- `ajan suzme tuslari` / `filtre tuslari kapat` — `yapiskan tuslar` ve `renk filtresi` ayri
+- `ajan gorev cubugu birlestir` / `birlestirmeyi kapat` — `gorev cubugunu gizle` ayri
+- `ajan onay kutulari` / `oge isaret kutulari kapat`
+
 ## [1.57.0] — 2026-09-16
 
 Kota Wi-Fi, pencere yapistirma, saat saniyesi, dokunmatik ekran ve oyun kaydi.

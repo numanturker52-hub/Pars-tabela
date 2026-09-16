@@ -729,6 +729,16 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "preview", "action": "on"})]
     if re.match(rf"(?i)^{prev}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "preview", "action": "on"})]
+    box = (
+        r"(?:[oö]ge\s+i[sş]aret\s+kutular[iı]|onay\s+kutular[iı]|"
+        r"gezgin\s+kutucuklar[iı]|item\s+checkboxes)"
+    )
+    if re.match(rf"(?i)^{box}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "checkbox", "action": "off"})]
+    if re.match(rf"(?i)^{box}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "checkbox", "action": "on"})]
+    if re.match(rf"(?i)^{box}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "checkbox", "action": "on"})]
     return None
 
 
@@ -766,6 +776,18 @@ def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
         return [("accessibility_control", {"target": "sticky", "action": "get"})]
     if re.match(rf"(?i)^{sticky}$", t):
         return [("accessibility_control", {"target": "sticky", "action": "on"})]
+    filt = (
+        r"(?:s[uü]zme\s+tu[sş]lar(?:[iı])?|filtre\s+tu[sş]lar(?:[iı])?|"
+        r"filter\s+keys?)"
+    )
+    if re.match(rf"(?i)^{filt}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "filter", "action": "off"})]
+    if re.match(rf"(?i)^{filt}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "filter", "action": "on"})]
+    if re.match(rf"(?i)^{filt}\s+durumu$", t):
+        return [("accessibility_control", {"target": "filter", "action": "get"})]
+    if re.match(rf"(?i)^{filt}$", t):
+        return [("accessibility_control", {"target": "filter", "action": "on"})]
     mag = r"(?:b[uü]y[uü]te[cç]i(?:ni)?|magnifier(?:['’]?i)?)"
     if re.match(rf"(?i)^{mag}\s+(?:kapat|kes|kapa|durdur)$", t):
         return [("accessibility_control", {"target": "magnifier", "action": "off"})]
@@ -832,6 +854,16 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "taskview", "action": "on"})]
     if re.match(rf"(?i)^{tv}$", t):
         return [("taskbar_control", {"target": "taskview", "action": "get"})]
+    cmb = (
+        r"(?:g[oö]rev\s+[cç]ubu[gğ]u(?:nu)?\s+birle[sş]tir(?:me(?:yi)?)?|"
+        r"simgeleri\s+birle[sş]tir|taskbar\s+combine)"
+    )
+    if re.match(rf"(?i)^{cmb}\s+(?:kapat|kes|kapa)$", t):
+        return [("taskbar_control", {"target": "combine", "action": "off"})]
+    if re.match(rf"(?i)^{cmb}\s+(?:ac|aç)$", t):
+        return [("taskbar_control", {"target": "combine", "action": "on"})]
+    if re.match(rf"(?i)^{cmb}$", t):
+        return [("taskbar_control", {"target": "combine", "action": "on"})]
     return None
 
 
@@ -1175,6 +1207,25 @@ def parse_capture(instruction: str) -> list[tuple[str, dict]] | None:
         return [("capture_control", {"action": "get"})]
     if re.match(rf"(?i)^{cap}$", t):
         return [("capture_control", {"action": "on"})]
+    return None
+
+
+def parse_mouseacc(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    acc = (
+        r"(?:fare\s+ivmesi(?:ni)?|mouse\s+acceleration|"
+        r"fare\s+h[iı]zland[iı]rma)"
+    )
+    if re.match(rf"(?i)^{acc}\s+(?:kapat|kes|kapa)$", t):
+        return [("mouseacc_control", {"action": "off"})]
+    if re.match(rf"(?i)^{acc}\s+(?:ac|aç)$", t):
+        return [("mouseacc_control", {"action": "on"})]
+    if re.match(rf"(?i)^{acc}\s+durumu$", t):
+        return [("mouseacc_control", {"action": "get"})]
+    if re.match(rf"(?i)^{acc}$", t):
+        return [("mouseacc_control", {"action": "on"})]
     return None
 
 
@@ -2772,6 +2823,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         parse_clockseconds,
         parse_touchscreen,
         parse_capture,
+        parse_mouseacc,
     ):
         got = fn(t)
         if got:
@@ -3057,6 +3109,7 @@ Ekran ve masaustu:
   bildirimleri kapat / ekran kapanmasin / oyun modu
   depolama algisi / dondurme kilidi / kompakt gorunum
   wifi kota / pencere yapistirma / saat saniyesi
+  fare ivmesi / suzme tuslari / onay kutulari
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -3204,6 +3257,7 @@ Ses
   • bildirimleri kapat / ekran kapanmasin / oyun modu / print screen kesme
   • depolama algisi / dondurme kilidi / gorev gorunumu dugmesi / kompakt gorunum
   • wifi kota / pencere yapistirma / saat saniyesi / dokunmatik ekran / oyun kaydi
+  • fare ivmesi / suzme tuslari / gorev cubugu birlestir / onay kutulari
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

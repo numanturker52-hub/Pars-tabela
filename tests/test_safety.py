@@ -147,6 +147,14 @@ class TestNewCapabilityTools:
         assert d_ts.allowed is True and d_ts.needs_confirm is False
         d_cap = check_tool("capture_control", {"action": "off"}, {})
         assert d_cap.allowed is True and d_cap.needs_confirm is False
+        d_ma = check_tool("mouseacc_control", {"action": "off"}, {})
+        assert d_ma.allowed is True and d_ma.needs_confirm is False
+        d_fl = check_tool("accessibility_control", {"target": "filter", "action": "on"}, {})
+        assert d_fl.allowed is True and d_fl.needs_confirm is False
+        d_cm = check_tool("taskbar_control", {"target": "combine", "action": "off"}, {})
+        assert d_cm.allowed is True and d_cm.needs_confirm is False
+        d_cb = check_tool("explorer_control", {"target": "checkbox", "action": "on"}, {})
+        assert d_cb.allowed is True and d_cb.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

@@ -229,6 +229,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "clipboard": "Windows pano geçmişi",
                 "compact": "Kompakt görünüm",
                 "preview": "Önizleme paneli",
+                "checkbox": "Onay kutuları",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -238,6 +239,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "narrator": "Anlatıcı",
                 "contrast": "Yüksek kontrast",
                 "sticky": "Yapışkan tuşlar",
+                "filter": "Süzme tuşları",
                 "magnifier": "Büyüteç",
                 "colorfilter": "Renk filtresi",
             }
@@ -250,6 +252,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "widgets": "Widget düğmesi",
                 "search": "Arama kutusu",
                 "taskview": "Görev görünümü düğmesi",
+                "combine": "Görev çubuğu birleştirme",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
@@ -340,6 +343,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             )
         elif o.get("capture") in {"on", "off"}:
             lines.append("Oyun kaydı açık" if o.get("capture") == "on" else "Oyun kaydı kapalı")
+        elif o.get("mouseacc") in {"on", "off"}:
+            lines.append("Fare ivmesi açık" if o.get("mouseacc") == "on" else "Fare ivmesi kapalı")
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

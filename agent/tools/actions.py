@@ -1571,6 +1571,7 @@ _EXPLORER_TOGGLES = {
     "desktop": (_ADV_KEY, "HideIcons", 0, 1),
     "clipboard": (_CLIP_KEY, "EnableClipboardHistory", 1, 0),
     "compact": (_ADV_KEY, "UseCompactMode", 1, 0),
+    "checkbox": (_ADV_KEY, "AutoCheckSelect", 1, 0),
 }
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
@@ -1606,6 +1607,9 @@ def _explorer_target(target: str) -> str | None:
         "onizleme": "preview",
         "önizleme": "preview",
         "preview": "preview",
+        "checkbox": "checkbox",
+        "onay": "checkbox",
+        "isaret": "checkbox",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview":
@@ -1678,7 +1682,7 @@ def _preview_pane_set(on: bool) -> str | None:
 
 
 def explorer_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onizleme."""
+    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onizleme, onay."""
     tgt = _explorer_target(target)
     if tgt is None:
         return _fail("invalid_action", f"Gecersiz gezgin hedefi: {target}")
@@ -1740,10 +1744,15 @@ SPI_GETHIGHCONTRAST = 66
 SPI_SETHIGHCONTRAST = 67
 SPI_GETSTICKYKEYS = 58
 SPI_SETSTICKYKEYS = 59
+SPI_GETFILTERKEYS = 50
+SPI_SETFILTERKEYS = 51
+SPI_GETMOUSE = 3
+SPI_SETMOUSE = 4
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
 SKF_STICKYKEYSON = 0x00000001
+FKF_FILTERKEYSON = 0x00000001
 _A11Y_PROCS = {
     "narrator": ("Narrator", "narrator.exe"),
     "magnifier": ("Magnify", "magnify.exe"),
@@ -1864,6 +1873,72 @@ def _sticky_set(on: bool) -> str | None:
         return str(e)
 
 
+def _filter_get() -> bool | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class FILTERKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+                ("iWaitMSec", wintypes.DWORD),
+                ("iDelayMSec", wintypes.DWORD),
+                ("iRepeatMSec", wintypes.DWORD),
+                ("iBounceMSec", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        fk = FILTERKEYS()
+        fk.cbSize = ctypes.sizeof(fk)
+        if not user32.SystemParametersInfoW(
+            SPI_GETFILTERKEYS, fk.cbSize, ctypes.byref(fk), 0
+        ):
+            return None
+        return bool(fk.dwFlags & FKF_FILTERKEYSON)
+    except Exception:
+        return None
+
+
+def _filter_set(on: bool) -> str | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class FILTERKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+                ("iWaitMSec", wintypes.DWORD),
+                ("iDelayMSec", wintypes.DWORD),
+                ("iRepeatMSec", wintypes.DWORD),
+                ("iBounceMSec", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Suzme tuslari yalnizca Windows"
+        fk = FILTERKEYS()
+        fk.cbSize = ctypes.sizeof(fk)
+        user32.SystemParametersInfoW(SPI_GETFILTERKEYS, fk.cbSize, ctypes.byref(fk), 0)
+        if on:
+            fk.dwFlags |= FKF_FILTERKEYSON
+        else:
+            fk.dwFlags &= ~FKF_FILTERKEYSON
+        if not user32.SystemParametersInfoW(
+            SPI_SETFILTERKEYS,
+            fk.cbSize,
+            ctypes.byref(fk),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Suzme tuslari ayarlanamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
 def _a11y_proc_running(name: str) -> bool | None:
     r = run_powershell(
         f"Get-Process -Name {name} -ErrorAction SilentlyContinue | "
@@ -1876,7 +1951,7 @@ def _a11y_proc_running(name: str) -> bool | None:
 
 
 def accessibility_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — anlatici, yuksek kontrast, yapiskan tus, buyutec."""
+    """on / off / toggle / get — anlatici, kontrast, yapiskan, suzme, buyutec, renk."""
     tgt = (target or "").strip().lower()
     aliases = {
         "anlatici": "narrator",
@@ -1886,6 +1961,8 @@ def accessibility_control(target: str, action: str = "get") -> dict:
         "magnify": "magnifier",
         "renk": "colorfilter",
         "invert": "colorfilter",
+        "filtre": "filter",
+        "suzme": "filter",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -1927,6 +2004,9 @@ def accessibility_control(target: str, action: str = "get") -> dict:
     elif tgt == "sticky":
         getter, setter = _sticky_get, _sticky_set
         label = "Yapiskan tuslar"
+    elif tgt == "filter":
+        getter, setter = _filter_get, _filter_set
+        label = "Suzme tuslari"
     elif tgt == "colorfilter":
         getter, setter = _colorfilter_get, _colorfilter_set
         label = "Renk filtresi"
@@ -2198,7 +2278,7 @@ def _taskbar_autohide_set(on: bool) -> str | None:
 
 
 def taskbar_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — otomatik gizle, widget dugmesi, arama kutusu."""
+    """on / off / toggle / get — gizle, widget, arama, gorev gorunumu, birlestir."""
     tgt = (target or "").strip().lower()
     aliases = {
         "gizle": "autohide",
@@ -2207,6 +2287,8 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "arama": "search",
         "searchbox": "search",
         "taskview": "taskview",
+        "combine": "combine",
+        "birlestir": "combine",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2232,6 +2314,33 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         err = _taskbar_autohide_set(act == "on")
         if err:
             return _fail("unsupported", err)
+        return {"ok": True, "taskbar": act, "target": tgt}
+    if tgt == "combine":
+        raw = _reg_dword(_ADV_KEY, "TaskbarGlomLevel")
+        on = raw != 2
+        if act == "get":
+            return {"ok": True, "taskbar": "on" if on else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if on else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gorev cubugu eylemi: {action}")
+        if act == "on":
+            r1 = _reg_set_dword(_ADV_KEY, "TaskbarGlomming", 1)
+            r2 = _reg_set_dword(_ADV_KEY, "TaskbarGlomLevel", 0)
+        else:
+            r1 = _reg_set_dword(_ADV_KEY, "TaskbarGlomLevel", 2)
+            r2 = _reg_set_dword(_ADV_KEY, "TaskbarGlomming", 0)
+        if not r1.get("ok"):
+            return _fail(
+                "unsupported",
+                r1.get("error") or r1.get("stderr") or "Birlestirme yazilamadi",
+            )
+        if not r2.get("ok"):
+            return _fail(
+                "unsupported",
+                r2.get("error") or r2.get("stderr") or "Birlestirme yazilamadi",
+            )
+        _explorer_refresh()
         return {"ok": True, "taskbar": act, "target": tgt}
     spec = _TASKBAR_TOGGLES.get(tgt)
     if spec is None:
@@ -3055,6 +3164,72 @@ def capture_control(action: str = "get") -> dict:
         )
     _reg_set_dword(_GAMECFG_KEY, "GameDVR_Enabled", value)
     return {"ok": True, "capture": act}
+
+
+def _mouseacc_get() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        arr = (ctypes.c_int * 3)()
+        if not user32.SystemParametersInfoW(SPI_GETMOUSE, 0, arr, 0):
+            return None
+        return bool(arr[2])
+    except Exception:
+        return None
+
+
+def _mouseacc_set(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Fare ivmesi yalnizca Windows"
+        arr = (ctypes.c_int * 3)()
+        user32.SystemParametersInfoW(SPI_GETMOUSE, 0, arr, 0)
+        if on:
+            if arr[2] == 0:
+                arr[0] = 6
+                arr[1] = 10
+                arr[2] = 1
+        else:
+            arr[0] = 0
+            arr[1] = 0
+            arr[2] = 0
+        if not user32.SystemParametersInfoW(
+            SPI_SETMOUSE,
+            0,
+            arr,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Fare ivmesi yazilamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def mouseacc_control(action: str = "get") -> dict:
+    """on / off / toggle / get — fare ivmesi (SPI). fare ayarlari sayfa."""
+    act = _radio_act(action)
+    if act == "get":
+        cur = _mouseacc_get()
+        if cur is None:
+            return _fail("unsupported", "Fare ivmesi okunamadi")
+        return {"ok": True, "mouseacc": "on" if cur else "off"}
+    if act == "toggle":
+        cur = _mouseacc_get()
+        if cur is None:
+            return _fail("unsupported", "Fare ivmesi okunamadi")
+        act = "off" if cur else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz fare ivmesi eylemi: {action}")
+    err = _mouseacc_set(act == "on")
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "mouseacc": act}
 
 
 def _gamma_ramps(blue: float, green: float):

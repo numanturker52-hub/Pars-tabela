@@ -241,6 +241,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "clockseconds_control",
         "touchscreen_control",
         "capture_control",
+        "mouseacc_control",
         "volume_control",
         "media_control",
         "brightness_control",

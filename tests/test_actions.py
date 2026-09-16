@@ -971,6 +971,67 @@ def test_capture_control_off(mock_dw, mock_set):
     assert res.get("capture") == "off"
 
 
+@patch("agent.tools.actions._mouseacc_set")
+@patch("agent.tools.actions._mouseacc_get", return_value=True)
+def test_mouseacc_control_off(mock_get, mock_set):
+    from agent.tools.actions import mouseacc_control
+
+    mock_set.return_value = None
+    res = mouseacc_control("off")
+    assert res["ok"] is True
+    assert res.get("mouseacc") == "off"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._filter_set")
+@patch("agent.tools.actions._filter_get", return_value=False)
+def test_accessibility_filter_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("filter", "on")
+    assert res["ok"] is True
+    assert res.get("accessibility") == "on"
+    assert res.get("target") == "filter"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_taskbar_combine_off(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = taskbar_control("combine", "off")
+    assert res["ok"] is True
+    assert res.get("taskbar") == "off"
+    assert res.get("target") == "combine"
+    names = [c[0][1] for c in mock_set.call_args_list]
+    assert "TaskbarGlomLevel" in names
+    assert "TaskbarGlomming" in names
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_checkbox_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"AutoCheckSelect": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("checkbox", "on")
+    assert res["ok"] is True
+    assert res.get("explorer") == "on"
+    assert res.get("target") == "checkbox"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("AutoCheckSelect" in c and "1" in c for c in cmds)
+    mock_refresh.assert_called_once()
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -928,6 +928,45 @@ class TestParseDirect:
         assert parse_direct("oyun modu") == [
             ("gamemode_control", {"action": "on"}),
         ]
+        assert parse_direct("fare ivmesi") == [
+            ("mouseacc_control", {"action": "on"}),
+        ]
+        assert parse_direct("fare ivmesi kapat") == [
+            ("mouseacc_control", {"action": "off"}),
+        ]
+        assert parse_direct("suzme tuslari") == [
+            ("accessibility_control", {"target": "filter", "action": "on"}),
+        ]
+        assert parse_direct("filtre tuslari kapat") == [
+            ("accessibility_control", {"target": "filter", "action": "off"}),
+        ]
+        assert parse_direct("gorev cubugu birlestir") == [
+            ("taskbar_control", {"target": "combine", "action": "on"}),
+        ]
+        assert parse_direct("gorev cubugu birlestirmeyi kapat") == [
+            ("taskbar_control", {"target": "combine", "action": "off"}),
+        ]
+        assert parse_direct("onay kutulari") == [
+            ("explorer_control", {"target": "checkbox", "action": "on"}),
+        ]
+        assert parse_direct("oge isaret kutulari kapat") == [
+            ("explorer_control", {"target": "checkbox", "action": "off"}),
+        ]
+        assert parse_direct("simgeleri birlestir") == [
+            ("taskbar_control", {"target": "combine", "action": "on"}),
+        ]
+        assert parse_direct("fare ayarlari") == [
+            ("open_app", {"target": "ms-settings:mousetouchpad"}),
+        ]
+        assert parse_direct("yapiskan tuslar") == [
+            ("accessibility_control", {"target": "sticky", "action": "on"}),
+        ]
+        assert parse_direct("renk filtresi") == [
+            ("accessibility_control", {"target": "colorfilter", "action": "on"}),
+        ]
+        assert parse_direct("gorev cubugunu gizle") == [
+            ("taskbar_control", {"target": "autohide", "action": "on"}),
+        ]
         assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"}),

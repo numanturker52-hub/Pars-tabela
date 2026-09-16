@@ -183,7 +183,7 @@ class PrivacyArgs(_StrictModel):
 
 class ExplorerArgs(_StrictModel):
     target: Literal[
-        "hidden", "extensions", "desktop", "clipboard", "compact", "preview"
+        "hidden", "extensions", "desktop", "clipboard", "compact", "preview", "checkbox"
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -203,6 +203,8 @@ class ExplorerArgs(_StrictModel):
             return "compact"
         if s in {"onizleme", "önizleme", "preview", "previewpane"}:
             return "preview"
+        if s in {"checkbox", "onay", "isaret", "kutucuk"}:
+            return "checkbox"
         return s
 
     @field_validator("action", mode="before")
@@ -219,7 +221,9 @@ class ExplorerArgs(_StrictModel):
 
 
 class AccessArgs(_StrictModel):
-    target: Literal["narrator", "contrast", "sticky", "magnifier", "colorfilter"] = "narrator"
+    target: Literal[
+        "narrator", "contrast", "sticky", "magnifier", "colorfilter", "filter"
+    ] = "narrator"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -236,6 +240,8 @@ class AccessArgs(_StrictModel):
             return "magnifier"
         if s in {"renk", "invert", "colorfilter", "renk-filtresi"}:
             return "colorfilter"
+        if s in {"filtre", "suzme", "filterkeys", "filter"}:
+            return "filter"
         return s
 
     @field_validator("action", mode="before")
@@ -252,7 +258,7 @@ class AccessArgs(_StrictModel):
 
 
 class TaskbarArgs(_StrictModel):
-    target: Literal["autohide", "widgets", "search", "taskview"] = "autohide"
+    target: Literal["autohide", "widgets", "search", "taskview", "combine"] = "autohide"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -267,6 +273,8 @@ class TaskbarArgs(_StrictModel):
             return "search"
         if s in {"taskview", "gorev-gorunumu", "task-view"}:
             return "taskview"
+        if s in {"combine", "birlestir", "glom"}:
+            return "combine"
         return s
 
     @field_validator("action", mode="before")
@@ -854,6 +862,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "clockseconds_control": RadioToggleArgs,
     "touchscreen_control": RadioToggleArgs,
     "capture_control": RadioToggleArgs,
+    "mouseacc_control": RadioToggleArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -956,9 +965,13 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "battery_saver_control": "Pil tasarrufu: on / off / toggle / get",
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
-    "explorer_control": "Gezgin: hidden / extensions / desktop / clipboard / compact / preview",
-    "accessibility_control": "Erisilebilirlik: narrator/contrast/sticky/magnifier/colorfilter",
-    "taskbar_control": "Gorev cubugu: autohide / widgets / search / taskview",
+    "explorer_control": (
+        "Gezgin: hidden / extensions / desktop / clipboard / compact / preview / checkbox"
+    ),
+    "accessibility_control": (
+        "Erisilebilirlik: narrator/contrast/sticky/filter/magnifier/colorfilter"
+    ),
+    "taskbar_control": "Gorev cubugu: autohide / widgets / search / taskview / combine",
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
     "touchpad_control": "Dokunmatik pad: on / off / toggle / get",
@@ -976,6 +989,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "clockseconds_control": "Saatte saniye: on / off / toggle / get",
     "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get",
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
+    "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -1073,6 +1087,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "clockseconds_control": ["action"],
     "touchscreen_control": ["action"],
     "capture_control": ["action"],
+    "mouseacc_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

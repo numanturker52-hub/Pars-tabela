@@ -313,6 +313,10 @@ def test_summarize_toggles():
             {"ok": True, "clockseconds": "on"},
             {"ok": True, "touchscreen": "off"},
             {"ok": True, "capture": "off"},
+            {"ok": True, "mouseacc": "off"},
+            {"ok": True, "accessibility": "on", "target": "filter"},
+            {"ok": True, "taskbar": "off", "target": "combine"},
+            {"ok": True, "explorer": "on", "target": "checkbox"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -344,6 +348,9 @@ def test_summarize_toggles():
     assert "Kota" in text
     assert "yapıştır" in text.lower() or "yapistir" in text.lower()
     assert "saniye" in text.lower()
+    assert "ivme" in text.lower()
+    assert "Süzme" in text or "Suzme" in text or "süzme" in text.lower()
+    assert "Onay" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 
