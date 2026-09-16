@@ -849,6 +849,61 @@ def test_snippingkey_control_on(mock_dw, mock_set):
     )
 
 
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_storage_sense_control_on(mock_dw, mock_set):
+    from agent.tools.actions import storage_sense_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = storage_sense_control("on")
+    assert res["ok"] is True
+    assert res.get("storage_sense") == "on"
+    assert mock_set.call_args[0][1] == "01"
+
+
+@patch("agent.tools.actions._rotation_lock_set")
+@patch("agent.tools.actions._rotation_lock_get", return_value=False)
+def test_rotation_control_on(mock_get, mock_set):
+    from agent.tools.actions import rotation_control
+
+    mock_set.return_value = None
+    res = rotation_control("on")
+    assert res["ok"] is True
+    assert res.get("rotation") == "on"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._preview_pane_set")
+@patch("agent.tools.actions._preview_pane_get", return_value=True)
+def test_explorer_preview_off(mock_get, mock_set, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_set.return_value = None
+    res = explorer_control("preview", "off")
+    assert res["ok"] is True
+    assert res.get("explorer") == "off"
+    mock_set.assert_called_once_with(False)
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_taskbar_taskview_off(mock_ps, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ShowTaskViewButton": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = taskbar_control("taskview", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "taskview"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ShowTaskViewButton" in c and "0" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

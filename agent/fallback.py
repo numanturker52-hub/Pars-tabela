@@ -709,6 +709,26 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "clipboard", "action": "get"})]
     if re.match(rf"(?i)^{clip}$", t):
         return [("explorer_control", {"target": "clipboard", "action": "on"})]
+    komp = (
+        r"(?:kompakt\s+g[oö]r[uü]n[uü]m(?:[uü])?|gezgin\s+kompakt|"
+        r"kompakt\s+mod)"
+    )
+    if re.match(rf"(?i)^{komp}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "compact", "action": "off"})]
+    if re.match(rf"(?i)^{komp}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "compact", "action": "on"})]
+    if re.match(rf"(?i)^{komp}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "compact", "action": "on"})]
+    prev = (
+        r"(?:[oö]nizleme\s+paneli(?:ni)?|gezgin\s+[oö]nizleme|"
+        r"preview\s+pane)"
+    )
+    if re.match(rf"(?i)^{prev}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "preview", "action": "off"})]
+    if re.match(rf"(?i)^{prev}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "preview", "action": "on"})]
+    if re.match(rf"(?i)^{prev}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "preview", "action": "on"})]
     return None
 
 
@@ -801,6 +821,17 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "search", "action": "on"})]
     if re.match(rf"(?i)^{sch}$", t):
         return [("taskbar_control", {"target": "search", "action": "get"})]
+    tv = (
+        r"(?:g[oö]rev\s+g[oö]r[uü]n[uü]m[uü]\s+d[uü][gğ]mesi(?:ni)?|"
+        r"g[oö]rev\s+g[oö]r[uü]n[uü]m[uü]\s+butonu(?:nu)?|"
+        r"task\s+view\s+button)"
+    )
+    if re.match(rf"(?i)^{tv}\s+(?:gizle|kapat|kes|kapa)$", t):
+        return [("taskbar_control", {"target": "taskview", "action": "off"})]
+    if re.match(rf"(?i)^{tv}\s+(?:goster|göster|ac|aç)$", t):
+        return [("taskbar_control", {"target": "taskview", "action": "on"})]
+    if re.match(rf"(?i)^{tv}$", t):
+        return [("taskbar_control", {"target": "taskview", "action": "get"})]
     return None
 
 
@@ -1010,6 +1041,41 @@ def parse_snippingkey(instruction: str) -> list[tuple[str, dict]] | None:
         return [("snippingkey_control", {"action": "get"})]
     if re.match(rf"(?i)^{key}$", t):
         return [("snippingkey_control", {"action": "on"})]
+    return None
+
+
+def parse_storage_sense(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    st = r"(?:depolama\s+alg[iı]s[iı](?:n[iı])?|storage\s+sense)"
+    if re.match(rf"(?i)^{st}\s+(?:kapat|kes|kapa)$", t):
+        return [("storage_sense_control", {"action": "off"})]
+    if re.match(rf"(?i)^{st}\s+(?:ac|aç)$", t):
+        return [("storage_sense_control", {"action": "on"})]
+    if re.match(rf"(?i)^{st}\s+durumu$", t):
+        return [("storage_sense_control", {"action": "get"})]
+    if re.match(rf"(?i)^{st}$", t):
+        return [("storage_sense_control", {"action": "on"})]
+    return None
+
+
+def parse_rotation(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    rot = (
+        r"(?:d[oö]nd[uü]rme\s+kilidi(?:ni)?|rotation\s+lock|"
+        r"ekran(?:[iı])?\s+dondur(?:me)?(?:\s+kilidi)?)"
+    )
+    if re.match(rf"(?i)^{rot}\s+(?:kapat|kes|kapa)$", t):
+        return [("rotation_control", {"action": "off"})]
+    if re.match(rf"(?i)^{rot}\s+(?:ac|aç)$", t):
+        return [("rotation_control", {"action": "on"})]
+    if re.match(rf"(?i)^{rot}\s+durumu$", t):
+        return [("rotation_control", {"action": "get"})]
+    if re.match(rf"(?i)^{rot}$", t):
+        return [("rotation_control", {"action": "on"})]
     return None
 
 
@@ -1460,7 +1526,8 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         "ms-settings:dateandtime",
     ),
     (
-        r"(?i)^(?:depolama(?:\s+ayarlar[iı])?|depolama\s+alg[iı]s[iı])"
+        r"(?i)^(?:depolama(?:\s+ayarlar[iı])?|"
+        r"depolama\s+alg[iı]s[iı]\s+ayarlar[iı])"
         r"(?:\s+(?:ac|aç|open))?$",
         "ms-settings:storagesense",
     ),
@@ -2599,6 +2666,8 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         parse_idle,
         parse_gamemode,
         parse_snippingkey,
+        parse_storage_sense,
+        parse_rotation,
     ):
         got = fn(t)
         if got:
@@ -2882,6 +2951,7 @@ Ekran ve masaustu:
   sesi kapat / sesi yukselt / sesi kis
   uyku / hazirda bekle / ekrani kapat
   bildirimleri kapat / ekran kapanmasin / oyun modu
+  depolama algisi / dondurme kilidi / kompakt gorunum
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -3027,6 +3097,7 @@ Ses
   • hoparlor / kulaklik — projeksiyon Win+P kalir
   • dokunmatik pad / mobil hotspot / yuksek performans / seffaflik
   • bildirimleri kapat / ekran kapanmasin / oyun modu / print screen kesme
+  • depolama algisi / dondurme kilidi / gorev gorunumu dugmesi / kompakt gorunum
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

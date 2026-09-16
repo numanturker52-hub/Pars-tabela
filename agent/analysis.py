@@ -112,6 +112,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "idle_control",
         "gamemode_control",
         "snippingkey_control",
+        "storage_sense_control",
+        "rotation_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

@@ -869,6 +869,31 @@ class TestParseDirect:
         assert parse_direct("uyku") == [("sleep_workstation", {})]
         assert parse_direct("oyun cubugu") == [("press_keys", {"keys": "win+g"})]
         assert parse_direct("kesit al") == [("press_keys", {"keys": "win+shift+s"})]
+        assert parse_direct("depolama algisi") == [
+            ("storage_sense_control", {"action": "on"}),
+        ]
+        assert parse_direct("depolama algisi kapat") == [
+            ("storage_sense_control", {"action": "off"}),
+        ]
+        assert parse_direct("dondurme kilidi") == [
+            ("rotation_control", {"action": "on"}),
+        ]
+        assert parse_direct("gorev gorunumu dugmesini gizle") == [
+            ("taskbar_control", {"target": "taskview", "action": "off"}),
+        ]
+        assert parse_direct("kompakt gorunum") == [
+            ("explorer_control", {"target": "compact", "action": "on"}),
+        ]
+        assert parse_direct("onizleme paneli kapat") == [
+            ("explorer_control", {"target": "preview", "action": "off"}),
+        ]
+        assert parse_direct("depolama") == [
+            ("open_app", {"target": "ms-settings:storagesense"}),
+        ]
+        assert parse_direct("gorev gorunumu") == [("press_keys", {"keys": "win+tab"})]
+        assert parse_direct("ekrani kopyala") == [
+            ("display_control", {"mode": "clone"}),
+        ]
         assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"}),

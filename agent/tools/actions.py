@@ -1570,7 +1570,12 @@ _EXPLORER_TOGGLES = {
     "extensions": (_ADV_KEY, "HideFileExt", 0, 1),
     "desktop": (_ADV_KEY, "HideIcons", 0, 1),
     "clipboard": (_CLIP_KEY, "EnableClipboardHistory", 1, 0),
+    "compact": (_ADV_KEY, "UseCompactMode", 1, 0),
 }
+_PREVIEW_KEY = (
+    r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
+    r"\GlobalSettings\DetailsContainer"
+)
 
 
 def _explorer_refresh() -> None:
@@ -1596,15 +1601,22 @@ def _explorer_target(target: str) -> str | None:
         "icons": "desktop",
         "pano": "clipboard",
         "win+v": "clipboard",
+        "kompakt": "compact",
+        "compact": "compact",
+        "onizleme": "preview",
+        "önizleme": "preview",
+        "preview": "preview",
     }
     t = aliases.get(t, t)
-    if t not in _EXPLORER_TOGGLES:
+    if t not in _EXPLORER_TOGGLES and t != "preview":
         return None
     return t
 
 
 def _reg_dword(path: str, name: str) -> int | None:
-    r = run_powershell(f"Get-ItemProperty -Path '{path}' | Select-Object {name} | ConvertTo-Json")
+    r = run_powershell(
+        f"Get-ItemProperty -Path '{path}' | Select-Object -Property '{name}' | ConvertTo-Json"
+    )
     if not r.get("ok"):
         return None
     raw = (r.get("stdout") or "").strip()
@@ -1632,12 +1644,44 @@ def _reg_set_dword(path: str, name: str, value: int) -> dict:
     )
 
 
+def _preview_pane_get() -> bool | None:
+    r = run_powershell(
+        f"$b = (Get-ItemProperty -Path '{_PREVIEW_KEY}' -ErrorAction SilentlyContinue)"
+        ".DetailsContainer; if ($null -eq $b) { '0' } "
+        "elseif ($b -is [byte[]] -and $b.Length -ge 5) { [int]$b[4] } else { '0' }"
+    )
+    if not r.get("ok"):
+        return None
+    raw = (r.get("stdout") or "").strip()
+    try:
+        return int(raw) == 1
+    except ValueError:
+        return False
+
+
+def _preview_pane_set(on: bool) -> str | None:
+    blob = (
+        "0x02,0x00,0x00,0x00,0x01,0x00,0x00,0x00"
+        if on
+        else "0x02,0x00,0x00,0x00,0x00,0x00,0x00,0x00"
+    )
+    created = run_powershell(f"New-Item -Path '{_PREVIEW_KEY}' -Force")
+    if not created.get("ok"):
+        return created.get("error") or created.get("stderr") or "Onizleme yazilamadi"
+    r = run_powershell(
+        f"Set-ItemProperty -Path '{_PREVIEW_KEY}' -Name DetailsContainer "
+        f"-Type Binary -Value ([byte[]]({blob}))"
+    )
+    if not r.get("ok"):
+        return r.get("error") or r.get("stderr") or "Onizleme yazilamadi"
+    return None
+
+
 def explorer_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizli dosya, uzanti, masaustu simge, Win+V pano."""
+    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onizleme."""
     tgt = _explorer_target(target)
     if tgt is None:
         return _fail("invalid_action", f"Gecersiz gezgin hedefi: {target}")
-    path, name, on_val, off_val = _EXPLORER_TOGGLES[tgt]
     act = (action or "get").strip().lower()
     if act in {"status", "read", "durum"}:
         act = "get"
@@ -1645,8 +1689,27 @@ def explorer_control(target: str, action: str = "get") -> dict:
         act = "on"
     if act in {"kapat", "disable", "gizle", "hide"}:
         act = "off"
-    cur = _reg_dword(path, name)
-    shown = cur == on_val if cur is not None else False
+    if tgt == "preview":
+        if act == "get":
+            cur = _preview_pane_get()
+            if cur is None:
+                return _fail("unsupported", "Onizleme okunamadi")
+            return {"ok": True, "explorer": "on" if cur else "off", "target": tgt}
+        if act == "toggle":
+            cur = _preview_pane_get()
+            if cur is None:
+                return _fail("unsupported", "Onizleme okunamadi")
+            act = "off" if cur else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gezgin eylemi: {action}")
+        err = _preview_pane_set(act == "on")
+        if err:
+            return _fail("unsupported", err)
+        _explorer_refresh()
+        return {"ok": True, "explorer": act, "target": tgt}
+    path, name, on_val, off_val = _EXPLORER_TOGGLES[tgt]
+    raw = _reg_dword(path, name)
+    shown = raw == on_val if raw is not None else False
     if act == "get":
         return {"ok": True, "explorer": "on" if shown else "off", "target": tgt}
     if act == "toggle":
@@ -1895,6 +1958,7 @@ ABS_ALWAYSONTOP = 0x00000002
 _TASKBAR_TOGGLES = {
     "widgets": ("TaskbarDa", 1, 0),
     "search": ("SearchboxTaskbarMode", 2, 0),
+    "taskview": ("ShowTaskViewButton", 1, 0),
 }
 
 
@@ -2142,6 +2206,7 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "widget": "widgets",
         "arama": "search",
         "searchbox": "search",
+        "taskview": "taskview",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2744,6 +2809,99 @@ def snippingkey_control(action: str = "get") -> dict:
             r.get("error") or r.get("stderr") or "Print Screen yazilamadi",
         )
     return {"ok": True, "snippingkey": act}
+
+
+_STORAGE_KEY = (
+    r"HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense"
+    r"\Parameters\StoragePolicy"
+)
+_ROT_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\AutoRotation"
+
+
+def storage_sense_control(action: str = "get") -> dict:
+    """on / off / toggle / get — depolama algisi (HKCU 01). depolama sayfa kalir."""
+    act = _radio_act(action)
+    cur = _reg_dword(_STORAGE_KEY, "01")
+    on = bool(cur)
+    if act == "get":
+        return {"ok": True, "storage_sense": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz depolama algisi eylemi: {action}")
+    r = _reg_set_dword(_STORAGE_KEY, "01", 1 if act == "on" else 0)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Depolama algisi yazilamadi",
+        )
+    return {"ok": True, "storage_sense": act}
+
+
+def _rotation_lock_get() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is not None:
+            val = ctypes.c_int(0)
+            user32.GetDisplayAutoRotationPreferences.argtypes = [
+                ctypes.POINTER(ctypes.c_int)
+            ]
+            user32.GetDisplayAutoRotationPreferences.restype = ctypes.c_bool
+            if user32.GetDisplayAutoRotationPreferences(ctypes.byref(val)):
+                return int(val.value) != 0
+    except Exception:
+        pass
+    cur = _reg_dword(_ROT_KEY, "Enable")
+    if cur is None:
+        return False
+    return cur == 0
+
+
+def _rotation_lock_set(lock: bool) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is not None:
+            user32.SetDisplayAutoRotationPreferences.argtypes = [ctypes.c_int]
+            user32.SetDisplayAutoRotationPreferences.restype = ctypes.c_bool
+            if lock:
+                w = int(user32.GetSystemMetrics(0))
+                h = int(user32.GetSystemMetrics(1))
+                pref = 2 if h > w else 1
+            else:
+                pref = 0
+            if user32.SetDisplayAutoRotationPreferences(pref):
+                return None
+    except Exception:
+        pass
+    r = _reg_set_dword(_ROT_KEY, "Enable", 0 if lock else 1)
+    if not r.get("ok"):
+        return r.get("error") or r.get("stderr") or "Dondurme kilidi yazilamadi"
+    return None
+
+
+def rotation_control(action: str = "get") -> dict:
+    """on / off / toggle / get — dondurme kilidi (kilit acik = donmez)."""
+    act = _radio_act(action)
+    if act == "get":
+        cur = _rotation_lock_get()
+        if cur is None:
+            return _fail("unsupported", "Dondurme kilidi okunamadi")
+        return {"ok": True, "rotation": "on" if cur else "off"}
+    if act == "toggle":
+        cur = _rotation_lock_get()
+        if cur is None:
+            return _fail("unsupported", "Dondurme kilidi okunamadi")
+        act = "off" if cur else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz dondurme kilidi eylemi: {action}")
+    err = _rotation_lock_set(act == "on")
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "rotation": act}
 
 
 def _gamma_ramps(blue: float, green: float):

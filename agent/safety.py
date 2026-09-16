@@ -234,6 +234,8 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "idle_control",
         "gamemode_control",
         "snippingkey_control",
+        "storage_sense_control",
+        "rotation_control",
         "volume_control",
         "media_control",
         "brightness_control",

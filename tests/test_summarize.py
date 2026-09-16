@@ -304,6 +304,10 @@ def test_summarize_toggles():
             {"ok": True, "idle": "never", "target": "display", "seconds": 0},
             {"ok": True, "gamemode": "on"},
             {"ok": True, "snippingkey": "on"},
+            {"ok": True, "storage_sense": "on"},
+            {"ok": True, "rotation": "on"},
+            {"ok": True, "explorer": "on", "target": "compact"},
+            {"ok": True, "taskbar": "off", "target": "taskview"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -328,6 +332,10 @@ def test_summarize_toggles():
     assert "kapanmaz" in text
     assert "Oyun" in text
     assert "Print Screen" in text or "Kesme" in text
+    assert "Depolama" in text
+    assert "Döndürme" in text or "Dondurme" in text
+    assert "Kompakt" in text
+    assert "düğmesi" in text or "dugmesi" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.56.0] — 2026-09-16
+
+Depolama algisi, dondurme kilidi, gorev gorunumu dugmesi, gezgin kompakt/onizleme.
+
+- `ajan depolama algisi` / `kapat` — `depolama` ve `depolama ayarlari` sayfa kalir
+- `ajan dondurme kilidi` / `ekrani dondur` — `ekrani kopyala` ayri
+- `ajan gorev gorunumu dugmesini gizle` — `gorev gorunumu` Win+Tab kalir
+- `ajan kompakt gorunum` / `onizleme paneli`
+
 ## [1.55.0] — 2026-09-16
 
 Sesle bildirim anahtari, ekran/uyku zaman asimi, oyun modu ve Print Screen kesme.

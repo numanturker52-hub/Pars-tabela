@@ -129,6 +129,14 @@ class TestNewCapabilityTools:
         assert d_gm.allowed is True and d_gm.needs_confirm is False
         d_sk = check_tool("snippingkey_control", {"action": "on"}, {})
         assert d_sk.allowed is True and d_sk.needs_confirm is False
+        d_ss = check_tool("storage_sense_control", {"action": "on"}, {})
+        assert d_ss.allowed is True and d_ss.needs_confirm is False
+        d_rot = check_tool("rotation_control", {"action": "on"}, {})
+        assert d_rot.allowed is True and d_rot.needs_confirm is False
+        d_tv = check_tool("taskbar_control", {"target": "taskview", "action": "off"}, {})
+        assert d_tv.allowed is True and d_tv.needs_confirm is False
+        d_cp = check_tool("explorer_control", {"target": "compact", "action": "on"}, {})
+        assert d_cp.allowed is True and d_cp.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

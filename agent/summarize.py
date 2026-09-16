@@ -227,6 +227,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "extensions": "Dosya uzantıları",
                 "desktop": "Masaüstü simgeleri",
                 "clipboard": "Windows pano geçmişi",
+                "compact": "Kompakt görünüm",
+                "preview": "Önizleme paneli",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -247,6 +249,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "autohide": "Görev çubuğu gizleme",
                 "widgets": "Widget düğmesi",
                 "search": "Arama kutusu",
+                "taskview": "Görev görünümü düğmesi",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
@@ -308,6 +311,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "Print Screen kesme açık"
                 if o.get("snippingkey") == "on"
                 else "Print Screen kesme kapalı"
+            )
+        elif o.get("storage_sense") in {"on", "off"}:
+            lines.append(
+                "Depolama algısı açık"
+                if o.get("storage_sense") == "on"
+                else "Depolama algısı kapalı"
+            )
+        elif o.get("rotation") in {"on", "off"}:
+            lines.append(
+                "Döndürme kilidi açık" if o.get("rotation") == "on" else "Döndürme kilidi kapalı"
             )
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":

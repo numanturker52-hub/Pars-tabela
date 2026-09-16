@@ -79,6 +79,8 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "idle_control": actions.idle_control,
     "gamemode_control": actions.gamemode_control,
     "snippingkey_control": actions.snippingkey_control,
+    "storage_sense_control": actions.storage_sense_control,
+    "rotation_control": actions.rotation_control,
     "rename_path": actions.rename_path,
     "duplicate_path": actions.duplicate_path,
     "reveal_in_explorer": actions.reveal_in_explorer,

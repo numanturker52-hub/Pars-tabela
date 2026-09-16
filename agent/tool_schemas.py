@@ -182,7 +182,9 @@ class PrivacyArgs(_StrictModel):
 
 
 class ExplorerArgs(_StrictModel):
-    target: Literal["hidden", "extensions", "desktop", "clipboard"] = "hidden"
+    target: Literal[
+        "hidden", "extensions", "desktop", "clipboard", "compact", "preview"
+    ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -197,6 +199,10 @@ class ExplorerArgs(_StrictModel):
             return "desktop"
         if s in {"pano", "win+v", "clipboard-history"}:
             return "clipboard"
+        if s in {"kompakt", "compact", "compactmode"}:
+            return "compact"
+        if s in {"onizleme", "önizleme", "preview", "previewpane"}:
+            return "preview"
         return s
 
     @field_validator("action", mode="before")
@@ -246,7 +252,7 @@ class AccessArgs(_StrictModel):
 
 
 class TaskbarArgs(_StrictModel):
-    target: Literal["autohide", "widgets", "search"] = "autohide"
+    target: Literal["autohide", "widgets", "search", "taskview"] = "autohide"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -259,6 +265,8 @@ class TaskbarArgs(_StrictModel):
             return "widgets"
         if s in {"arama", "searchbox"}:
             return "search"
+        if s in {"taskview", "gorev-gorunumu", "task-view"}:
+            return "taskview"
         return s
 
     @field_validator("action", mode="before")
@@ -839,6 +847,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "idle_control": IdleArgs,
     "gamemode_control": RadioToggleArgs,
     "snippingkey_control": RadioToggleArgs,
+    "storage_sense_control": RadioToggleArgs,
+    "rotation_control": RadioToggleArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -941,9 +951,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "battery_saver_control": "Pil tasarrufu: on / off / toggle / get",
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
-    "explorer_control": "Gezgin: hidden / extensions / desktop / clipboard + on/off/get",
+    "explorer_control": "Gezgin: hidden / extensions / desktop / clipboard / compact / preview",
     "accessibility_control": "Erisilebilirlik: narrator/contrast/sticky/magnifier/colorfilter",
-    "taskbar_control": "Gorev cubugu: autohide / widgets / search + on/off/get",
+    "taskbar_control": "Gorev cubugu: autohide / widgets / search / taskview",
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
     "touchpad_control": "Dokunmatik pad: on / off / toggle / get",
@@ -954,6 +964,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
     "gamemode_control": "Oyun modu: on / off / toggle / get",
     "snippingkey_control": "Print Screen kesme araci: on / off / toggle / get",
+    "storage_sense_control": "Depolama algisi: on / off / toggle / get",
+    "rotation_control": "Dondurme kilidi: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -1044,6 +1056,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "idle_control": ["target"],
     "gamemode_control": ["action"],
     "snippingkey_control": ["action"],
+    "storage_sense_control": ["action"],
+    "rotation_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],
