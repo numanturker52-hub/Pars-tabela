@@ -204,6 +204,10 @@ class ExplorerArgs(_StrictModel):
         "allfolders",
         "emptydrives",
         "iconshadow",
+        "sharewizard",
+        "alphasel",
+        "thumbs",
+        "overlay",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -253,6 +257,14 @@ class ExplorerArgs(_StrictModel):
             return "emptydrives"
         if s in {"iconshadow", "simgegolge"}:
             return "iconshadow"
+        if s in {"sharewizard", "paylasimsihir"}:
+            return "sharewizard"
+        if s in {"alphasel", "yarisaydam"}:
+            return "alphasel"
+        if s in {"thumbs", "kucukresim", "thumbnails"}:
+            return "thumbs"
+        if s in {"overlay", "kisayoloku"}:
+            return "overlay"
         return s
 
     @field_validator("action", mode="before")
@@ -332,6 +344,7 @@ class TaskbarArgs(_StrictModel):
         "touchkb",
         "pen",
         "chat",
+        "tbanim",
     ] = "autohide"
     action: Literal["on", "off", "toggle", "get", "left", "center"] = "get"
 
@@ -361,6 +374,8 @@ class TaskbarArgs(_StrictModel):
             return "pen"
         if s in {"chat", "sohbet", "chatbtn"}:
             return "chat"
+        if s in {"tbanim", "taskbaranim"}:
+            return "tbanim"
         return s
 
     @field_validator("action", mode="before")
@@ -1162,7 +1177,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
     "explorer_control": (
         "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/"
-        "checkbox/launch/frequent/navexpand/allfolders/emptydrives/iconshadow"
+        "checkbox/launch/frequent/navexpand/allfolders/emptydrives/"
+        "iconshadow/sharewizard/alphasel/thumbs/overlay"
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
@@ -1170,7 +1186,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     ),
     "taskbar_control": (
         "Gorev cubugu: autohide/widgets/search/taskview/combine/align/"
-        "endtask/copilot/touchkb/pen/chat"
+        "endtask/copilot/touchkb/pen/chat/tbanim"
     ),
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",

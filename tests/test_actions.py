@@ -1736,6 +1736,91 @@ def test_appearance_smoothscroll_off(mock_get, mock_set):
     mock_set.assert_called_once_with(False)
 
 
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_sharewizard_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"SharingWizardOn": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("sharewizard", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "sharewizard"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("SharingWizardOn" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_taskbar_tbanim_off(mock_ps, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"TaskbarAnimations": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = taskbar_control("tbanim", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "tbanim"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("TaskbarAnimations" in c and "0" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_alphasel_off(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ListviewAlphaSelect": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("alphasel", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "alphasel"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ListviewAlphaSelect" in c and "0" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_thumbs_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"IconsOnly": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("thumbs", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "thumbs"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("IconsOnly" in c and "0" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_overlay_off(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ShowTypeOverlay": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("overlay", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "overlay"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ShowTypeOverlay" in c and "0" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

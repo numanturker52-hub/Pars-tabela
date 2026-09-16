@@ -1583,6 +1583,10 @@ _EXPLORER_TOGGLES = {
     "allfolders": (_ADV_KEY, "NavPaneShowAllFolders", 1, 0),
     "emptydrives": (_ADV_KEY, "HideDrivesWithNoMedia", 0, 1),
     "iconshadow": (_ADV_KEY, "ListviewShadow", 1, 0),
+    "sharewizard": (_ADV_KEY, "SharingWizardOn", 1, 0),
+    "alphasel": (_ADV_KEY, "ListviewAlphaSelect", 1, 0),
+    "thumbs": (_ADV_KEY, "IconsOnly", 0, 1),
+    "overlay": (_ADV_KEY, "ShowTypeOverlay", 1, 0),
 }
 _CONFIRM_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
@@ -1663,6 +1667,14 @@ def _explorer_target(target: str) -> str | None:
         "bossurucu": "emptydrives",
         "iconshadow": "iconshadow",
         "simgegolge": "iconshadow",
+        "sharewizard": "sharewizard",
+        "paylasimsihir": "sharewizard",
+        "alphasel": "alphasel",
+        "yarisaydam": "alphasel",
+        "thumbs": "thumbs",
+        "kucukresim": "thumbs",
+        "overlay": "overlay",
+        "kisayoloku": "overlay",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview" and t not in _EXPLORER_OTHER:
@@ -2330,6 +2342,7 @@ _TASKBAR_TOGGLES = {
     "endtask": ("TaskbarDeveloperSettings", 1, 0),
     "copilot": ("ShowCopilotButton", 1, 0),
     "chat": ("TaskbarMn", 1, 0),
+    "tbanim": ("TaskbarAnimations", 1, 0),
 }
 _TASKBAR_EXTRA = {
     "touchkb": (
@@ -2604,6 +2617,8 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "kalem": "pen",
         "chat": "chat",
         "sohbet": "chat",
+        "tbanim": "tbanim",
+        "taskbaranim": "tbanim",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()

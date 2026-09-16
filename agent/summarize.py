@@ -244,6 +244,10 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "allfolders": "Gezgin tüm klasörler",
                 "emptydrives": "Boş sürücüler",
                 "iconshadow": "Simge gölgesi",
+                "sharewizard": "Paylaşım sihirbazı",
+                "alphasel": "Yarı saydam seçim",
+                "thumbs": "Gezgin küçük resimler",
+                "overlay": "Kısayol oku",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -281,6 +285,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "touchkb": "Dokunmatik klavye düğmesi",
                 "pen": "Kalem düğmesi",
                 "chat": "Sohbet düğmesi",
+                "tbanim": "Görev çubuğu animasyonu",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"

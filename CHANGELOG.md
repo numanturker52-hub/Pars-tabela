@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.69.0] — 2026-09-16
+
+Paylasim sihirbazi, gorev cubugu animasyonu, yari saydam secim, kucuk resimler ve kisayol oku.
+
+- `ajan paylasim sihirbazi` / `kapat` — `yakindan paylas` ayri
+- `ajan gorev cubugu animasyonu kapat` — `animasyonlari kapat` ve `gorev cubugunu gizle` ayri
+- `ajan yari saydam secim kapat` — `seffaflik` ve `secim solmasi` ayri
+- `ajan gezgin kucuk resimler` / `kapat` — `onizleme paneli` ayri
+- `ajan kisayol oku kapat` — `kisayol` olusturma ayri
+
 ## [1.68.0] — 2026-09-16
 
 Simge golgesi, acilir kutu / ipucu animasyonu, secim solmasi ve yumusak kaydirma.

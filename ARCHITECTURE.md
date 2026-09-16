@@ -116,6 +116,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `mono_control` — gezgin `separate` / `compcolor` / `recent`; gorunum `hottrack`; pointerfx `cursorshadow`. `renk filtresi`, `uzerine gelince odakla`, `pencere golgesi`, `gezgini hizli erisim` ayri.
 - Gezgin `frequent` / `navexpand` / `allfolders` / `emptydrives`; gorunum `menuanim`. `son dosyalar`, `ekrani genislet`, `gizli dosyalar`, `animasyonlari kapat`, `gezgin menuleri` ayri.
 - Gezgin `iconshadow`; gorunum `comboanim` / `tooltipanim` / `selfade` / `smoothscroll`. `pencere golgesi`, `imlec golgesi`, `klasor ipuclari`, `seciliyi sil`, `dogal kaydirma` ayri.
+- Gezgin `sharewizard` / `alphasel` / `thumbs` / `overlay`; gorev cubugu `tbanim`. `yakindan paylas`, `animasyonlari kapat`, `seffaflik`, `onizleme paneli`, `kisayol` olusturma ayri.
 
 ### Bildirim ve oturum acilisi
 

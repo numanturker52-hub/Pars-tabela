@@ -1199,6 +1199,39 @@ class TestParseDirect:
         assert parse_direct("dogal kaydirma") == [
             ("pointerfx_control", {"target": "reverse", "action": "on"}),
         ]
+        assert parse_direct("paylasim sihirbazi") == [
+            ("explorer_control", {"target": "sharewizard", "action": "on"}),
+        ]
+        assert parse_direct("gorev cubugu animasyonu kapat") == [
+            ("taskbar_control", {"target": "tbanim", "action": "off"}),
+        ]
+        assert parse_direct("yari saydam secim kapat") == [
+            ("explorer_control", {"target": "alphasel", "action": "off"}),
+        ]
+        assert parse_direct("gezgin kucuk resimler") == [
+            ("explorer_control", {"target": "thumbs", "action": "on"}),
+        ]
+        assert parse_direct("kisayol oku kapat") == [
+            ("explorer_control", {"target": "overlay", "action": "off"}),
+        ]
+        assert parse_direct("yakindan paylas") == [
+            ("nearby_share_control", {"action": "on"}),
+        ]
+        assert parse_direct("gorev cubugunu gizle") == [
+            ("taskbar_control", {"target": "autohide", "action": "on"}),
+        ]
+        assert parse_direct("animasyonlari kapat") == [
+            ("appearance_control", {"target": "animation", "action": "off"}),
+        ]
+        assert parse_direct("seffaflik") == [
+            ("appearance_control", {"target": "transparency", "action": "on"}),
+        ]
+        assert parse_direct("secim solmasi kapat") == [
+            ("appearance_control", {"target": "selfade", "action": "off"}),
+        ]
+        assert parse_direct("onizleme paneli") == [
+            ("explorer_control", {"target": "preview", "action": "on"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

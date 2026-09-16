@@ -897,6 +897,49 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "iconshadow", "action": "on"})]
     if re.match(rf"(?i)^{icsh}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "iconshadow", "action": "on"})]
+    wiz = (
+        r"(?:payla[sş][iı]m\s+sihirbaz[iı](?:n[iı])?|"
+        r"sharing\s+wizard)"
+    )
+    if re.match(rf"(?i)^{wiz}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "sharewizard", "action": "off"})]
+    if re.match(rf"(?i)^{wiz}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "sharewizard", "action": "on"})]
+    if re.match(rf"(?i)^{wiz}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "sharewizard", "action": "on"})]
+    alp = (
+        r"(?:yar[iı]\s+saydam\s+se[cç]im|"
+        r"saydam\s+se[cç]im|"
+        r"translucent\s+selection)"
+    )
+    if re.match(rf"(?i)^{alp}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "alphasel", "action": "off"})]
+    if re.match(rf"(?i)^{alp}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "alphasel", "action": "on"})]
+    if re.match(rf"(?i)^{alp}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "alphasel", "action": "on"})]
+    th = (
+        r"(?:gezgin\s+k[uü][cç][uü]k\s+resimler(?:[iı])?|"
+        r"klas[oö]r\s+k[uü][cç][uü]k\s+resimleri|"
+        r"thumbnails?)"
+    )
+    if re.match(rf"(?i)^{th}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "thumbs", "action": "off"})]
+    if re.match(rf"(?i)^{th}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "thumbs", "action": "on"})]
+    if re.match(rf"(?i)^{th}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "thumbs", "action": "on"})]
+    ov = (
+        r"(?:k[iı]sayol\s+oku(?:nu)?|"
+        r"dosya\s+t[uü]r[uü]\s+katman[iı]|"
+        r"overlay\s+icons?)"
+    )
+    if re.match(rf"(?i)^{ov}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "overlay", "action": "off"})]
+    if re.match(rf"(?i)^{ov}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "overlay", "action": "on"})]
+    if re.match(rf"(?i)^{ov}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "overlay", "action": "on"})]
     return None
 
 
@@ -1129,6 +1172,16 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "chat", "action": "on"})]
     if re.match(rf"(?i)^{chat}(?:\s+durumu)?$", t):
         return [("taskbar_control", {"target": "chat", "action": "on"})]
+    tban = (
+        r"(?:g[oö]rev\s+[cç]ubu[gğ]u\s+animasyonu(?:nu)?|"
+        r"taskbar\s+animation)"
+    )
+    if re.match(rf"(?i)^{tban}\s+(?:kapat|kes|kapa)$", t):
+        return [("taskbar_control", {"target": "tbanim", "action": "off"})]
+    if re.match(rf"(?i)^{tban}\s+(?:ac|aç)$", t):
+        return [("taskbar_control", {"target": "tbanim", "action": "on"})]
+    if re.match(rf"(?i)^{tban}(?:\s+durumu)?$", t):
+        return [("taskbar_control", {"target": "tbanim", "action": "on"})]
     return None
 
 
@@ -3837,6 +3890,7 @@ Ses
   • gezgin ayri surec / sikistirilmis renk / uzerine gelince altini ciz / imlec golgesi
   • sik kullanilan klasorler / gezgin agaci genislet / bos suruculeri gizle / menu animasyonu
   • simge golgesi / acilir kutu animasyonu / ipucu animasyonu / yumusak kaydirma
+  • paylasim sihirbazi / gorev cubugu animasyonu / yari saydam secim / gezgin kucuk resimler
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

@@ -311,6 +311,24 @@ class TestNewCapabilityTools:
             "appearance_control", {"target": "smoothscroll", "action": "off"}, {}
         )
         assert d_ss.allowed is True and d_ss.needs_confirm is False
+        d_sw = check_tool(
+            "explorer_control", {"target": "sharewizard", "action": "on"}, {}
+        )
+        assert d_sw.allowed is True and d_sw.needs_confirm is False
+        d_tb = check_tool(
+            "taskbar_control", {"target": "tbanim", "action": "off"}, {}
+        )
+        assert d_tb.allowed is True and d_tb.needs_confirm is False
+        d_as = check_tool(
+            "explorer_control", {"target": "alphasel", "action": "off"}, {}
+        )
+        assert d_as.allowed is True and d_as.needs_confirm is False
+        d_th = check_tool("explorer_control", {"target": "thumbs", "action": "on"}, {})
+        assert d_th.allowed is True and d_th.needs_confirm is False
+        d_ov = check_tool(
+            "explorer_control", {"target": "overlay", "action": "off"}, {}
+        )
+        assert d_ov.allowed is True and d_ov.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})
