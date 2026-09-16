@@ -414,6 +414,36 @@ class TestParseDirect:
         assert parse_direct("kolay erisim") == [
             ("open_app", {"target": "ms-settings:easeofaccess"}),
         ]
+        assert parse_direct("renk filtresi") == [
+            ("accessibility_control", {"target": "colorfilter", "action": "on"}),
+        ]
+        assert parse_direct("renk filtresi kapat") == [
+            ("accessibility_control", {"target": "colorfilter", "action": "off"}),
+        ]
+        assert parse_direct("renkleri ters cevir") == [
+            ("accessibility_control", {"target": "colorfilter", "action": "on"}),
+        ]
+        assert parse_direct("renk filtresi ayarlari") == [
+            ("open_app", {"target": "ms-settings:easeofaccess-colorfilter"}),
+        ]
+        assert parse_direct("gorev cubugunu gizle") == [
+            ("taskbar_control", {"target": "autohide", "action": "on"}),
+        ]
+        assert parse_direct("gorev cubugunu goster") == [
+            ("taskbar_control", {"target": "autohide", "action": "off"}),
+        ]
+        assert parse_direct("widget dugmesini gizle") == [
+            ("taskbar_control", {"target": "widgets", "action": "off"}),
+        ]
+        assert parse_direct("arama kutusunu gizle") == [
+            ("taskbar_control", {"target": "search", "action": "off"}),
+        ]
+        assert parse_direct("arama kutusunu goster") == [
+            ("taskbar_control", {"target": "search", "action": "on"}),
+        ]
+        assert parse_direct("gorev cubugu ayarlari") == [
+            ("open_app", {"target": "ms-settings:taskbar"}),
+        ]
         assert parse_direct("olay goruntuleyici") == [
             ("open_app", {"target": "eventvwr"}),
         ]

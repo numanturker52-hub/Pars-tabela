@@ -233,9 +233,19 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "contrast": "Yüksek kontrast",
                 "sticky": "Yapışkan tuşlar",
                 "magnifier": "Büyüteç",
+                "colorfilter": "Renk filtresi",
             }
             name = names.get(str(o.get("target") or ""), "Erişilebilirlik")
             state = "açık" if o.get("accessibility") == "on" else "kapalı"
+            lines.append(f"{name} {state}")
+        elif o.get("taskbar") in {"on", "off"}:
+            names = {
+                "autohide": "Görev çubuğu gizleme",
+                "widgets": "Widget düğmesi",
+                "search": "Arama kutusu",
+            }
+            name = names.get(str(o.get("target") or ""), "Görev çubuğu")
+            state = "açık" if o.get("taskbar") == "on" else "kapalı"
             lines.append(f"{name} {state}")
         elif o.get("wifi") in {"disconnect", "connect"}:
             if o.get("wifi") == "disconnect":

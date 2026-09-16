@@ -1602,6 +1602,8 @@ def accessibility_control(target: str, action: str = "get") -> dict:
         "yapiskan": "sticky",
         "buyutec": "magnifier",
         "magnify": "magnifier",
+        "renk": "colorfilter",
+        "invert": "colorfilter",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -1643,6 +1645,9 @@ def accessibility_control(target: str, action: str = "get") -> dict:
     elif tgt == "sticky":
         getter, setter = _sticky_get, _sticky_set
         label = "Yapiskan tuslar"
+    elif tgt == "colorfilter":
+        getter, setter = _colorfilter_get, _colorfilter_set
+        label = "Renk filtresi"
     else:
         return _fail("invalid_action", f"Gecersiz erisilebilirlik hedefi: {target}")
     if act == "get":
@@ -1661,6 +1666,162 @@ def accessibility_control(target: str, action: str = "get") -> dict:
     if err:
         return _fail("unsupported", err)
     return {"ok": True, "accessibility": act, "target": tgt}
+
+
+_COLOR_KEY = r"HKCU:\Software\Microsoft\ColorFiltering"
+ABM_GETSTATE = 4
+ABM_SETSTATE = 10
+ABS_AUTOHIDE = 0x00000001
+ABS_ALWAYSONTOP = 0x00000002
+_TASKBAR_TOGGLES = {
+    "widgets": ("TaskbarDa", 1, 0),
+    "search": ("SearchboxTaskbarMode", 2, 0),
+}
+
+
+def _colorfilter_get() -> bool | None:
+    val = _reg_dword(_COLOR_KEY, "Active")
+    if val is None:
+        return False
+    return bool(val)
+
+
+def _colorfilter_set(on: bool) -> str | None:
+    created = run_powershell(f"New-Item -Path '{_COLOR_KEY}' -Force")
+    if not created.get("ok"):
+        return created.get("error") or created.get("stderr") or "Renk filtresi yazilamadi"
+    value = 1 if on else 0
+    for name, val in (("HotkeyEnabled", 1), ("FilterType", 1), ("Active", value)):
+        r = run_powershell(f"Set-ItemProperty -Path '{_COLOR_KEY}' -Name {name} -Value {val}")
+        if not r.get("ok"):
+            return r.get("error") or r.get("stderr") or "Renk filtresi yazilamadi"
+    return None
+
+
+def _taskbar_autohide_get() -> bool | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class APPBARDATA(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("hWnd", wintypes.HWND),
+                ("uCallbackMessage", wintypes.UINT),
+                ("uEdge", wintypes.UINT),
+                ("rc", wintypes.RECT),
+                ("lParam", wintypes.LPARAM),
+            ]
+
+        shell32 = getattr(getattr(ctypes, "windll", None), "shell32", None)
+        if shell32 is None:
+            return None
+        shell32.SHAppBarMessage.restype = ctypes.c_size_t
+        abd = APPBARDATA()
+        abd.cbSize = ctypes.sizeof(abd)
+        state = int(shell32.SHAppBarMessage(ABM_GETSTATE, ctypes.byref(abd)))
+        return bool(state & ABS_AUTOHIDE)
+    except Exception:
+        return None
+
+
+def _taskbar_autohide_set(on: bool) -> str | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class APPBARDATA(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("hWnd", wintypes.HWND),
+                ("uCallbackMessage", wintypes.UINT),
+                ("uEdge", wintypes.UINT),
+                ("rc", wintypes.RECT),
+                ("lParam", wintypes.LPARAM),
+            ]
+
+        shell32 = getattr(getattr(ctypes, "windll", None), "shell32", None)
+        if shell32 is None:
+            return "Gorev cubugu yalnizca Windows"
+        shell32.SHAppBarMessage.restype = ctypes.c_size_t
+        abd = APPBARDATA()
+        abd.cbSize = ctypes.sizeof(abd)
+        state = int(shell32.SHAppBarMessage(ABM_GETSTATE, ctypes.byref(abd)))
+        if on:
+            abd.lParam = state | ABS_AUTOHIDE
+        else:
+            abd.lParam = (state & ~ABS_AUTOHIDE) | ABS_ALWAYSONTOP
+        shell32.SHAppBarMessage(ABM_SETSTATE, ctypes.byref(abd))
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def taskbar_control(target: str, action: str = "get") -> dict:
+    """on / off / toggle / get — otomatik gizle, widget dugmesi, arama kutusu."""
+    tgt = (target or "").strip().lower()
+    aliases = {
+        "gizle": "autohide",
+        "hide": "autohide",
+        "widget": "widgets",
+        "arama": "search",
+        "searchbox": "search",
+    }
+    tgt = aliases.get(tgt, tgt)
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable", "goster", "göster"}:
+        act = "on"
+    if act in {"kapat", "disable", "gizle", "hide"}:
+        act = "off"
+    if tgt == "autohide":
+        if act == "get":
+            cur = _taskbar_autohide_get()
+            if cur is None:
+                return _fail("unsupported", "Gorev cubugu okunamadi")
+            return {"ok": True, "taskbar": "on" if cur else "off", "target": tgt}
+        if act == "toggle":
+            cur = _taskbar_autohide_get()
+            if cur is None:
+                return _fail("unsupported", "Gorev cubugu okunamadi")
+            act = "off" if cur else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gorev cubugu eylemi: {action}")
+        err = _taskbar_autohide_set(act == "on")
+        if err:
+            return _fail("unsupported", err)
+        return {"ok": True, "taskbar": act, "target": tgt}
+    spec = _TASKBAR_TOGGLES.get(tgt)
+    if spec is None:
+        return _fail("invalid_action", f"Gecersiz gorev cubugu hedefi: {target}")
+    name, on_val, off_val = spec
+    raw = _reg_dword(_ADV_KEY, name)
+    shown = raw == on_val if raw is not None else False
+    if act == "get":
+        return {"ok": True, "taskbar": "on" if shown else "off", "target": tgt}
+    if act == "toggle":
+        act = "off" if shown else "on"
+    if act == "on":
+        value = on_val
+    elif act == "off":
+        value = off_val
+    else:
+        return _fail("invalid_action", f"Gecersiz gorev cubugu eylemi: {action}")
+    created = run_powershell(f"New-Item -Path '{_ADV_KEY}' -Force")
+    if not created.get("ok"):
+        return _fail(
+            "unsupported",
+            created.get("error") or created.get("stderr") or "Gorev cubugu yazilamadi",
+        )
+    r = run_powershell(f"Set-ItemProperty -Path '{_ADV_KEY}' -Name {name} -Value {value}")
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Gorev cubugu yazilamadi",
+        )
+    _explorer_refresh()
+    return {"ok": True, "taskbar": act, "target": tgt}
 
 
 def _gamma_ramps(blue: float, green: float):

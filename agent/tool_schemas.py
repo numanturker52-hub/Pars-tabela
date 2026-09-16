@@ -205,7 +205,7 @@ class ExplorerArgs(_StrictModel):
 
 
 class AccessArgs(_StrictModel):
-    target: Literal["narrator", "contrast", "sticky", "magnifier"] = "narrator"
+    target: Literal["narrator", "contrast", "sticky", "magnifier", "colorfilter"] = "narrator"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -220,6 +220,8 @@ class AccessArgs(_StrictModel):
             return "sticky"
         if s in {"buyutec", "magnify"}:
             return "magnifier"
+        if s in {"renk", "invert", "colorfilter", "renk-filtresi"}:
+            return "colorfilter"
         return s
 
     @field_validator("action", mode="before")
@@ -231,6 +233,35 @@ class AccessArgs(_StrictModel):
         if s in {"ac", "enable", "goster", "göster"}:
             return "on"
         if s in {"kapat", "disable", "durdur", "gizle"}:
+            return "off"
+        return s
+
+
+class TaskbarArgs(_StrictModel):
+    target: Literal["autohide", "widgets", "search"] = "autohide"
+    action: Literal["on", "off", "toggle", "get"] = "get"
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def _target(cls, v: Any) -> str:
+        s = str(v or "autohide").strip().lower()
+        if s in {"gizle", "hide", "otomatik"}:
+            return "autohide"
+        if s in {"widget", "ogeler"}:
+            return "widgets"
+        if s in {"arama", "searchbox"}:
+            return "search"
+        return s
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read", "durum"}:
+            return "get"
+        if s in {"ac", "enable", "goster", "göster"}:
+            return "on"
+        if s in {"kapat", "disable", "gizle", "hide"}:
             return "off"
         return s
 
@@ -683,6 +714,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "airplane_control": RadioToggleArgs,
     "explorer_control": ExplorerArgs,
     "accessibility_control": AccessArgs,
+    "taskbar_control": TaskbarArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -785,7 +817,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
     "explorer_control": "Gezgin: hidden / extensions / desktop / clipboard + on/off/get",
-    "accessibility_control": "Erisilebilirlik: narrator / contrast / sticky / magnifier",
+    "accessibility_control": "Erisilebilirlik: narrator/contrast/sticky/magnifier/colorfilter",
+    "taskbar_control": "Gorev cubugu: autohide / widgets / search + on/off/get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -864,6 +897,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "airplane_control": ["action"],
     "explorer_control": ["target"],
     "accessibility_control": ["target"],
+    "taskbar_control": ["target"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

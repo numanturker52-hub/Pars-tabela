@@ -656,6 +656,51 @@ def test_accessibility_narrator_on(mock_run, mock_popen):
     assert mock_popen.call_args[0][0][0] == "narrator.exe"
 
 
+@patch("agent.tools.actions._colorfilter_set")
+@patch("agent.tools.actions._colorfilter_get", return_value=False)
+def test_accessibility_colorfilter_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("colorfilter", "on")
+    assert res["ok"] is True
+    assert res.get("accessibility") == "on"
+    assert res.get("target") == "colorfilter"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._taskbar_autohide_set")
+@patch("agent.tools.actions._taskbar_autohide_get", return_value=False)
+def test_taskbar_autohide_on(mock_get, mock_set):
+    from agent.tools.actions import taskbar_control
+
+    mock_set.return_value = None
+    res = taskbar_control("autohide", "on")
+    assert res["ok"] is True
+    assert res.get("taskbar") == "on"
+    assert res.get("target") == "autohide"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_taskbar_widgets_off(mock_ps, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"TaskbarDa": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = taskbar_control("widgets", "off")
+    assert res["ok"] is True
+    assert res.get("taskbar") == "off"
+    assert res.get("target") == "widgets"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("Set-ItemProperty" in c and "TaskbarDa" in c and "0" in c for c in cmds)
+    mock_refresh.assert_called_once()
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

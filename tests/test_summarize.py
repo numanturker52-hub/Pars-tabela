@@ -291,6 +291,7 @@ def test_summarize_toggles():
             {"ok": True, "airplane": "on"},
             {"ok": True, "explorer": "on", "target": "hidden"},
             {"ok": True, "accessibility": "on", "target": "narrator"},
+            {"ok": True, "taskbar": "on", "target": "autohide"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -304,6 +305,7 @@ def test_summarize_toggles():
     assert "Uçak" in text or "Ucak" in text
     assert "Gizli" in text
     assert "Anlatıcı" in text or "Anlatici" in text
+    assert "Görev" in text or "Gorev" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

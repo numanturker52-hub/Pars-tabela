@@ -101,7 +101,8 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `privacy_control` — HKCU ConsentStore (webcam / microphone / location) Allow-Deny. `gizlilik` ve `kamera` sayfa/uygulama olarak kalir.
 - `battery_saver_control` / `nearby_share_control` / `airplane_control` — pil tasarrufu (powercfg), yakindan paylas (HKCU), ucak modu (HKLM).
 - `explorer_control` — gizli dosya / uzanti / masaustu simge / Win+V pano (HKCU Explorer+Clipboard). `pano gecmisi` ajan listesi, `masaustunu goster` Win+D kalir.
-- `accessibility_control` — anlatici/buyutec surec, yuksek kontrast ve yapiskan tuslar (SPI). `buyutec` uygulama, `yapiskan notlar` notlar kalir.
+- `accessibility_control` — anlatici/buyutec surec, yuksek kontrast, yapiskan tuslar (SPI) ve renk filtresi (HKCU ColorFiltering). `buyutec` uygulama, `yapiskan notlar` notlar kalir.
+- `taskbar_control` — otomatik gizle (`SHAppBarMessage`), widget dugmesi (`TaskbarDa`), arama kutusu (`SearchboxTaskbarMode`). `widgetler` Win+W, `gorev gorunumu` Win+Tab kalir.
 
 ### Bildirim ve oturum acilisi
 

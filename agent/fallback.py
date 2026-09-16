@@ -739,6 +739,54 @@ def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
         return [("accessibility_control", {"target": "magnifier", "action": "on"})]
     if re.match(rf"(?i)^{mag}\s+durumu$", t):
         return [("accessibility_control", {"target": "magnifier", "action": "get"})]
+    color = (
+        r"(?:renk\s+filtresi(?:ni)?|renkleri\s+ters\s+[cç]evir|"
+        r"color\s+filter)"
+    )
+    if re.match(rf"(?i)^{color}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "colorfilter", "action": "off"})]
+    if re.match(rf"(?i)^{color}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "colorfilter", "action": "on"})]
+    if re.match(rf"(?i)^{color}\s+durumu$", t):
+        return [("accessibility_control", {"target": "colorfilter", "action": "get"})]
+    if re.match(rf"(?i)^{color}$", t):
+        return [("accessibility_control", {"target": "colorfilter", "action": "on"})]
+    return None
+
+
+def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    bar = r"(?:gorev\s+[cç]ubu[gğ]u(?:nu)?|görev\s+çubuğu(?:nu)?|taskbar)"
+    if re.match(rf"(?i)^{bar}\s+(?:gizle|otomatik\s+gizle)$", t) or re.match(
+        r"(?i)^otomatik\s+gizle$",
+        t,
+    ):
+        return [("taskbar_control", {"target": "autohide", "action": "on"})]
+    if re.match(rf"(?i)^{bar}\s+(?:goster|göster|sabitle)$", t):
+        return [("taskbar_control", {"target": "autohide", "action": "off"})]
+    if re.match(rf"(?i)^{bar}\s+durumu$", t):
+        return [("taskbar_control", {"target": "autohide", "action": "get"})]
+    if re.match(rf"(?i)^{bar}$", t):
+        return [("taskbar_control", {"target": "autohide", "action": "get"})]
+    wid = r"(?:widget\s+d[uü][gğ]mesi(?:ni)?|widget\s+butonu(?:nu)?)"
+    if re.match(rf"(?i)^{wid}\s+(?:gizle|kapat|kes|kapa)$", t):
+        return [("taskbar_control", {"target": "widgets", "action": "off"})]
+    if re.match(rf"(?i)^{wid}\s+(?:goster|göster|ac|aç)$", t):
+        return [("taskbar_control", {"target": "widgets", "action": "on"})]
+    if re.match(rf"(?i)^{wid}$", t):
+        return [("taskbar_control", {"target": "widgets", "action": "get"})]
+    sch = (
+        r"(?:arama\s+kutusu(?:nu)?|gorev\s+[cç]ubu[gğ]u\s+aramas[iı]|"
+        r"search\s+box)"
+    )
+    if re.match(rf"(?i)^{sch}\s+(?:gizle|kapat|kes|kapa)$", t):
+        return [("taskbar_control", {"target": "search", "action": "off"})]
+    if re.match(rf"(?i)^{sch}\s+(?:goster|göster|ac|aç)$", t):
+        return [("taskbar_control", {"target": "search", "action": "on"})]
+    if re.match(rf"(?i)^{sch}$", t):
+        return [("taskbar_control", {"target": "search", "action": "get"})]
     return None
 
 
@@ -1335,6 +1383,16 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:b[uü]y[uü]te[cç]\s+ayarlar[iı]|magnifier\s+ayarlar[iı])"
         r"(?:\s+(?:ac|aç|open))?$",
         "ms-settings:easeofaccess-magnifier",
+    ),
+    (
+        r"(?i)^(?:renk\s+filtresi\s+ayarlar[iı]|color\s+filter\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:easeofaccess-colorfilter",
+    ),
+    (
+        r"(?i)^(?:g[oö]rev\s+[cç]ubu[gğ]u\s+ayarlar[iı]|taskbar\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:taskbar",
     ),
     (
         r"(?i)^(?:wifi\s+ayarlar[iı]|wi-?fi\s+ayarlar[iı])"
@@ -2300,6 +2358,12 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     expl = parse_explorer(t)
     if expl:
         return expl
+    a11y = parse_a11y(t)
+    if a11y:
+        return a11y
+    tb = parse_taskbar(t)
+    if tb:
+        return tb
 
     show = parse_show_folder(t)
     if show:
@@ -2341,9 +2405,6 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     energy = parse_energy(t)
     if energy:
         return energy
-    a11y = parse_a11y(t)
-    if a11y:
-        return a11y
 
     power = parse_power(t)
     if power:
@@ -2774,6 +2835,8 @@ Ses
   • windows pano gecmisi ac — Win+V (pano gecmisi liste degil)
   • anlatici / yuksek kontrast / yapiskan tuslar
   • buyuteci kapat — buyutec uygulama kalir
+  • gorev cubugunu gizle / widget dugmesini gizle / arama kutusunu gizle
+  • renk filtresi / renkleri ters cevir — yuksek kontrast degil
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

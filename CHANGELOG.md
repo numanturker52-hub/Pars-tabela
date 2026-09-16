@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.50.0] — 2026-09-16
+
+Sesle gorev cubugu gizle ve renk filtresi ac-kapat.
+
+- `ajan gorev cubugunu gizle` otomatik gizler, `gorev cubugunu goster` sabitler
+- `ajan widget dugmesini gizle` — `widgetler` Win+W kalir
+- `ajan arama kutusunu gizle` / `goster`
+- `ajan renk filtresi` / `renkleri ters cevir`; `yuksek kontrast` ayri kalir
+- `gorev cubugu ayarlari` / `renk filtresi ayarlari` sayfa
+
 ## [1.49.0] — 2026-09-16
 
 Sesle anlatici / yuksek kontrast / yapiskan tuslar ac-kapat.

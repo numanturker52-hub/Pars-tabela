@@ -223,6 +223,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "airplane_control",
         "explorer_control",
         "accessibility_control",
+        "taskbar_control",
         "volume_control",
         "media_control",
         "brightness_control",
