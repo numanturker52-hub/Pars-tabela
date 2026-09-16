@@ -1587,6 +1587,7 @@ _EXPLORER_TOGGLES = {
     "alphasel": (_ADV_KEY, "ListviewAlphaSelect", 1, 0),
     "thumbs": (_ADV_KEY, "IconsOnly", 0, 1),
     "overlay": (_ADV_KEY, "ShowTypeOverlay", 1, 0),
+    "persist": (_ADV_KEY, "PersistBrowsers", 1, 0),
 }
 _CONFIRM_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
@@ -1675,6 +1676,8 @@ def _explorer_target(target: str) -> str | None:
         "kucukresim": "thumbs",
         "overlay": "overlay",
         "kisayoloku": "overlay",
+        "persist": "persist",
+        "gezginacilista": "persist",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview" and t not in _EXPLORER_OTHER:
@@ -1874,6 +1877,14 @@ SPI_GETSELECTIONFADE = 0x1014
 SPI_SETSELECTIONFADE = 0x1015
 SPI_GETTOOLTIPANIMATION = 0x1016
 SPI_SETTOOLTIPANIMATION = 0x1017
+SPI_GETMENUFADE = 0x1012
+SPI_SETMENUFADE = 0x1013
+SPI_GETTOOLTIPFADE = 0x1018
+SPI_SETTOOLTIPFADE = 0x1019
+SPI_GETFLATMENU = 0x1022
+SPI_SETFLATMENU = 0x1023
+SPI_GETSCREENSAVESECURE = 0x0076
+SPI_SETSCREENSAVESECURE = 0x0077
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -3250,6 +3261,40 @@ def _smoothscroll_set(on: bool) -> str | None:
     )
 
 
+def _tooltipfade_get() -> bool | None:
+    return _spi_flag_get(SPI_GETTOOLTIPFADE)
+
+
+def _tooltipfade_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETTOOLTIPFADE, on, "Ipucu soldurma yazilamadi")
+
+
+def _menufade_get() -> bool | None:
+    return _spi_flag_get(SPI_GETMENUFADE)
+
+
+def _menufade_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETMENUFADE, on, "Menu soldurma yazilamadi")
+
+
+def _flatmenu_get() -> bool | None:
+    return _spi_flag_get(SPI_GETFLATMENU)
+
+
+def _flatmenu_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETFLATMENU, on, "Duz menuler yazilamadi")
+
+
+def _sssecure_get() -> bool | None:
+    return _spi_flag_get(SPI_GETSCREENSAVESECURE)
+
+
+def _sssecure_set(on: bool) -> str | None:
+    return _spi_flag_set(
+        SPI_SETSCREENSAVESECURE, on, "Ekran koruyucu kilidi yazilamadi"
+    )
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3300,6 +3345,14 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "selfade"
     if tgt in {"smoothscroll", "yumusakkaydir"}:
         tgt = "smoothscroll"
+    if tgt in {"tooltipfade", "ipucusol"}:
+        tgt = "tooltipfade"
+    if tgt in {"menufade", "menusol"}:
+        tgt = "menufade"
+    if tgt in {"flatmenu", "duzmenu"}:
+        tgt = "flatmenu"
+    if tgt in {"sssecure", "saverlock", "koruyucukilit"}:
+        tgt = "sssecure"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3359,6 +3412,10 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "tooltipanim": (_tooltipanim_get, _tooltipanim_set, "Ipucu animasyonu"),
         "selfade": (_selfade_get, _selfade_set, "Secim solmasi"),
         "smoothscroll": (_smoothscroll_get, _smoothscroll_set, "Yumusak kaydirma"),
+        "tooltipfade": (_tooltipfade_get, _tooltipfade_set, "Ipucu soldurma"),
+        "menufade": (_menufade_get, _menufade_set, "Menu soldurma"),
+        "flatmenu": (_flatmenu_get, _flatmenu_set, "Duz menuler"),
+        "sssecure": (_sssecure_get, _sssecure_set, "Ekran koruyucu kilidi"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:

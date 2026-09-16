@@ -940,6 +940,17 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "overlay", "action": "on"})]
     if re.match(rf"(?i)^{ov}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "overlay", "action": "on"})]
+    pers = (
+        r"(?:gezgini?\s+a[cç][iı]l[iı][sş]ta\s+geri\s+y[uü]kle|"
+        r"[oö]nceki\s+klas[oö]r\s+pencereleri|"
+        r"restore\s+previous\s+folder\s+windows)"
+    )
+    if re.match(rf"(?i)^{pers}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "persist", "action": "off"})]
+    if re.match(rf"(?i)^{pers}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "persist", "action": "on"})]
+    if re.match(rf"(?i)^{pers}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "persist", "action": "on"})]
     return None
 
 
@@ -1352,6 +1363,16 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "drag", "action": "on"})]
     if re.match(rf"(?i)^{drag}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "drag", "action": "on"})]
+    ssl = (
+        r"(?:ekran\s+koruyucu\s+kilidi(?:ni)?|"
+        r"screen\s*saver\s+(?:password|secure))"
+    )
+    if re.match(rf"(?i)^{ssl}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "sssecure", "action": "off"})]
+    if re.match(rf"(?i)^{ssl}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "sssecure", "action": "on"})]
+    if re.match(rf"(?i)^{ssl}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "sssecure", "action": "on"})]
     scr = r"(?:ekran\s+koruyucu(?:yu|su)?|screen\s*saver)"
     if re.match(rf"(?i)^{scr}\s+(?:kapat|kes|kapa)$", t):
         return [("appearance_control", {"target": "screensaver", "action": "off"})]
@@ -1465,6 +1486,38 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "smoothscroll", "action": "on"})]
     if re.match(rf"(?i)^{sm}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "smoothscroll", "action": "on"})]
+    tf = (
+        r"(?:ipucu\s+soldurma(?:y[iı])?|"
+        r"ipucu\s+solmas[iı]|"
+        r"tooltip\s+fade)"
+    )
+    if re.match(rf"(?i)^{tf}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "tooltipfade", "action": "off"})]
+    if re.match(rf"(?i)^{tf}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "tooltipfade", "action": "on"})]
+    if re.match(rf"(?i)^{tf}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "tooltipfade", "action": "on"})]
+    mf = (
+        r"(?:men[uü]\s+soldurma(?:y[iı])?|"
+        r"men[uü]\s+solmas[iı]|"
+        r"menu\s+fade)"
+    )
+    if re.match(rf"(?i)^{mf}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "menufade", "action": "off"})]
+    if re.match(rf"(?i)^{mf}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "menufade", "action": "on"})]
+    if re.match(rf"(?i)^{mf}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "menufade", "action": "on"})]
+    fm = (
+        r"(?:d[uü]z\s+men[uü]ler(?:[iı])?|"
+        r"flat\s+menus?)"
+    )
+    if re.match(rf"(?i)^{fm}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "flatmenu", "action": "off"})]
+    if re.match(rf"(?i)^{fm}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "flatmenu", "action": "on"})]
+    if re.match(rf"(?i)^{fm}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "flatmenu", "action": "on"})]
     return None
 
 
@@ -3891,6 +3944,8 @@ Ses
   • sik kullanilan klasorler / gezgin agaci genislet / bos suruculeri gizle / menu animasyonu
   • simge golgesi / acilir kutu animasyonu / ipucu animasyonu / yumusak kaydirma
   • paylasim sihirbazi / gorev cubugu animasyonu / yari saydam secim / gezgin kucuk resimler
+  • ipucu soldurma / menu soldurma / duz menuler / ekran koruyucu kilidi
+  • gezgini acilista geri yukle
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

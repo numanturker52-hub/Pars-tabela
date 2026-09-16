@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.70.0] — 2026-09-16
+
+Ipucu/menu soldurma, duz menuler, ekran koruyucu kilidi ve gezgini acilista geri yukle.
+
+- `ajan ipucu soldurma kapat` — `ipucu animasyonu` ve `secim solmasi` ayri
+- `ajan menu soldurma kapat` — `menu animasyonu` ayri
+- `ajan duz menuler` / `kapat` — `gezgin menuleri` ve `baslat menusu` ayri
+- `ajan ekran koruyucu kilidi` / `kapat` — `ekran koruyucu` ve `bilgisayari kilitle` ayri
+- `ajan gezgini acilista geri yukle` / `kapat` — `numlock acilista` ve `gezgin ayri surec` ayri
+
 ## [1.69.0] — 2026-09-16
 
 Paylasim sihirbazi, gorev cubugu animasyonu, yari saydam secim, kucuk resimler ve kisayol oku.

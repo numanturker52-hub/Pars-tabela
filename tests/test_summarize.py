@@ -372,6 +372,11 @@ def test_summarize_toggles():
             {"ok": True, "explorer": "off", "target": "alphasel"},
             {"ok": True, "explorer": "on", "target": "thumbs"},
             {"ok": True, "explorer": "off", "target": "overlay"},
+            {"ok": True, "appearance": "off", "target": "tooltipfade"},
+            {"ok": True, "appearance": "off", "target": "menufade"},
+            {"ok": True, "appearance": "on", "target": "flatmenu"},
+            {"ok": True, "appearance": "on", "target": "sssecure"},
+            {"ok": True, "explorer": "on", "target": "persist"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -460,6 +465,11 @@ def test_summarize_toggles():
     assert "saydam seç" in text.lower() or "saydam sec" in text.lower()
     assert "küçük resim" in text.lower() or "kucuk resim" in text.lower()
     assert "Kısayol oku" in text or "Kisayol oku" in text or "kısayol oku" in text.lower()
+    assert "İpucu soldur" in text or "Ipucu soldur" in text or "ipucu soldur" in text.lower()
+    assert "Menü soldur" in text or "Menu soldur" in text or "menü soldur" in text.lower()
+    assert "Düz menü" in text or "Duz menu" in text or "düz menü" in text.lower()
+    assert "kilidi" in text.lower()
+    assert "geri yükle" in text.lower() or "geri yukle" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

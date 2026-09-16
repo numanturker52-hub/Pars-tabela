@@ -1821,6 +1821,71 @@ def test_explorer_overlay_off(mock_ps, mock_refresh):
     assert any("ShowTypeOverlay" in c and "0" in c for c in cmds)
 
 
+@patch("agent.tools.actions._tooltipfade_set")
+@patch("agent.tools.actions._tooltipfade_get", return_value=True)
+def test_appearance_tooltipfade_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("tooltipfade", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "tooltipfade"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._menufade_set")
+@patch("agent.tools.actions._menufade_get", return_value=True)
+def test_appearance_menufade_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("menufade", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "menufade"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._flatmenu_set")
+@patch("agent.tools.actions._flatmenu_get", return_value=False)
+def test_appearance_flatmenu_on(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("flatmenu", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "flatmenu"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._sssecure_set")
+@patch("agent.tools.actions._sssecure_get", return_value=False)
+def test_appearance_sssecure_on(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("sssecure", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "sssecure"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_persist_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"PersistBrowsers": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("persist", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "persist"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("PersistBrowsers" in c and "1" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

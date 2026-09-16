@@ -248,6 +248,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "alphasel": "Yarı saydam seçim",
                 "thumbs": "Gezgin küçük resimler",
                 "overlay": "Kısayol oku",
+                "persist": "Gezgin açılışta geri yükle",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -341,6 +342,10 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "tooltipanim": "İpucu animasyonu",
                 "selfade": "Seçim solması",
                 "smoothscroll": "Yumuşak kaydırma",
+                "tooltipfade": "İpucu soldurma",
+                "menufade": "Menü soldurma",
+                "flatmenu": "Düz menüler",
+                "sssecure": "Ekran koruyucu kilidi",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"

@@ -1232,6 +1232,43 @@ class TestParseDirect:
         assert parse_direct("onizleme paneli") == [
             ("explorer_control", {"target": "preview", "action": "on"}),
         ]
+        assert parse_direct("ipucu soldurma kapat") == [
+            ("appearance_control", {"target": "tooltipfade", "action": "off"}),
+        ]
+        assert parse_direct("menu soldurma kapat") == [
+            ("appearance_control", {"target": "menufade", "action": "off"}),
+        ]
+        assert parse_direct("duz menuler") == [
+            ("appearance_control", {"target": "flatmenu", "action": "on"}),
+        ]
+        assert parse_direct("ekran koruyucu kilidi") == [
+            ("appearance_control", {"target": "sssecure", "action": "on"}),
+        ]
+        assert parse_direct("gezgini acilista geri yukle") == [
+            ("explorer_control", {"target": "persist", "action": "on"}),
+        ]
+        assert parse_direct("ipucu animasyonu kapat") == [
+            ("appearance_control", {"target": "tooltipanim", "action": "off"}),
+        ]
+        assert parse_direct("secim solmasi kapat") == [
+            ("appearance_control", {"target": "selfade", "action": "off"}),
+        ]
+        assert parse_direct("menu animasyonu kapat") == [
+            ("appearance_control", {"target": "menuanim", "action": "off"}),
+        ]
+        assert parse_direct("gezgin menuleri") == [
+            ("explorer_control", {"target": "menus", "action": "on"}),
+        ]
+        assert parse_direct("ekran koruyucu kapat") == [
+            ("appearance_control", {"target": "screensaver", "action": "off"}),
+        ]
+        assert parse_direct("bilgisayari kilitle") == [("lock_workstation", {})]
+        assert parse_direct("numlock acilista") == [
+            ("accessibility_control", {"target": "numlock", "action": "on"}),
+        ]
+        assert parse_direct("gezgin ayri surec") == [
+            ("explorer_control", {"target": "separate", "action": "on"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

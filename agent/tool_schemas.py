@@ -208,6 +208,7 @@ class ExplorerArgs(_StrictModel):
         "alphasel",
         "thumbs",
         "overlay",
+        "persist",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -265,6 +266,8 @@ class ExplorerArgs(_StrictModel):
             return "thumbs"
         if s in {"overlay", "kisayoloku"}:
             return "overlay"
+        if s in {"persist", "gezginacilista"}:
+            return "persist"
         return s
 
     @field_validator("action", mode="before")
@@ -467,6 +470,10 @@ class AppearanceArgs(_StrictModel):
         "tooltipanim",
         "selfade",
         "smoothscroll",
+        "tooltipfade",
+        "menufade",
+        "flatmenu",
+        "sssecure",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -510,6 +517,14 @@ class AppearanceArgs(_StrictModel):
             return "selfade"
         if s in {"smoothscroll", "yumusakkaydir"}:
             return "smoothscroll"
+        if s in {"tooltipfade", "ipucusol"}:
+            return "tooltipfade"
+        if s in {"menufade", "menusol"}:
+            return "menufade"
+        if s in {"flatmenu", "duzmenu"}:
+            return "flatmenu"
+        if s in {"sssecure", "saverlock", "koruyucukilit"}:
+            return "sssecure"
         return s
 
     @field_validator("action", mode="before")
@@ -1178,7 +1193,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "explorer_control": (
         "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/"
         "checkbox/launch/frequent/navexpand/allfolders/emptydrives/"
-        "iconshadow/sharewizard/alphasel/thumbs/overlay"
+        "iconshadow/sharewizard/alphasel/thumbs/overlay/persist"
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
@@ -1196,7 +1211,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
         "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu / "
-        "menu anim / combo / tooltip / secim sol / yumusak kaydir"
+        "menu anim / combo / tooltip / secim sol / yumusak kaydir / "
+        "ipucu sol / menu sol / duz menu / koruyucu kilit"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
