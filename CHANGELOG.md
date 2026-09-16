@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.39.0] — 2026-09-16
+
+Sesle ses/ekran/bluetooth ayarlari, ekran klavyesi, seciliyi sil.
+
+- `ajan ses ayarlari` / `ekran ayarlari` / `bluetooth` / `ag ayarlari`
+- `ajan ekran klavyesi` / `disk temizligi` / `kaynak izleyici`
+- `ajan seciliyi sil` / `yaziyi ortala`
+
 ## [1.38.0] — 2026-09-15
 
 Sesle harita, Netflix, farkli kaydet ve yazi bicimi.

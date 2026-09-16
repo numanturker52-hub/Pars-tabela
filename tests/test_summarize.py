@@ -380,6 +380,8 @@ def test_summarize_press_keys():
             {"ok": True, "keys": "alt+home"},
             {"ok": True, "keys": "ctrl+shift+s"},
             {"ok": True, "keys": "win+g"},
+            {"ok": True, "keys": "delete"},
+            {"ok": True, "keys": "ctrl+e"},
         ],
     )
     assert "Masaüstü" in text
@@ -395,6 +397,8 @@ def test_summarize_press_keys():
     assert "Ana sayfa" in text
     assert "Farklı" in text or "farkli" in text.lower()
     assert "Oyun" in text
+    assert "Silindi" in text
+    assert "Ortalandı" in text or "ortal" in text.lower()
 
 
 def test_summarize_start_search():

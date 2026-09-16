@@ -252,6 +252,23 @@ class TestParseDirect:
         assert parse_direct("windows guncelleme") == [
             ("open_app", {"target": "ms-settings:windowsupdate"}),
         ]
+        assert parse_direct("ses ayarlari") == [
+            ("open_app", {"target": "ms-settings:sound"}),
+        ]
+        assert parse_direct("ekran ayarlari") == [
+            ("open_app", {"target": "ms-settings:display"}),
+        ]
+        assert parse_direct("bluetooth") == [
+            ("open_app", {"target": "ms-settings:bluetooth"}),
+        ]
+        assert parse_direct("ag ayarlari") == [
+            ("open_app", {"target": "ms-settings:network"}),
+        ]
+        assert parse_direct("ekran klavyesi") == [("open_app", {"target": "osk"})]
+        assert parse_direct("disk temizligi") == [("open_app", {"target": "cleanmgr"})]
+        assert parse_direct("kaynak izleyici") == [("open_app", {"target": "resmon"})]
+        assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
+        assert parse_direct("ayarlar") == [("open_app", {"target": "ms-settings:"})]
         assert parse_direct("harita nedir") == [
             ("web_research", {"query": "harita"}),
         ]
@@ -265,6 +282,10 @@ class TestParseDirect:
         assert parse_direct("ust klasor") == [("press_keys", {"keys": "alt+up"})]
         assert parse_direct("ozellikler") == [("press_keys", {"keys": "alt+enter"})]
         assert parse_direct("seciliyi adlandir") == [("press_keys", {"keys": "f2"})]
+        assert parse_direct("seciliyi sil") == [("press_keys", {"keys": "delete"})]
+        assert parse_direct("sil C:\\temp\\x.txt") == [
+            ("delete_path", {"path": r"C:\temp\x.txt"}),
+        ]
         assert parse_direct("rapor.txt ozellikleri") == [("file_info", {"path": "rapor.txt"})]
         assert parse_direct("ps: Get-Date") == [
             ("run_powershell", {"command": "Get-Date"}),
@@ -336,6 +357,9 @@ class TestParseDirect:
         assert parse_direct("kalin yap") == [("press_keys", {"keys": "ctrl+b"})]
         assert parse_direct("italik") == [("press_keys", {"keys": "ctrl+i"})]
         assert parse_direct("alti ciz") == [("press_keys", {"keys": "ctrl+u"})]
+        assert parse_direct("yaziyi ortala") == [("press_keys", {"keys": "ctrl+e"})]
+        assert parse_direct("ortala") == [("press_keys", {"keys": "ctrl+e"})]
+        assert parse_direct("geri sil") == [("press_keys", {"keys": "backspace"})]
         assert parse_direct("oyun cubugu") == [("press_keys", {"keys": "win+g"})]
         assert parse_direct("geri git") == [("press_keys", {"keys": "alt+left"})]
         assert parse_direct("yenile") == [("press_keys", {"keys": "f5"})]

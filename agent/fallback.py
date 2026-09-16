@@ -801,6 +801,38 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"guncelleme\s+kontrol(?:u|ü)?)(?:\s+(?:ac|aç|open))?$",
         "ms-settings:windowsupdate",
     ),
+    (
+        r"(?i)^(?:ses\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:sound",
+    ),
+    (
+        r"(?i)^(?:ekran\s+ayarlar[iı]|goruntu\s+ayarlar[iı]|görüntü\s+ayarları)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:display",
+    ),
+    (
+        r"(?i)^(?:bluetooth(?:\s+ayarlar[iı])?)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:bluetooth",
+    ),
+    (
+        r"(?i)^(?:ag\s+ayarlar[iı]|ağ\s+ayarları|internet\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:network",
+    ),
+    (
+        r"(?i)^(?:ekran\s+klavyesi|ekran\s+klavye|osk)(?:\s+(?:ac|aç|open))?$",
+        "osk",
+    ),
+    (
+        r"(?i)^(?:disk\s+temizligi|disk\s+temizliği|cleanmgr)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "cleanmgr",
+    ),
+    (
+        r"(?i)^(?:kaynak\s+izleyici|resource\s+monitor)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "resmon",
+    ),
 )
 
 
@@ -1030,6 +1062,8 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:seciliyi\s+(?:yeniden\s+)?adland[iı]r|"
          r"seçiliyi\s+(?:yeniden\s+)?adlandır|adi\s+duzenle|adı\s+düzenle|"
          r"f2)$", "f2"),
+        (r"(?i)^(?:seciliyi\s+sil|seçiliyi\s+sil|seciliyi\s+cop\s+at|"
+         r"seçiliyi\s+çöp\s+at)$", "delete"),
         (r"(?i)^(?:satir\s+basi|satır\s+başı|basa\s+git|başa\s+git)$", "home"),
         (r"(?i)^(?:satir\s+sonu|satır\s+sonu)$", "end"),
         (r"(?i)^(?:kopyala)$", "ctrl+c"),
@@ -1065,6 +1099,7 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:italik(?:\s+yap)?|italic)$", "ctrl+i"),
         (r"(?i)^(?:alti\s+ciz|altı\s+çiz|altini\s+ciz|altını\s+çiz|underline)$",
          "ctrl+u"),
+        (r"(?i)^(?:yaziyi\s+ortala|yazıyı\s+ortala|ortala)$", "ctrl+e"),
         (r"(?i)^(?:tumunu\s+sec|tümünü\s+seç|hepsini\s+sec)$", "ctrl+a"),
         (r"(?i)^(?:sayfada\s+bul|ctrl\s*\+?\s*f)$", "ctrl+f"),
         (r"(?i)^(?:kes|ctrl\s*\+?\s*x)$", "ctrl+x"),
@@ -2010,6 +2045,8 @@ Program ve sistem
   • youtube / gmail
   • harita / instagram / netflix / chatgpt
   • windows magaza / windows guncelleme
+  • ses ayarlari / ekran ayarlari / bluetooth / ag ayarlari
+  • ekran klavyesi / disk temizligi / kaynak izleyici
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2056,6 +2093,7 @@ Ses
   • tum sekmeleri kapat / zorla yenile / yakinlastirmayi sifirla
   • widgetler / kablosuz ekran / yer imi cubugu / ana sayfa
   • farkli kaydet / kalin yap / italik / alti ciz / oyun cubugu
+  • seciliyi sil / yaziyi ortala
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
