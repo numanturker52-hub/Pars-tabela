@@ -322,6 +322,24 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(
                 "Döndürme kilidi açık" if o.get("rotation") == "on" else "Döndürme kilidi kapalı"
             )
+        elif o.get("metered") in {"on", "off"}:
+            lines.append("Kota Wi-Fi açık" if o.get("metered") == "on" else "Kota Wi-Fi kapalı")
+        elif o.get("snap") in {"on", "off"}:
+            lines.append(
+                "Pencere yapıştırma açık" if o.get("snap") == "on" else "Pencere yapıştırma kapalı"
+            )
+        elif o.get("clockseconds") in {"on", "off"}:
+            lines.append(
+                "Saat saniyesi açık" if o.get("clockseconds") == "on" else "Saat saniyesi kapalı"
+            )
+        elif o.get("touchscreen") in {"on", "off"}:
+            lines.append(
+                "Dokunmatik ekran açık"
+                if o.get("touchscreen") == "on"
+                else "Dokunmatik ekran kapalı"
+            )
+        elif o.get("capture") in {"on", "off"}:
+            lines.append("Oyun kaydı açık" if o.get("capture") == "on" else "Oyun kaydı kapalı")
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

@@ -2904,6 +2904,159 @@ def rotation_control(action: str = "get") -> dict:
     return {"ok": True, "rotation": act}
 
 
+_METER_KEY = (
+    r"HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\DefaultMediaCost"
+)
+_SNAP_DESK = r"HKCU:\Control Panel\Desktop"
+_GAMEDVR_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR"
+_GAMECFG_KEY = r"HKCU:\System\GameConfigStore"
+
+
+def metered_control(action: str = "get") -> dict:
+    """on / off / toggle / get — Wi-Fi DefaultMediaCost (2=kota). yonetici."""
+    act = _radio_act(action)
+    cur = _reg_dword(_METER_KEY, "WiFi")
+    on = cur == 2
+    if act == "get":
+        return {"ok": True, "metered": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz kota eylemi: {action}")
+    value = 2 if act == "on" else 1
+    r = _reg_set_dword(_METER_KEY, "WiFi", value)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            _admin_err(r.get("error") or r.get("stderr"), "Kota Wi-Fi yazilamadi"),
+        )
+    return {"ok": True, "metered": act}
+
+
+def snap_control(action: str = "get") -> dict:
+    """on / off / toggle / get — pencere yapistirma (Snap). pencere duzeni Win+Z."""
+    act = _radio_act(action)
+    cur = _reg_dword(_SNAP_DESK, "WindowArrangementActive")
+    on = True if cur is None else bool(cur)
+    if act == "get":
+        return {"ok": True, "snap": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz snap eylemi: {action}")
+    value = 1 if act == "on" else 0
+    r = _reg_set_dword(_SNAP_DESK, "WindowArrangementActive", value)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Pencere yapistirma yazilamadi",
+        )
+    _reg_set_dword(_ADV_KEY, "SnapAssist", value)
+    return {"ok": True, "snap": act}
+
+
+def clockseconds_control(action: str = "get") -> dict:
+    """on / off / toggle / get — sistem saatinde saniye."""
+    act = _radio_act(action)
+    cur = _reg_dword(_ADV_KEY, "ShowSecondsInSystemClock")
+    on = bool(cur)
+    if act == "get":
+        return {"ok": True, "clockseconds": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz saat saniyesi eylemi: {action}")
+    r = _reg_set_dword(_ADV_KEY, "ShowSecondsInSystemClock", 1 if act == "on" else 0)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Saat saniyesi yazilamadi",
+        )
+    _explorer_refresh()
+    return {"ok": True, "clockseconds": act}
+
+
+def _touchscreen_rows() -> dict:
+    r = run_powershell(
+        "Get-PnpDevice | Where-Object FriendlyName -Match "
+        "'touch screen|Touchscreen|dokunmatik ekran' | "
+        "Select-Object InstanceId,Status,FriendlyName | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return r
+    raw = (r.get("stdout") or "").strip()
+    rows: list[dict] = []
+    if raw and raw not in {"null", "[]"}:
+        try:
+            data = json.loads(raw)
+            items = data if isinstance(data, list) else [data]
+            for row in items:
+                if isinstance(row, dict):
+                    rows.append(row)
+        except json.JSONDecodeError:
+            return _fail("unsupported", "Dokunmatik ekran okunamadi")
+    return {"ok": True, "rows": rows}
+
+
+def touchscreen_control(action: str = "get") -> dict:
+    """on / off / toggle / get — HID dokunmatik ekran. pad ayri."""
+    act = _radio_act(action)
+    listed = _touchscreen_rows()
+    if not listed.get("ok"):
+        return listed
+    rows = list(listed.get("rows") or [])
+    enabled = any(str(r.get("Status") or "").lower() == "ok" for r in rows)
+    if act == "get":
+        if not rows:
+            return _fail("unsupported", "Dokunmatik ekran bulunamadi")
+        return {"ok": True, "touchscreen": "on" if enabled else "off"}
+    if not rows:
+        return _fail("unsupported", "Dokunmatik ekran bulunamadi")
+    if act == "toggle":
+        act = "off" if enabled else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz dokunmatik ekran eylemi: {action}")
+    cmdlet = "Enable-PnpDevice" if act == "on" else "Disable-PnpDevice"
+    for row in rows:
+        iid = _safe_adapter_name(str(row.get("InstanceId") or ""))
+        if not iid:
+            continue
+        r = run_powershell(f"{cmdlet} -InstanceId '{iid}' -Confirm:$false")
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                _admin_err(
+                    r.get("error") or r.get("stderr"),
+                    "Dokunmatik ekran ayarlanamadi",
+                ),
+            )
+    return {"ok": True, "touchscreen": act}
+
+
+def capture_control(action: str = "get") -> dict:
+    """on / off / toggle / get — Game DVR AppCapture. ekran kaydi Win+Alt+R."""
+    act = _radio_act(action)
+    cur = _reg_dword(_GAMEDVR_KEY, "AppCaptureEnabled")
+    if cur is None:
+        cur = _reg_dword(_GAMECFG_KEY, "GameDVR_Enabled")
+    on = bool(cur)
+    if act == "get":
+        return {"ok": True, "capture": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz oyun kaydi eylemi: {action}")
+    value = 1 if act == "on" else 0
+    r = _reg_set_dword(_GAMEDVR_KEY, "AppCaptureEnabled", value)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Oyun kaydi yazilamadi",
+        )
+    _reg_set_dword(_GAMECFG_KEY, "GameDVR_Enabled", value)
+    return {"ok": True, "capture": act}
+
+
 def _gamma_ramps(blue: float, green: float):
     import ctypes
 

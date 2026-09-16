@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.57.0] — 2026-09-16
+
+Kota Wi-Fi, pencere yapistirma, saat saniyesi, dokunmatik ekran ve oyun kaydi.
+
+- `ajan wifi kota` / `olculu baglanti kapat` — `wifi kapat` radyo kalir (yonetici)
+- `ajan pencere yapistirma` / `snap kapat` — `pencere duzeni` Win+Z, `yapistir` Ctrl+V
+- `ajan saat saniyesi` / `saniyeyi gizle` — `saat ayarlari` sayfa, `saat kac` saat
+- `ajan dokunmatik ekran kapat` — `dokunmatik pad` ayri
+- `ajan oyun kaydi kapat` — `ekran kaydi` Win+Alt+R, `oyun cubugu` Win+G, `oyun modu` ayri
+
 ## [1.56.0] — 2026-09-16
 
 Depolama algisi, dondurme kilidi, gorev gorunumu dugmesi, gezgin kompakt/onizleme.

@@ -109,6 +109,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `parse_direct` kontrol parserlari sirali tablo (`goster` list_dir oncesi).
 - `notification_control` / `idle_control` / `gamemode_control` / `snippingkey_control` — toast anahtari, ekran/uyku zaman asimi, oyun modu, Print Screen kesme. `bildirimler` Win+N, `ekrani kapat` anlik, `oyun cubugu` Win+G, `kesit al` Win+Shift+S kalir.
 - `storage_sense_control` / `rotation_control` — depolama algisi, dondurme kilidi. Gezgin `compact`/`preview`; gorev cubugu `taskview` dugmesi. `depolama` sayfa, `gorev gorunumu` Win+Tab kalir.
+- `metered_control` / `snap_control` / `clockseconds_control` / `touchscreen_control` / `capture_control` — kota Wi-Fi (HKLM), snap, saat saniyesi, dokunmatik ekran, Game DVR. `wifi kapat`, `pencere duzeni`, `ekran kaydi`, `dokunmatik pad` ayri kalir.
 
 ### Bildirim ve oturum acilisi
 

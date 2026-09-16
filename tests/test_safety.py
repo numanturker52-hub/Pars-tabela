@@ -137,6 +137,16 @@ class TestNewCapabilityTools:
         assert d_tv.allowed is True and d_tv.needs_confirm is False
         d_cp = check_tool("explorer_control", {"target": "compact", "action": "on"}, {})
         assert d_cp.allowed is True and d_cp.needs_confirm is False
+        d_mt = check_tool("metered_control", {"action": "on"}, {})
+        assert d_mt.allowed is True and d_mt.needs_confirm is False
+        d_sn = check_tool("snap_control", {"action": "off"}, {})
+        assert d_sn.allowed is True and d_sn.needs_confirm is False
+        d_cs = check_tool("clockseconds_control", {"action": "on"}, {})
+        assert d_cs.allowed is True and d_cs.needs_confirm is False
+        d_ts = check_tool("touchscreen_control", {"action": "off"}, {})
+        assert d_ts.allowed is True and d_ts.needs_confirm is False
+        d_cap = check_tool("capture_control", {"action": "off"}, {})
+        assert d_cap.allowed is True and d_cap.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

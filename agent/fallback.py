@@ -1079,6 +1079,105 @@ def parse_rotation(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_metered(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    mt = (
+        r"(?:[oö]l[cç][uü]l[uü]\s+ba[gğ]lant[iı]|"
+        r"wifi\s+kota(?:s[iı])?|kota\s+wifi|"
+        r"metered\s+(?:wifi|connection))"
+    )
+    if re.match(rf"(?i)^{mt}\s+(?:kapat|kes|kapa)$", t):
+        return [("metered_control", {"action": "off"})]
+    if re.match(rf"(?i)^{mt}\s+(?:ac|aç)$", t):
+        return [("metered_control", {"action": "on"})]
+    if re.match(rf"(?i)^{mt}\s+durumu$", t):
+        return [("metered_control", {"action": "get"})]
+    if re.match(rf"(?i)^{mt}$", t):
+        return [("metered_control", {"action": "on"})]
+    return None
+
+
+def parse_snap(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    sn = (
+        r"(?:pencere\s+yapistirma|pencere\s+yapıştırma|"
+        r"pencereleri\s+oturt|snap\s+pencereleri|"
+        r"pencere\s+yakalama)"
+    )
+    if re.match(rf"(?i)^{sn}\s+(?:kapat|kes|kapa)$", t):
+        return [("snap_control", {"action": "off"})]
+    if re.match(rf"(?i)^{sn}\s+(?:ac|aç)$", t):
+        return [("snap_control", {"action": "on"})]
+    if re.match(rf"(?i)^{sn}\s+durumu$", t):
+        return [("snap_control", {"action": "get"})]
+    if re.match(rf"(?i)^{sn}$", t):
+        return [("snap_control", {"action": "on"})]
+    if re.match(r"(?i)^snap\s+(?:kapat|kes|kapa)$", t):
+        return [("snap_control", {"action": "off"})]
+    if re.match(r"(?i)^snap\s+(?:ac|aç)$", t):
+        return [("snap_control", {"action": "on"})]
+    return None
+
+
+def parse_clockseconds(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    ck = (
+        r"(?:saat\s+saniye(?:si(?:ni)?)?|saatte\s+saniye|"
+        r"saniyeyi\s+goster|saniyeyi\s+göster|"
+        r"show\s+seconds)"
+    )
+    if re.match(rf"(?i)^{ck}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("clockseconds_control", {"action": "off"})]
+    if re.match(rf"(?i)^{ck}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("clockseconds_control", {"action": "on"})]
+    if re.match(rf"(?i)^{ck}\s+durumu$", t):
+        return [("clockseconds_control", {"action": "get"})]
+    if re.match(rf"(?i)^{ck}$", t):
+        return [("clockseconds_control", {"action": "on"})]
+    if re.match(r"(?i)^saniyeyi\s+(?:gizle|kapat)$", t):
+        return [("clockseconds_control", {"action": "off"})]
+    return None
+
+
+def parse_touchscreen(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    ts = r"(?:dokunmatik\s+ekran(?:[iı])?|touch\s*screen)"
+    if re.match(rf"(?i)^{ts}\s+(?:kapat|kes|kapa)$", t):
+        return [("touchscreen_control", {"action": "off"})]
+    if re.match(rf"(?i)^{ts}\s+(?:ac|aç)$", t):
+        return [("touchscreen_control", {"action": "on"})]
+    if re.match(rf"(?i)^{ts}(?:\s+durumu)?$", t):
+        return [("touchscreen_control", {"action": "get"})]
+    return None
+
+
+def parse_capture(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    cap = (
+        r"(?:oyun\s+kayd[iı](?:n[iı])?|arkaplan\s+kayd[iı]|"
+        r"game\s+dvr|xbox\s+kay[iı]t)"
+    )
+    if re.match(rf"(?i)^{cap}\s+(?:kapat|kes|kapa)$", t):
+        return [("capture_control", {"action": "off"})]
+    if re.match(rf"(?i)^{cap}\s+(?:ac|aç)$", t):
+        return [("capture_control", {"action": "on"})]
+    if re.match(rf"(?i)^{cap}\s+durumu$", t):
+        return [("capture_control", {"action": "get"})]
+    if re.match(rf"(?i)^{cap}$", t):
+        return [("capture_control", {"action": "on"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -2668,6 +2767,11 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         parse_snippingkey,
         parse_storage_sense,
         parse_rotation,
+        parse_metered,
+        parse_snap,
+        parse_clockseconds,
+        parse_touchscreen,
+        parse_capture,
     ):
         got = fn(t)
         if got:
@@ -2952,6 +3056,7 @@ Ekran ve masaustu:
   uyku / hazirda bekle / ekrani kapat
   bildirimleri kapat / ekran kapanmasin / oyun modu
   depolama algisi / dondurme kilidi / kompakt gorunum
+  wifi kota / pencere yapistirma / saat saniyesi
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -3098,6 +3203,7 @@ Ses
   • dokunmatik pad / mobil hotspot / yuksek performans / seffaflik
   • bildirimleri kapat / ekran kapanmasin / oyun modu / print screen kesme
   • depolama algisi / dondurme kilidi / gorev gorunumu dugmesi / kompakt gorunum
+  • wifi kota / pencere yapistirma / saat saniyesi / dokunmatik ekran / oyun kaydi
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

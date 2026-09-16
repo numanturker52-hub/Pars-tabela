@@ -308,6 +308,11 @@ def test_summarize_toggles():
             {"ok": True, "rotation": "on"},
             {"ok": True, "explorer": "on", "target": "compact"},
             {"ok": True, "taskbar": "off", "target": "taskview"},
+            {"ok": True, "metered": "on"},
+            {"ok": True, "snap": "off"},
+            {"ok": True, "clockseconds": "on"},
+            {"ok": True, "touchscreen": "off"},
+            {"ok": True, "capture": "off"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -336,6 +341,9 @@ def test_summarize_toggles():
     assert "Döndürme" in text or "Dondurme" in text
     assert "Kompakt" in text
     assert "düğmesi" in text or "dugmesi" in text
+    assert "Kota" in text
+    assert "yapıştır" in text.lower() or "yapistir" in text.lower()
+    assert "saniye" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

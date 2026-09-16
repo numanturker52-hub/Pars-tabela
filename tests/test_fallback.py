@@ -894,6 +894,40 @@ class TestParseDirect:
         assert parse_direct("ekrani kopyala") == [
             ("display_control", {"mode": "clone"}),
         ]
+        assert parse_direct("wifi kota") == [
+            ("metered_control", {"action": "on"}),
+        ]
+        assert parse_direct("olculu baglanti kapat") == [
+            ("metered_control", {"action": "off"}),
+        ]
+        assert parse_direct("pencere yapistirma") == [
+            ("snap_control", {"action": "on"}),
+        ]
+        assert parse_direct("snap kapat") == [
+            ("snap_control", {"action": "off"}),
+        ]
+        assert parse_direct("saat saniyesi") == [
+            ("clockseconds_control", {"action": "on"}),
+        ]
+        assert parse_direct("dokunmatik ekran kapat") == [
+            ("touchscreen_control", {"action": "off"}),
+        ]
+        assert parse_direct("oyun kaydi kapat") == [
+            ("capture_control", {"action": "off"}),
+        ]
+        assert parse_direct("wifi kapat") == [
+            ("wifi_control", {"action": "off"}),
+        ]
+        assert parse_direct("yapistir") == [("press_keys", {"keys": "ctrl+v"})]
+        assert parse_direct("pencere duzeni") == [("press_keys", {"keys": "win+z"})]
+        assert parse_direct("snap") == [("press_keys", {"keys": "win+z"})]
+        assert parse_direct("ekran kaydi") == [("press_keys", {"keys": "win+alt+r"})]
+        assert parse_direct("dokunmatik pad kapat") == [
+            ("touchpad_control", {"action": "off"}),
+        ]
+        assert parse_direct("oyun modu") == [
+            ("gamemode_control", {"action": "on"}),
+        ]
         assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"}),

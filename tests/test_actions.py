@@ -904,6 +904,73 @@ def test_taskbar_taskview_off(mock_ps, mock_refresh):
     assert any("ShowTaskViewButton" in c and "0" in c for c in cmds)
 
 
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_metered_control_on(mock_dw, mock_set):
+    from agent.tools.actions import metered_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = metered_control("on")
+    assert res["ok"] is True
+    assert res.get("metered") == "on"
+    assert mock_set.call_args[0][2] == 2
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_snap_control_off(mock_dw, mock_set):
+    from agent.tools.actions import snap_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = snap_control("off")
+    assert res["ok"] is True
+    assert res.get("snap") == "off"
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_clockseconds_control_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import clockseconds_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = clockseconds_control("on")
+    assert res["ok"] is True
+    assert res.get("clockseconds") == "on"
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_touchscreen_control_off(mock_ps):
+    from agent.tools.actions import touchscreen_control
+
+    mock_ps.side_effect = [
+        {
+            "ok": True,
+            "stdout": (
+                '{"InstanceId": "HID\\\\TS1", "Status": "OK",'
+                ' "FriendlyName": "Touch screen"}'
+            ),
+        },
+        {"ok": True, "stdout": ""},
+    ]
+    res = touchscreen_control("off")
+    assert res["ok"] is True
+    assert res.get("touchscreen") == "off"
+    assert "Disable-PnpDevice" in mock_ps.call_args_list[-1][0][0]
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_capture_control_off(mock_dw, mock_set):
+    from agent.tools.actions import capture_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = capture_control("off")
+    assert res["ok"] is True
+    assert res.get("capture") == "off"
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 
