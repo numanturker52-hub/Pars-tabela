@@ -67,6 +67,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "nearby_share_control": actions.nearby_share_control,
     "airplane_control": actions.airplane_control,
     "explorer_control": actions.explorer_control,
+    "accessibility_control": actions.accessibility_control,
     "rename_path": actions.rename_path,
     "duplicate_path": actions.duplicate_path,
     "reveal_in_explorer": actions.reveal_in_explorer,

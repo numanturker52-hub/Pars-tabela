@@ -204,6 +204,37 @@ class ExplorerArgs(_StrictModel):
         return s
 
 
+class AccessArgs(_StrictModel):
+    target: Literal["narrator", "contrast", "sticky", "magnifier"] = "narrator"
+    action: Literal["on", "off", "toggle", "get"] = "get"
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def _target(cls, v: Any) -> str:
+        s = str(v or "narrator").strip().lower()
+        if s in {"anlatici", "anlatıcı"}:
+            return "narrator"
+        if s in {"kontrast", "highcontrast", "yuksek-kontrast"}:
+            return "contrast"
+        if s in {"yapiskan", "stickykeys", "tuslar"}:
+            return "sticky"
+        if s in {"buyutec", "magnify"}:
+            return "magnifier"
+        return s
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read", "durum"}:
+            return "get"
+        if s in {"ac", "enable", "goster", "göster"}:
+            return "on"
+        if s in {"kapat", "disable", "durdur", "gizle"}:
+            return "off"
+        return s
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -651,6 +682,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "nearby_share_control": RadioToggleArgs,
     "airplane_control": RadioToggleArgs,
     "explorer_control": ExplorerArgs,
+    "accessibility_control": AccessArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -753,6 +785,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
     "explorer_control": "Gezgin: hidden / extensions / desktop / clipboard + on/off/get",
+    "accessibility_control": "Erisilebilirlik: narrator / contrast / sticky / magnifier",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -830,6 +863,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "nearby_share_control": ["action"],
     "airplane_control": ["action"],
     "explorer_control": ["target"],
+    "accessibility_control": ["target"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

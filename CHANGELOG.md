@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.49.0] — 2026-09-16
+
+Sesle anlatici / yuksek kontrast / yapiskan tuslar ac-kapat.
+
+- `ajan anlatici` acar, `anlatici kapat` kapatir; `anlatici ayarlari` sayfa
+- `ajan yuksek kontrast` / `yuksek kontrast kapat`
+- `ajan yapiskan tuslar` — `yapiskan notlar` uygulama kalir
+- `ajan buyuteci kapat` sureci durdurur; `buyutec` uygulama kalir
+- `kolay erisim` genel sayfa kalir
+
 ## [1.48.0] — 2026-09-16
 
 Sesle gizli dosya / uzanti / masaustu simge ve Win+V pano ac-kapat.

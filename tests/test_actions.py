@@ -631,6 +631,31 @@ def test_explorer_control_hidden_on(mock_ps):
     assert all(";" not in c for c in cmds)
 
 
+@patch("agent.tools.actions._contrast_set")
+@patch("agent.tools.actions._contrast_get", return_value=False)
+def test_accessibility_contrast_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("contrast", "on")
+    assert res["ok"] is True
+    assert res.get("accessibility") == "on"
+    assert res.get("target") == "contrast"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions.popen_hidden")
+@patch("agent.tools.actions._a11y_proc_running", return_value=False)
+def test_accessibility_narrator_on(mock_run, mock_popen):
+    from agent.tools.actions import accessibility_control
+
+    res = accessibility_control("narrator", "on")
+    assert res["ok"] is True
+    assert res.get("accessibility") == "on"
+    mock_popen.assert_called_once()
+    assert mock_popen.call_args[0][0][0] == "narrator.exe"
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

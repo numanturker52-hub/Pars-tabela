@@ -227,6 +227,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
             lines.append(f"{name} {state}")
+        elif o.get("accessibility") in {"on", "off"}:
+            names = {
+                "narrator": "Anlatıcı",
+                "contrast": "Yüksek kontrast",
+                "sticky": "Yapışkan tuşlar",
+                "magnifier": "Büyüteç",
+            }
+            name = names.get(str(o.get("target") or ""), "Erişilebilirlik")
+            state = "açık" if o.get("accessibility") == "on" else "kapalı"
+            lines.append(f"{name} {state}")
         elif o.get("wifi") in {"disconnect", "connect"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

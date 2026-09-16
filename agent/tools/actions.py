@@ -1454,6 +1454,215 @@ def explorer_control(target: str, action: str = "get") -> dict:
     return {"ok": True, "explorer": act, "target": tgt}
 
 
+SPI_GETHIGHCONTRAST = 66
+SPI_SETHIGHCONTRAST = 67
+SPI_GETSTICKYKEYS = 58
+SPI_SETSTICKYKEYS = 59
+SPIF_UPDATEINIFILE = 0x01
+SPIF_SENDCHANGE = 0x02
+HCF_HIGHCONTRASTON = 0x00000001
+SKF_STICKYKEYSON = 0x00000001
+_A11Y_PROCS = {
+    "narrator": ("Narrator", "narrator.exe"),
+    "magnifier": ("Magnify", "magnify.exe"),
+}
+
+
+def _contrast_get() -> bool | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class HIGHCONTRASTW(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+                ("lpszDefaultScheme", wintypes.LPWSTR),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        hc = HIGHCONTRASTW()
+        hc.cbSize = ctypes.sizeof(hc)
+        if not user32.SystemParametersInfoW(SPI_GETHIGHCONTRAST, hc.cbSize, ctypes.byref(hc), 0):
+            return None
+        return bool(hc.dwFlags & HCF_HIGHCONTRASTON)
+    except Exception:
+        return None
+
+
+def _contrast_set(on: bool) -> str | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class HIGHCONTRASTW(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+                ("lpszDefaultScheme", wintypes.LPWSTR),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Yuksek kontrast yalnizca Windows"
+        hc = HIGHCONTRASTW()
+        hc.cbSize = ctypes.sizeof(hc)
+        user32.SystemParametersInfoW(SPI_GETHIGHCONTRAST, hc.cbSize, ctypes.byref(hc), 0)
+        if on:
+            hc.dwFlags |= HCF_HIGHCONTRASTON
+        else:
+            hc.dwFlags &= ~HCF_HIGHCONTRASTON
+        if not user32.SystemParametersInfoW(
+            SPI_SETHIGHCONTRAST,
+            hc.cbSize,
+            ctypes.byref(hc),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Yuksek kontrast ayarlanamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _sticky_get() -> bool | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class STICKYKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        sk = STICKYKEYS()
+        sk.cbSize = ctypes.sizeof(sk)
+        if not user32.SystemParametersInfoW(SPI_GETSTICKYKEYS, sk.cbSize, ctypes.byref(sk), 0):
+            return None
+        return bool(sk.dwFlags & SKF_STICKYKEYSON)
+    except Exception:
+        return None
+
+
+def _sticky_set(on: bool) -> str | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class STICKYKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Yapiskan tuslar yalnizca Windows"
+        sk = STICKYKEYS()
+        sk.cbSize = ctypes.sizeof(sk)
+        user32.SystemParametersInfoW(SPI_GETSTICKYKEYS, sk.cbSize, ctypes.byref(sk), 0)
+        if on:
+            sk.dwFlags |= SKF_STICKYKEYSON
+        else:
+            sk.dwFlags &= ~SKF_STICKYKEYSON
+        if not user32.SystemParametersInfoW(
+            SPI_SETSTICKYKEYS,
+            sk.cbSize,
+            ctypes.byref(sk),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Yapiskan tuslar ayarlanamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _a11y_proc_running(name: str) -> bool | None:
+    r = run_powershell(
+        f"Get-Process -Name {name} -ErrorAction SilentlyContinue | "
+        "Select-Object Id | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return False
+    raw = (r.get("stdout") or "").strip()
+    return bool(raw and raw not in {"null", "[]"})
+
+
+def accessibility_control(target: str, action: str = "get") -> dict:
+    """on / off / toggle / get — anlatici, yuksek kontrast, yapiskan tus, buyutec."""
+    tgt = (target or "").strip().lower()
+    aliases = {
+        "anlatici": "narrator",
+        "kontrast": "contrast",
+        "yapiskan": "sticky",
+        "buyutec": "magnifier",
+        "magnify": "magnifier",
+    }
+    tgt = aliases.get(tgt, tgt)
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable"}:
+        act = "on"
+    if act in {"kapat", "disable", "durdur"}:
+        act = "off"
+    if tgt in _A11Y_PROCS:
+        proc_name, exe = _A11Y_PROCS[tgt]
+        running = _a11y_proc_running(proc_name)
+        if running is None:
+            return _fail("unsupported", "Surec durumu okunamadi")
+        if act == "get":
+            return {"ok": True, "accessibility": "on" if running else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if running else "on"
+        if act == "on":
+            try:
+                popen_hidden([exe])
+            except Exception as e:
+                return _fail("unsupported", str(e))
+            return {"ok": True, "accessibility": "on", "target": tgt}
+        if act == "off":
+            r = run_powershell(
+                f"Stop-Process -Name {proc_name} -Force -ErrorAction SilentlyContinue"
+            )
+            if not r.get("ok"):
+                return _fail(
+                    "unsupported",
+                    r.get("error") or r.get("stderr") or "Surec durdurulamadi",
+                )
+            return {"ok": True, "accessibility": "off", "target": tgt}
+        return _fail("invalid_action", f"Gecersiz erisilebilirlik eylemi: {action}")
+    if tgt == "contrast":
+        getter, setter = _contrast_get, _contrast_set
+        label = "Yuksek kontrast"
+    elif tgt == "sticky":
+        getter, setter = _sticky_get, _sticky_set
+        label = "Yapiskan tuslar"
+    else:
+        return _fail("invalid_action", f"Gecersiz erisilebilirlik hedefi: {target}")
+    if act == "get":
+        cur = getter()
+        if cur is None:
+            return _fail("unsupported", f"{label} okunamadi")
+        return {"ok": True, "accessibility": "on" if cur else "off", "target": tgt}
+    if act == "toggle":
+        cur = getter()
+        if cur is None:
+            return _fail("unsupported", f"{label} okunamadi")
+        act = "off" if cur else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz erisilebilirlik eylemi: {action}")
+    err = setter(act == "on")
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "accessibility": act, "target": tgt}
+
+
 def _gamma_ramps(blue: float, green: float):
     import ctypes
 

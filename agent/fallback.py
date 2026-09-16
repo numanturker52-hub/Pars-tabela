@@ -698,6 +698,50 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    nar = r"(?:anlatici(?:y[iı])?|anlatıcı(?:yı)?|narrator)"
+    if re.match(rf"(?i)^{nar}\s+(?:kapat|kes|kapa|durdur)$", t):
+        return [("accessibility_control", {"target": "narrator", "action": "off"})]
+    if re.match(rf"(?i)^{nar}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "narrator", "action": "on"})]
+    if re.match(rf"(?i)^{nar}\s+durumu$", t):
+        return [("accessibility_control", {"target": "narrator", "action": "get"})]
+    if re.match(rf"(?i)^{nar}$", t):
+        return [("accessibility_control", {"target": "narrator", "action": "on"})]
+    con = r"(?:y[uü]ksek\s+kontrast(?:[iı])?|high\s+contrast)"
+    if re.match(rf"(?i)^{con}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "contrast", "action": "off"})]
+    if re.match(rf"(?i)^{con}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "contrast", "action": "on"})]
+    if re.match(rf"(?i)^{con}\s+durumu$", t):
+        return [("accessibility_control", {"target": "contrast", "action": "get"})]
+    if re.match(rf"(?i)^{con}$", t):
+        return [("accessibility_control", {"target": "contrast", "action": "on"})]
+    sticky = (
+        r"(?:yapiskan\s+tu[sş]lar(?:[iı])?|yapışkan\s+tuşlar(?:ı)?|"
+        r"sticky\s+keys?)"
+    )
+    if re.match(rf"(?i)^{sticky}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "sticky", "action": "off"})]
+    if re.match(rf"(?i)^{sticky}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "sticky", "action": "on"})]
+    if re.match(rf"(?i)^{sticky}\s+durumu$", t):
+        return [("accessibility_control", {"target": "sticky", "action": "get"})]
+    if re.match(rf"(?i)^{sticky}$", t):
+        return [("accessibility_control", {"target": "sticky", "action": "on"})]
+    mag = r"(?:b[uü]y[uü]te[cç]i(?:ni)?|magnifier(?:['’]?i)?)"
+    if re.match(rf"(?i)^{mag}\s+(?:kapat|kes|kapa|durdur)$", t):
+        return [("accessibility_control", {"target": "magnifier", "action": "off"})]
+    if re.match(rf"(?i)^{mag}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "magnifier", "action": "on"})]
+    if re.match(rf"(?i)^{mag}\s+durumu$", t):
+        return [("accessibility_control", {"target": "magnifier", "action": "get"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -1276,6 +1320,21 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
     (
         r"(?i)^(?:kolay\s+eri[sş]im)(?:\s+(?:ac|aç|open))?$",
         "ms-settings:easeofaccess",
+    ),
+    (
+        r"(?i)^(?:anlatici\s+ayarlar[iı]|anlatıcı\s+ayarları|"
+        r"narrator\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:easeofaccess-narrator",
+    ),
+    (
+        r"(?i)^(?:y[uü]ksek\s+kontrast\s+ayarlar[iı]|"
+        r"high\s+contrast\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:easeofaccess-highcontrast",
+    ),
+    (
+        r"(?i)^(?:b[uü]y[uü]te[cç]\s+ayarlar[iı]|magnifier\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:easeofaccess-magnifier",
     ),
     (
         r"(?i)^(?:wifi\s+ayarlar[iı]|wi-?fi\s+ayarlar[iı])"
@@ -2282,6 +2341,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     energy = parse_energy(t)
     if energy:
         return energy
+    a11y = parse_a11y(t)
+    if a11y:
+        return a11y
 
     power = parse_power(t)
     if power:
@@ -2710,6 +2772,8 @@ Ses
   • pil tasarrufu / yakindan paylas / ucak modu
   • gizli dosyalar / dosya uzantilari / masaustu simgeleri
   • windows pano gecmisi ac — Win+V (pano gecmisi liste degil)
+  • anlatici / yuksek kontrast / yapiskan tuslar
+  • buyuteci kapat — buyutec uygulama kalir
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

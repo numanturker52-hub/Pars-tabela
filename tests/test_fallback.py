@@ -386,6 +386,34 @@ class TestParseDirect:
         assert parse_direct("klasor ayarlari") == [
             ("open_app", {"target": "control folders"}),
         ]
+        assert parse_direct("anlatici") == [
+            ("accessibility_control", {"target": "narrator", "action": "on"}),
+        ]
+        assert parse_direct("anlatici kapat") == [
+            ("accessibility_control", {"target": "narrator", "action": "off"}),
+        ]
+        assert parse_direct("anlatici ayarlari") == [
+            ("open_app", {"target": "ms-settings:easeofaccess-narrator"}),
+        ]
+        assert parse_direct("yuksek kontrast") == [
+            ("accessibility_control", {"target": "contrast", "action": "on"}),
+        ]
+        assert parse_direct("yuksek kontrast kapat") == [
+            ("accessibility_control", {"target": "contrast", "action": "off"}),
+        ]
+        assert parse_direct("yapiskan tuslar") == [
+            ("accessibility_control", {"target": "sticky", "action": "on"}),
+        ]
+        assert parse_direct("yapiskan notlar") == [
+            ("open_app", {"target": "stikynot:"}),
+        ]
+        assert parse_direct("buyuteci kapat") == [
+            ("accessibility_control", {"target": "magnifier", "action": "off"}),
+        ]
+        assert parse_direct("buyutec") == [("open_app", {"target": "magnify"})]
+        assert parse_direct("kolay erisim") == [
+            ("open_app", {"target": "ms-settings:easeofaccess"}),
+        ]
         assert parse_direct("olay goruntuleyici") == [
             ("open_app", {"target": "eventvwr"}),
         ]

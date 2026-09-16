@@ -103,6 +103,8 @@ class TestNewCapabilityTools:
         assert d_air.allowed is True and d_air.needs_confirm is False
         d_ex = check_tool("explorer_control", {"target": "hidden", "action": "on"}, {})
         assert d_ex.allowed is True and d_ex.needs_confirm is False
+        d_a11y = check_tool("accessibility_control", {"target": "narrator", "action": "on"}, {})
+        assert d_a11y.allowed is True and d_a11y.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})
