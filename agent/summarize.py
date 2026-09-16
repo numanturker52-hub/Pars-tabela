@@ -251,6 +251,24 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
             lines.append(f"{name} {state}")
+        elif o.get("display"):
+            names = {
+                "internal": "Yalnız bu ekran",
+                "clone": "Ekran kopyalandı",
+                "extend": "Ekranlar genişletildi",
+                "external": "İkinci ekran",
+            }
+            lines.append(names.get(str(o.get("display")), str(o.get("display"))))
+        elif o.get("playback"):
+            if o.get("playback") == "speaker":
+                extra = f" ({o.get('device')})" if o.get("device") else ""
+                lines.append(f"Hoparlör{extra}")
+            elif o.get("playback") == "headphone":
+                extra = f" ({o.get('device')})" if o.get("device") else ""
+                lines.append(f"Kulaklık{extra}")
+            else:
+                n = len(o.get("devices") or [])
+                lines.append(f"Ses çıkışı: {n} aygıt")
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

@@ -804,6 +804,50 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_display(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    if re.match(
+        r"(?i)^(?:yaln[iı]z\s+bu\s+ekran|sadece\s+bu\s+ekran|"
+        r"pc\s+ekran[iı]|internal\s+display)$",
+        t,
+    ):
+        return [("display_control", {"mode": "internal"})]
+    if re.match(
+        r"(?i)^(?:ekran[iı]\s+kopyala|kopyala\s+ekran|"
+        r"duplicate\s+display)$",
+        t,
+    ):
+        return [("display_control", {"mode": "clone"})]
+    if re.match(
+        r"(?i)^(?:ekran[iı]\s+geni[sş]let|ekranlar[iı]\s+geni[sş]let|"
+        r"extend\s+display)$",
+        t,
+    ):
+        return [("display_control", {"mode": "extend"})]
+    if re.match(
+        r"(?i)^(?:ikinci\s+ekran|sadece\s+ikinci|"
+        r"yaln[iı]z\s+ikinci\s+ekran|external\s+display)$",
+        t,
+    ):
+        return [("display_control", {"mode": "external"})]
+    return None
+
+
+def parse_playback(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    if re.match(r"(?i)^(?:hoparl[oö]r(?:e)?(?:\s+gec|\s+geç)?)$", t):
+        return [("playback_control", {"target": "speaker"})]
+    if re.match(r"(?i)^(?:kulakl[iı]k(?:a)?(?:\s+gec|\s+geç)?)$", t):
+        return [("playback_control", {"target": "headphone"})]
+    if re.match(r"(?i)^(?:ses\s+[cç][iı]k[iı][sş][iı](?:\s+durumu)?)$", t):
+        return [("playback_control", {"target": "get"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -2374,6 +2418,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     ptr = parse_pointer(t)
     if ptr:
         return ptr
+    disp = parse_display(t)
+    if disp:
+        return disp
 
     expl = parse_explorer(t)
     if expl:
@@ -2387,6 +2434,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     vol = parse_volume(t)
     if vol:
         return vol
+    pb = parse_playback(t)
+    if pb:
+        return pb
     wifi = parse_wifi(t)
     if wifi:
         return wifi
@@ -2856,6 +2906,8 @@ Ses
   • buyuteci kapat — buyutec uygulama kalir
   • gorev cubugunu gizle / widget dugmesini gizle / arama kutusunu gizle
   • renk filtresi / renkleri ters cevir — yuksek kontrast degil
+  • yalniz bu ekran / ekrani kopyala / ekrani genislet / ikinci ekran
+  • hoparlor / kulaklik — projeksiyon Win+P kalir
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

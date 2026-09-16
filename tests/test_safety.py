@@ -109,6 +109,10 @@ class TestNewCapabilityTools:
         assert d_cf.allowed is True and d_cf.needs_confirm is False
         d_tb = check_tool("taskbar_control", {"target": "autohide", "action": "on"}, {})
         assert d_tb.allowed is True and d_tb.needs_confirm is False
+        d_disp = check_tool("display_control", {"mode": "extend"}, {})
+        assert d_disp.allowed is True and d_disp.needs_confirm is False
+        d_pb = check_tool("playback_control", {"target": "speaker"}, {})
+        assert d_pb.allowed is True and d_pb.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

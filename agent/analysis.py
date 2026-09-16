@@ -102,6 +102,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "explorer_control",
         "accessibility_control",
         "taskbar_control",
+        "display_control",
+        "playback_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

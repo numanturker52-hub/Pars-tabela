@@ -718,6 +718,32 @@ def test_taskbar_widgets_off(mock_ps, mock_refresh):
     mock_refresh.assert_called_once()
 
 
+@patch("agent.tools.actions.popen_hidden")
+def test_display_control_extend(mock_popen):
+    from agent.tools.actions import display_control
+
+    res = display_control("extend")
+    assert res["ok"] is True
+    assert res.get("display") == "extend"
+    mock_popen.assert_called_once()
+    cmd = mock_popen.call_args[0][0]
+    assert cmd[0] == "DisplaySwitch.exe"
+    assert "/extend" in cmd
+
+
+@patch("agent.tools.actions._playback_set")
+@patch("agent.tools.actions._playback_devices")
+def test_playback_control_speaker(mock_devs, mock_set):
+    from agent.tools.actions import playback_control
+
+    mock_devs.return_value = [{"id": "dev1", "name": "Speakers (Realtek)"}]
+    mock_set.return_value = None
+    res = playback_control("speaker")
+    assert res["ok"] is True
+    assert res.get("playback") == "speaker"
+    mock_set.assert_called_once_with("dev1")
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

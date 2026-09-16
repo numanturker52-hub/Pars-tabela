@@ -813,6 +813,24 @@ class TestParseDirect:
         assert parse_direct("eski haline") == [("press_keys", {"keys": "win+down"})]
         assert parse_direct("diger ekrana") == [("press_keys", {"keys": "win+shift+right"})]
         assert parse_direct("projeksiyon") == [("press_keys", {"keys": "win+p"})]
+        assert parse_direct("yalniz bu ekran") == [
+            ("display_control", {"mode": "internal"}),
+        ]
+        assert parse_direct("ekrani kopyala") == [
+            ("display_control", {"mode": "clone"}),
+        ]
+        assert parse_direct("ekrani genislet") == [
+            ("display_control", {"mode": "extend"}),
+        ]
+        assert parse_direct("ikinci ekran") == [
+            ("display_control", {"mode": "external"}),
+        ]
+        assert parse_direct("hoparlor") == [
+            ("playback_control", {"target": "speaker"}),
+        ]
+        assert parse_direct("kulaklik") == [
+            ("playback_control", {"target": "headphone"}),
+        ]
         assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"}),

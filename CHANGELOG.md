@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.53.0] — 2026-09-16
+
+Sesle ekran duzeni ve varsayilan hoparlor/kulaklik.
+
+- `ajan yalniz bu ekran` / `ekrani kopyala` / `ekrani genislet` / `ikinci ekran`
+- `projeksiyon` Win+P menusu kalir
+- `ajan hoparlor` / `kulaklik` varsayilan oynatma; `ses ayarlari` sayfa
+
 ## [1.52.0] — 2026-09-16
 
 Wi-Fi radyo ile baglanti kesmeyi ayir; hazirda bekle; yonetici hata metni.

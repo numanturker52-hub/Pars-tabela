@@ -274,6 +274,40 @@ class TaskbarArgs(_StrictModel):
         return s
 
 
+class DisplayArgs(_StrictModel):
+    mode: Literal["internal", "clone", "extend", "external"] = "extend"
+
+    @field_validator("mode", mode="before")
+    @classmethod
+    def _mode(cls, v: Any) -> str:
+        s = str(v or "extend").strip().lower()
+        if s in {"pc", "yalniz", "yalnız", "internal", "sadece-bu"}:
+            return "internal"
+        if s in {"kopyala", "duplicate", "clone"}:
+            return "clone"
+        if s in {"genislet", "genişlet", "extend"}:
+            return "extend"
+        if s in {"ikinci", "external", "projektor", "projektör"}:
+            return "external"
+        return s
+
+
+class PlaybackArgs(_StrictModel):
+    target: Literal["speaker", "headphone", "get"] = "get"
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def _target(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"hoparlor", "hoparlör", "speaker", "speakers"}:
+            return "speaker"
+        if s in {"kulaklik", "kulaklık", "headphone", "headset"}:
+            return "headphone"
+        if s in {"durum", "status"}:
+            return "get"
+        return s
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -723,6 +757,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "explorer_control": ExplorerArgs,
     "accessibility_control": AccessArgs,
     "taskbar_control": TaskbarArgs,
+    "display_control": DisplayArgs,
+    "playback_control": PlaybackArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -828,6 +864,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "explorer_control": "Gezgin: hidden / extensions / desktop / clipboard + on/off/get",
     "accessibility_control": "Erisilebilirlik: narrator/contrast/sticky/magnifier/colorfilter",
     "taskbar_control": "Gorev cubugu: autohide / widgets / search + on/off/get",
+    "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
+    "playback_control": "Varsayilan oynatma: speaker / headphone / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -908,6 +946,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "explorer_control": ["target"],
     "accessibility_control": ["target"],
     "taskbar_control": ["target"],
+    "display_control": ["mode"],
+    "playback_control": ["target"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

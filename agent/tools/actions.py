@@ -2191,6 +2191,165 @@ def taskbar_control(target: str, action: str = "get") -> dict:
     return {"ok": True, "taskbar": act, "target": tgt}
 
 
+_DISPLAY_FLAGS = {
+    "internal": "/internal",
+    "clone": "/clone",
+    "extend": "/extend",
+    "external": "/external",
+}
+_PLAYBACK_RENDER = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render"
+_SPEAKER_HINTS = ("speaker", "hoparlor", "hoparlör", "speakers", "realtek")
+_HEADPHONE_HINTS = ("headphone", "headset", "kulaklik", "kulaklık", "earphone")
+
+
+def display_control(mode: str) -> dict:
+    """internal / clone / extend / external — DisplaySwitch.exe."""
+    raw = (mode or "").strip().lower()
+    aliases = {
+        "pc": "internal",
+        "yalniz": "internal",
+        "yalnız": "internal",
+        "kopyala": "clone",
+        "duplicate": "clone",
+        "genislet": "extend",
+        "genişlet": "extend",
+        "ikinci": "external",
+        "projektor": "external",
+        "projektör": "external",
+    }
+    tgt = aliases.get(raw, raw)
+    flag = _DISPLAY_FLAGS.get(tgt)
+    if flag is None:
+        return _fail("invalid_action", f"Gecersiz ekran duzeni: {mode}")
+    try:
+        popen_hidden(["DisplaySwitch.exe", flag])
+        return {"ok": True, "display": tgt}
+    except Exception as e:
+        return _fail("unsupported", str(e))
+
+
+def _playback_devices() -> list[dict]:
+    import winreg
+
+    out: list[dict] = []
+    try:
+        root = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _PLAYBACK_RENDER)
+    except OSError:
+        return out
+    i = 0
+    while True:
+        try:
+            sub = winreg.EnumKey(root, i)
+        except OSError:
+            break
+        i += 1
+        try:
+            k = winreg.OpenKey(root, sub)
+            try:
+                state, _ = winreg.QueryValueEx(k, "DeviceState")
+            except OSError:
+                state = 0
+            name = ""
+            try:
+                props = winreg.OpenKey(k, "Properties")
+                try:
+                    for prop in (
+                        "{a45c254e-df1c-4efd-8020-67d146a850e0},14",
+                        "{b3f8fa53-0004-438e-9003-51a46e139bfc},6",
+                        "{a45c254e-df1c-4efd-8020-67d146a850e0},2",
+                    ):
+                        try:
+                            val, _typ = winreg.QueryValueEx(props, prop)
+                        except OSError:
+                            continue
+                        if isinstance(val, str) and val.strip():
+                            name = val.strip()
+                            break
+                finally:
+                    props.Close()
+            except OSError:
+                name = ""
+            k.Close()
+        except OSError:
+            continue
+        if int(state or 0) != 1 or not name:
+            continue
+        out.append({"id": f"{{0.0.0.00000000}}.{{{sub.strip('{}')}}}", "name": name})
+    try:
+        root.Close()
+    except OSError:
+        pass
+    return out
+
+
+def _playback_kind(name: str) -> str:
+    low = name.lower()
+    if any(h in low for h in _HEADPHONE_HINTS):
+        return "headphone"
+    if any(h in low for h in _SPEAKER_HINTS):
+        return "speaker"
+    return "other"
+
+
+def _playback_set(device_id: str) -> str | None:
+    import ctypes
+
+    try:
+        ole32 = getattr(getattr(ctypes, "windll", None), "ole32", None)
+        if ole32 is None:
+            return "Ses cikisi yalnizca Windows"
+        clsid = _guid(0x870AF99C, 0x171D, 0x4F9E, (0xAF, 0x0D, 0xE6, 0x3D, 0xF4, 0x0C, 0x2B, 0xC9))
+        iid = _guid(0xF8679F50, 0x850A, 0x41CF, (0x9C, 0x72, 0x43, 0x0F, 0x29, 0x02, 0x90, 0xC8))
+        ole32.CoInitialize(None)
+        cfg = ctypes.c_void_p()
+        hr = ole32.CoCreateInstance(
+            ctypes.byref(clsid),
+            None,
+            1,
+            ctypes.byref(iid),
+            ctypes.byref(cfg),
+        )
+        if hr < 0 or not cfg:
+            return "Ses cikisi ayarlanamadi"
+        set_def = _com_method(cfg, 13, ctypes.HRESULT, ctypes.c_wchar_p, ctypes.c_int)
+        # eConsole=0, eMultimedia=1, eCommunications=2
+        for role in (0, 1, 2):
+            hr = set_def(cfg, device_id, role)
+            if hr < 0:
+                _com_method(cfg, 2, ctypes.c_ulong)(cfg)
+                return "Varsayilan oynatma yazilamadi"
+        _com_method(cfg, 2, ctypes.c_ulong)(cfg)
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def playback_control(target: str = "get") -> dict:
+    """speaker / headphone / get — varsayilan oynatma aygiti."""
+    tgt = (target or "get").strip().lower()
+    aliases = {
+        "hoparlor": "speaker",
+        "hoparlör": "speaker",
+        "kulaklik": "headphone",
+        "kulaklık": "headphone",
+        "durum": "get",
+        "status": "get",
+    }
+    tgt = aliases.get(tgt, tgt)
+    devices = _playback_devices()
+    if tgt == "get":
+        return {"ok": True, "playback": "get", "devices": devices}
+    if tgt not in {"speaker", "headphone"}:
+        return _fail("invalid_action", f"Gecersiz ses cikisi: {target}")
+    chosen = next((d for d in devices if _playback_kind(d["name"]) == tgt), None)
+    if chosen is None:
+        return _fail("unsupported", f"Uygun {tgt} aygiti yok")
+    err = _playback_set(str(chosen["id"]))
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "playback": tgt, "device": chosen["name"]}
+
+
 def _gamma_ramps(blue: float, green: float):
     import ctypes
 

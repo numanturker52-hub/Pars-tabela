@@ -69,6 +69,8 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "explorer_control": actions.explorer_control,
     "accessibility_control": actions.accessibility_control,
     "taskbar_control": actions.taskbar_control,
+    "display_control": actions.display_control,
+    "playback_control": actions.playback_control,
     "rename_path": actions.rename_path,
     "duplicate_path": actions.duplicate_path,
     "reveal_in_explorer": actions.reveal_in_explorer,
