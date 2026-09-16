@@ -291,6 +291,26 @@ class TestNewCapabilityTools:
             "appearance_control", {"target": "menuanim", "action": "off"}, {}
         )
         assert d_ma.allowed is True and d_ma.needs_confirm is False
+        d_is = check_tool(
+            "explorer_control", {"target": "iconshadow", "action": "on"}, {}
+        )
+        assert d_is.allowed is True and d_is.needs_confirm is False
+        d_ca = check_tool(
+            "appearance_control", {"target": "comboanim", "action": "off"}, {}
+        )
+        assert d_ca.allowed is True and d_ca.needs_confirm is False
+        d_tt = check_tool(
+            "appearance_control", {"target": "tooltipanim", "action": "off"}, {}
+        )
+        assert d_tt.allowed is True and d_tt.needs_confirm is False
+        d_sf = check_tool(
+            "appearance_control", {"target": "selfade", "action": "off"}, {}
+        )
+        assert d_sf.allowed is True and d_sf.needs_confirm is False
+        d_ss = check_tool(
+            "appearance_control", {"target": "smoothscroll", "action": "off"}, {}
+        )
+        assert d_ss.allowed is True and d_ss.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

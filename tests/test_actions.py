@@ -1671,6 +1671,71 @@ def test_appearance_menuanim_off(mock_get, mock_set):
     mock_set.assert_called_once_with(False)
 
 
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_iconshadow_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ListviewShadow": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("iconshadow", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "iconshadow"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ListviewShadow" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._comboanim_set")
+@patch("agent.tools.actions._comboanim_get", return_value=True)
+def test_appearance_comboanim_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("comboanim", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "comboanim"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._tooltipanim_set")
+@patch("agent.tools.actions._tooltipanim_get", return_value=True)
+def test_appearance_tooltipanim_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("tooltipanim", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "tooltipanim"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._selfade_set")
+@patch("agent.tools.actions._selfade_get", return_value=True)
+def test_appearance_selfade_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("selfade", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "selfade"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._smoothscroll_set")
+@patch("agent.tools.actions._smoothscroll_get", return_value=True)
+def test_appearance_smoothscroll_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("smoothscroll", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "smoothscroll"
+    mock_set.assert_called_once_with(False)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -362,6 +362,11 @@ def test_summarize_toggles():
             {"ok": True, "explorer": "off", "target": "allfolders"},
             {"ok": True, "explorer": "off", "target": "emptydrives"},
             {"ok": True, "appearance": "off", "target": "menuanim"},
+            {"ok": True, "explorer": "on", "target": "iconshadow"},
+            {"ok": True, "appearance": "off", "target": "comboanim"},
+            {"ok": True, "appearance": "off", "target": "tooltipanim"},
+            {"ok": True, "appearance": "off", "target": "selfade"},
+            {"ok": True, "appearance": "off", "target": "smoothscroll"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -440,6 +445,11 @@ def test_summarize_toggles():
     assert "tüm klasör" in text.lower() or "tum klasor" in text.lower()
     assert "Boş sürü" in text or "Bos suru" in text or "boş sürü" in text.lower()
     assert "Menü anim" in text or "Menu anim" in text or "menü anim" in text.lower()
+    assert "Simge gölge" in text or "Simge golge" in text or "simge gölge" in text.lower()
+    assert "Açılır kutu" in text or "Acilir kutu" in text or "açılır kutu" in text.lower()
+    assert "İpucu anim" in text or "Ipucu anim" in text or "ipucu anim" in text.lower()
+    assert "solma" in text.lower()
+    assert "Yumuşak kaydır" in text or "Yumusak kaydir" in text or "yumuşak kaydır" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

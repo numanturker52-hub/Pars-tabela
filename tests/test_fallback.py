@@ -1165,6 +1165,40 @@ class TestParseDirect:
         assert parse_direct("gezgin menuleri") == [
             ("explorer_control", {"target": "menus", "action": "on"}),
         ]
+        assert parse_direct("simge golgesi") == [
+            ("explorer_control", {"target": "iconshadow", "action": "on"}),
+        ]
+        assert parse_direct("acilir kutu animasyonu kapat") == [
+            ("appearance_control", {"target": "comboanim", "action": "off"}),
+        ]
+        assert parse_direct("ipucu animasyonu kapat") == [
+            ("appearance_control", {"target": "tooltipanim", "action": "off"}),
+        ]
+        assert parse_direct("secim solmasi kapat") == [
+            ("appearance_control", {"target": "selfade", "action": "off"}),
+        ]
+        assert parse_direct("yumusak kaydirma kapat") == [
+            ("appearance_control", {"target": "smoothscroll", "action": "off"}),
+        ]
+        assert parse_direct("pencere golgesi kapat") == [
+            ("appearance_control", {"target": "shadow", "action": "off"}),
+        ]
+        assert parse_direct("imlec golgesi kapat") == [
+            ("pointerfx_control", {"target": "cursorshadow", "action": "off"}),
+        ]
+        assert parse_direct("masaustu simgeleri") == [
+            ("explorer_control", {"target": "desktop", "action": "get"}),
+        ]
+        assert parse_direct("menu animasyonu kapat") == [
+            ("appearance_control", {"target": "menuanim", "action": "off"}),
+        ]
+        assert parse_direct("klasor ipuclari kapat") == [
+            ("explorer_control", {"target": "tips", "action": "off"}),
+        ]
+        assert parse_direct("seciliyi sil") == [("press_keys", {"keys": "delete"})]
+        assert parse_direct("dogal kaydirma") == [
+            ("pointerfx_control", {"target": "reverse", "action": "on"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

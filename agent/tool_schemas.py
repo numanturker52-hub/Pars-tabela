@@ -203,6 +203,7 @@ class ExplorerArgs(_StrictModel):
         "navexpand",
         "allfolders",
         "emptydrives",
+        "iconshadow",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -250,6 +251,8 @@ class ExplorerArgs(_StrictModel):
             return "allfolders"
         if s in {"emptydrives", "bossurucu"}:
             return "emptydrives"
+        if s in {"iconshadow", "simgegolge"}:
+            return "iconshadow"
         return s
 
     @field_validator("action", mode="before")
@@ -445,6 +448,10 @@ class AppearanceArgs(_StrictModel):
         "shadow",
         "hottrack",
         "menuanim",
+        "comboanim",
+        "tooltipanim",
+        "selfade",
+        "smoothscroll",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -480,6 +487,14 @@ class AppearanceArgs(_StrictModel):
             return "hottrack"
         if s in {"menuanim", "menuanimation"}:
             return "menuanim"
+        if s in {"comboanim", "comboanimation", "aciliranim"}:
+            return "comboanim"
+        if s in {"tooltipanim", "ipucuanim"}:
+            return "tooltipanim"
+        if s in {"selfade", "secimsol"}:
+            return "selfade"
+        if s in {"smoothscroll", "yumusakkaydir"}:
+            return "smoothscroll"
         return s
 
     @field_validator("action", mode="before")
@@ -1147,7 +1162,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
     "explorer_control": (
         "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/"
-        "checkbox/launch/frequent/navexpand/allfolders/emptydrives"
+        "checkbox/launch/frequent/navexpand/allfolders/emptydrives/iconshadow"
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
@@ -1164,7 +1179,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
-        "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu / menu anim"
+        "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu / "
+        "menu anim / combo / tooltip / secim sol / yumusak kaydir"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",

@@ -1582,6 +1582,7 @@ _EXPLORER_TOGGLES = {
     "navexpand": (_ADV_KEY, "NavPaneExpandToCurrentFolder", 1, 0),
     "allfolders": (_ADV_KEY, "NavPaneShowAllFolders", 1, 0),
     "emptydrives": (_ADV_KEY, "HideDrivesWithNoMedia", 0, 1),
+    "iconshadow": (_ADV_KEY, "ListviewShadow", 1, 0),
 }
 _CONFIRM_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
@@ -1660,6 +1661,8 @@ def _explorer_target(target: str) -> str | None:
         "tumklasor": "allfolders",
         "emptydrives": "emptydrives",
         "bossurucu": "emptydrives",
+        "iconshadow": "iconshadow",
+        "simgegolge": "iconshadow",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview" and t not in _EXPLORER_OTHER:
@@ -1851,6 +1854,14 @@ SPI_GETCURSORSHADOW = 0x101A
 SPI_SETCURSORSHADOW = 0x101B
 SPI_GETMENUANIMATION = 0x1002
 SPI_SETMENUANIMATION = 0x1003
+SPI_GETCOMBOBOXANIMATION = 0x1004
+SPI_SETCOMBOBOXANIMATION = 0x1005
+SPI_GETLISTBOXSMOOTHSCROLLING = 0x1006
+SPI_SETLISTBOXSMOOTHSCROLLING = 0x1007
+SPI_GETSELECTIONFADE = 0x1014
+SPI_SETSELECTIONFADE = 0x1015
+SPI_GETTOOLTIPANIMATION = 0x1016
+SPI_SETTOOLTIPANIMATION = 0x1017
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -3190,6 +3201,40 @@ def _menuanim_set(on: bool) -> str | None:
     return _spi_flag_set(SPI_SETMENUANIMATION, on, "Menu animasyonu yazilamadi")
 
 
+def _comboanim_get() -> bool | None:
+    return _spi_flag_get(SPI_GETCOMBOBOXANIMATION)
+
+
+def _comboanim_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETCOMBOBOXANIMATION, on, "Combo animasyonu yazilamadi")
+
+
+def _tooltipanim_get() -> bool | None:
+    return _spi_flag_get(SPI_GETTOOLTIPANIMATION)
+
+
+def _tooltipanim_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETTOOLTIPANIMATION, on, "Ipucu animasyonu yazilamadi")
+
+
+def _selfade_get() -> bool | None:
+    return _spi_flag_get(SPI_GETSELECTIONFADE)
+
+
+def _selfade_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETSELECTIONFADE, on, "Secim solmasi yazilamadi")
+
+
+def _smoothscroll_get() -> bool | None:
+    return _spi_flag_get(SPI_GETLISTBOXSMOOTHSCROLLING)
+
+
+def _smoothscroll_set(on: bool) -> str | None:
+    return _spi_flag_set(
+        SPI_SETLISTBOXSMOOTHSCROLLING, on, "Yumusak kaydirma yazilamadi"
+    )
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3232,6 +3277,14 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "hottrack"
     if tgt in {"menuanim", "menuanimation"}:
         tgt = "menuanim"
+    if tgt in {"comboanim", "comboanimation", "aciliranim"}:
+        tgt = "comboanim"
+    if tgt in {"tooltipanim", "ipucuanim"}:
+        tgt = "tooltipanim"
+    if tgt in {"selfade", "secimsol"}:
+        tgt = "selfade"
+    if tgt in {"smoothscroll", "yumusakkaydir"}:
+        tgt = "smoothscroll"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3287,6 +3340,10 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "shadow": (_shadow_get, _shadow_set, "Pencere golgesi"),
         "hottrack": (_hottrack_get, _hottrack_set, "Gezgin vurgu"),
         "menuanim": (_menuanim_get, _menuanim_set, "Menu animasyonu"),
+        "comboanim": (_comboanim_get, _comboanim_set, "Combo animasyonu"),
+        "tooltipanim": (_tooltipanim_get, _tooltipanim_set, "Ipucu animasyonu"),
+        "selfade": (_selfade_get, _selfade_set, "Secim solmasi"),
+        "smoothscroll": (_smoothscroll_get, _smoothscroll_set, "Yumusak kaydirma"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:

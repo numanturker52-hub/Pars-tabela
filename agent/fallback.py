@@ -886,6 +886,17 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "emptydrives", "action": "on"})]
     if re.match(rf"(?i)^{empty}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "emptydrives", "action": "on"})]
+    icsh = (
+        r"(?:simge\s+g[oö]lgesi(?:ni)?|"
+        r"masa[uü]st[uü]\s+simge\s+g[oö]lgesi|"
+        r"icon\s+label\s+shadow)"
+    )
+    if re.match(rf"(?i)^{icsh}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "iconshadow", "action": "off"})]
+    if re.match(rf"(?i)^{icsh}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "iconshadow", "action": "on"})]
+    if re.match(rf"(?i)^{icsh}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "iconshadow", "action": "on"})]
     return None
 
 
@@ -1357,6 +1368,50 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "menuanim", "action": "on"})]
     if re.match(rf"(?i)^{ma}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "menuanim", "action": "on"})]
+    cmb = (
+        r"(?:a[cç][iı]l[iı]r\s+kutu\s+animasyonu(?:nu)?|"
+        r"combo\s+animasyonu|"
+        r"combo\s*box\s+animation)"
+    )
+    if re.match(rf"(?i)^{cmb}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "comboanim", "action": "off"})]
+    if re.match(rf"(?i)^{cmb}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "comboanim", "action": "on"})]
+    if re.match(rf"(?i)^{cmb}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "comboanim", "action": "on"})]
+    tta = (
+        r"(?:ipucu\s+animasyonu(?:nu)?|"
+        r"ipucu\s+animasyonlar[iı]|"
+        r"tooltip\s+animation)"
+    )
+    if re.match(rf"(?i)^{tta}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "tooltipanim", "action": "off"})]
+    if re.match(rf"(?i)^{tta}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "tooltipanim", "action": "on"})]
+    if re.match(rf"(?i)^{tta}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "tooltipanim", "action": "on"})]
+    sf = (
+        r"(?:se[cç]im\s+solmas[iı]|"
+        r"se[cç]im\s+soldurma|"
+        r"selection\s+fade)"
+    )
+    if re.match(rf"(?i)^{sf}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "selfade", "action": "off"})]
+    if re.match(rf"(?i)^{sf}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "selfade", "action": "on"})]
+    if re.match(rf"(?i)^{sf}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "selfade", "action": "on"})]
+    sm = (
+        r"(?:liste\s+yumusak\s+kayd[iı]rma|"
+        r"yumusak\s+kayd[iı]rma|"
+        r"smooth\s+scroll(?:ing)?)"
+    )
+    if re.match(rf"(?i)^{sm}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "smoothscroll", "action": "off"})]
+    if re.match(rf"(?i)^{sm}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "smoothscroll", "action": "on"})]
+    if re.match(rf"(?i)^{sm}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "smoothscroll", "action": "on"})]
     return None
 
 
@@ -3781,6 +3836,7 @@ Ses
   • pencere golgesi / tam satir sec / silme onayi / numlock acilista / klasor ipuclari
   • gezgin ayri surec / sikistirilmis renk / uzerine gelince altini ciz / imlec golgesi
   • sik kullanilan klasorler / gezgin agaci genislet / bos suruculeri gizle / menu animasyonu
+  • simge golgesi / acilir kutu animasyonu / ipucu animasyonu / yumusak kaydirma
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

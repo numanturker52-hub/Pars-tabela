@@ -243,6 +243,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "navexpand": "Açık klasörü genişlet",
                 "allfolders": "Gezgin tüm klasörler",
                 "emptydrives": "Boş sürücüler",
+                "iconshadow": "Simge gölgesi",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -331,6 +332,10 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "shadow": "Pencere gölgesi",
                 "hottrack": "Gezgin vurgu",
                 "menuanim": "Menü animasyonu",
+                "comboanim": "Açılır kutu animasyonu",
+                "tooltipanim": "İpucu animasyonu",
+                "selfade": "Seçim solması",
+                "smoothscroll": "Yumuşak kaydırma",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"

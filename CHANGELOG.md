@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.68.0] — 2026-09-16
+
+Simge golgesi, acilir kutu / ipucu animasyonu, secim solmasi ve yumusak kaydirma.
+
+- `ajan simge golgesi` / `kapat` — `pencere golgesi`, `imlec golgesi`, `masaustu simgeleri` ayri
+- `ajan acilir kutu animasyonu kapat` — `menu animasyonu` ve `animasyonlari kapat` ayri
+- `ajan ipucu animasyonu kapat` — `klasor ipuclari` ve `klavye ipuclari` ayri
+- `ajan secim solmasi kapat` — `tam satir sec` ve `seciliyi sil` ayri
+- `ajan yumusak kaydirma kapat` — `dogal kaydirma`, `asagi kaydir`, `kaydirma cubuklari` ayri
+
 ## [1.67.0] — 2026-09-16
 
 Sik kullanilan klasorler, gezgin agaci, bos suruculer ve menu animasyonu.
