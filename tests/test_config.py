@@ -13,6 +13,8 @@ def test_defaults_keys():
     assert DEFAULTS["notifications"] is True
     assert DEFAULTS["hands_free"] is True
     assert "ajan" in DEFAULTS["wake_word"]
+    assert DEFAULTS["tray"] is True
+    assert DEFAULTS["hotkey"] == "ctrl+alt+a"
 
 
 def test_load_config_paths(tmp_path, monkeypatch):
@@ -45,7 +47,7 @@ def test_star_keeps_unrestricted(tmp_path, monkeypatch):
 
 
 def test_version():
-    assert __version__ == "1.44.0"
+    assert __version__ == "1.45.0"
 
 
 def test_relative_code_project_is_absolute(tmp_path, monkeypatch):

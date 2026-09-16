@@ -44,6 +44,7 @@ from agent.voice import (
     stt_available,
     tts_available,
 )
+from agent.win_tray import TrayHost, format_hotkey
 
 # ── Tema ──────────────────────────────────────────────────────
 ctk.set_appearance_mode("dark")
@@ -88,6 +89,8 @@ class PCAgentApp(ctk.CTk):
         self._hf_greeted = False
         self._dictating = False
         self._hf_thread: threading.Thread | None = None
+        self._tray: TrayHost | None = None
+        self._force_quit = False
         self._confirm = ConfirmBridge()
         self._system_panel = None
         if stt_available(self.cfg):
@@ -98,6 +101,7 @@ class PCAgentApp(ctk.CTk):
         self._refresh_status()
         self._schedule_task_poll()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        self._start_tray()
         if self._hands_free and stt_available(self.cfg):
             self.after(800, lambda: self._set_hands_free(True, persist=False))
 
@@ -417,7 +421,8 @@ class PCAgentApp(ctk.CTk):
             side,
             text=f"Mikrofon: {'OK' if mic_ok else 'pyaudio gerekli'}\n"
             f"STT: {stt_mode}\n"
-            f"TTS: {'OK' if tts_ok else 'pyttsx3 gerekli'}",
+            f"TTS: {'OK' if tts_ok else 'pyttsx3 gerekli'}\n"
+            f"Tepsi: {format_hotkey(str(self.cfg.get('hotkey') or 'ctrl+alt+a'))}",
             font=ctk.CTkFont(size=10),
             text_color=COLORS["muted"],
             justify="left",
@@ -439,6 +444,8 @@ class PCAgentApp(ctk.CTk):
             "Yazı veya mikrofon ile talimat verin. Eller serbest: bir kez Mic'e "
             "basıp 'eller serbest' deyin; sonra 'ajan' deyip komut verin. "
             "Onay da sesle (evet / hayır).\n\n"
+            f"Tepsi: kapatınca gizlenir. Kısayol: "
+            f"{format_hotkey(str(self.cfg.get('hotkey') or 'ctrl+alt+a'))}.\n\n"
             "Örnek: ajan pencereleri küçült",
         )
         self._restore_recent_chat()
@@ -647,12 +654,12 @@ class PCAgentApp(ctk.CTk):
             return
         ui = parse_ui_window_cmd(instruction)
         if ui == "hide":
-            self.iconify()
-            self._on_result("Arayüz küçültüldü. Hâlâ dinliyorum.")
+            self._hide_ui()
+            hk = format_hotkey(str(self.cfg.get("hotkey") or "ctrl+alt+a"))
+            self._on_result(f"Tepsiye alindi. Geri: {hk} veya 'beni goster'.")
             return
         if ui == "show":
-            self.deiconify()
-            self.lift()
+            self._show_ui()
             self._on_result("Arayüz açık.")
             return
         dcmd = parse_dictation_cmd(instruction)
@@ -1041,10 +1048,63 @@ class PCAgentApp(ctk.CTk):
         self._busy = True
         self._run_instruction(cmd)
 
+    def _start_tray(self) -> None:
+        if not bool(self.cfg.get("tray", True)):
+            return
+        host = TrayHost(
+            hotkey=str(self.cfg.get("hotkey") or "ctrl+alt+a"),
+            tooltip="PC Agent",
+            marshal=lambda fn: self.after(0, fn),
+            on_toggle=self._toggle_from_tray,
+            on_show=self._show_ui,
+            on_hide=self._hide_ui,
+            on_quit=self._quit_app,
+        )
+        if host.start():
+            self._tray = host
+        else:
+            host.stop()
+
+    def _ui_withdrawn(self) -> bool:
+        try:
+            return str(self.state()) == "withdrawn"
+        except Exception:
+            return False
+
+    def _hide_ui(self) -> None:
+        if self._tray is not None and self._tray.running:
+            self.withdraw()
+            return
+        self.iconify()
+
+    def _show_ui(self) -> None:
+        self.deiconify()
+        self.lift()
+        try:
+            self.focus_force()
+        except Exception:
+            pass
+
+    def _toggle_from_tray(self) -> None:
+        if self._ui_withdrawn():
+            self._show_ui()
+        else:
+            self._hide_ui()
+
+    def _quit_app(self) -> None:
+        self._force_quit = True
+        self._on_close()
+
     def _on_close(self):
+        if not self._force_quit and self._tray is not None and self._tray.running:
+            self._hide_ui()
+            return
         self._hands_free = False
         self._hf_hold = False
         self._hf_paused = False
+        if self._tray is not None:
+            self._tray.stop()
+            self._tray = None
         self._close_system_panel()
         if self.agent.scheduler._thread and self.agent.scheduler._thread.is_alive():
             self.agent.scheduler.stop()

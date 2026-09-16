@@ -2528,7 +2528,7 @@ Ses
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir
-  • beni gizle — pencere kuculur
+  • beni gizle / tepsiye at — tepsiye gizlenir (Ctrl+Alt+A geri)
   • Mikrofon butonu veya sesli komut
   • Sesli yanit otomatik (eller serbest)
   • ses durum — kontrol

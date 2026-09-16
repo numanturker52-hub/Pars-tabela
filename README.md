@@ -46,7 +46,7 @@ Coverage eşiği: %80.
 
 ## Yapılandırma
 
-`config.json` — Ollama URL, onay bayrakları, `stt_engine`, `allowed_roots`, `scheduler_in_ui`.
+`config.json` — Ollama URL, onay bayrakları, `stt_engine`, `allowed_roots`, `scheduler_in_ui`, `tray`, `hotkey`.
 
 - `scheduler_in_ui: true` — GUI açılınca zamanlayıcı otomatik başlar (önerilen).
 - `allowed_roots` — boşsa güvenli varsayılan kökler (proje, Desktop/Downloads/Documents, PAS). Tüm yollar için `["*"]`.

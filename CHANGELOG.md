@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.45.0] — 2026-09-16
+
+Tepsi ikonu ve global kisayol (Ctrl+Alt+A).
+
+- Pencereyi kapatmak tepsiye gizler; dinleme devam eder
+- `Ctrl+Alt+A` goster/gizle; tepsi sag tik: Goster / Gizle / Cikis
+- `ajan beni gizle` / `tepsiye at` — tepsiye; `beni goster` geri
+- `config.json`: `tray` (varsayilan acik), `hotkey` (`ctrl+alt+a`)
+
 ## [1.44.0] — 2026-09-16
 
 Sesle gece isigi / bluetooth / rahatsiz etme ac-kapat (sayfa degil).

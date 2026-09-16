@@ -11,18 +11,12 @@ _STOP_RE = re.compile(
     r"dinlemeyi\s+(?:durdur|kapat)|sesli\s+kontrol[uü]?\s+kapat|"
     r"sus|yeter)$"
 )
-_YES_RE = re.compile(
-    r"(?i)^(?:e|evet|yes|y|tamam|onayla|devam|olur|tabii|tabi)(?:\s|$)"
-)
-_NO_RE = re.compile(
-    r"(?i)^(?:h|hayir|hayır|no|n|iptal|vazgec|vazgeç|olmaz|dur)(?:\s|$)"
-)
-_WAKE_STRIP = re.compile(
-    r"(?i)^(?:hey\s+|hi\s+)?(?:ajan|agent|asistan|ajen|acan|pc\s*agent)\s+"
-)
+_YES_RE = re.compile(r"(?i)^(?:e|evet|yes|y|tamam|onayla|devam|olur|tabii|tabi)(?:\s|$)")
+_NO_RE = re.compile(r"(?i)^(?:h|hayir|hayır|no|n|iptal|vazgec|vazgeç|olmaz|dur)(?:\s|$)")
+_WAKE_STRIP = re.compile(r"(?i)^(?:hey\s+|hi\s+)?(?:ajan|agent|asistan|ajen|acan|pc\s*agent)\s+")
 _HIDE_RE = re.compile(
     r"(?i)^(?:beni\s+gizle|aray[uü]z[uü]\s+k[uü]c[uü]lt|pencereyi\s+gizle|"
-    r"aray[uü]z[uü]\s+kucult)$"
+    r"aray[uü]z[uü]\s+kucult|tepsiye\s+(?:at|gizle)|sistem\s+tepsisine)$"
 )
 _SHOW_RE = re.compile(
     r"(?i)^(?:beni\s+goster|beni\s+göster|aray[uü]z[uü]\s+ac|aray[uü]z[uü]\s+aç)$"

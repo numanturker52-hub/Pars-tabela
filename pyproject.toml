@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pc-agent"
-version = "1.44.0"
+version = "1.45.0"
 description = "Yerel Windows PC otomasyon ajanı — Ollama, dosya islemleri, zamanlama"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -80,7 +80,7 @@ ignore_errors = true
 
 [tool.coverage.run]
 source = ["agent"]
-omit = ["agent/cli.py", "agent/ui_app.py"]
+omit = ["agent/cli.py", "agent/ui_app.py", "agent/win_tray.py"]
 
 [tool.coverage.report]
     fail_under = 80

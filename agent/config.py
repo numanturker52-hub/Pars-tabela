@@ -42,6 +42,8 @@ class AgentSettings(BaseModel):
     voice_reply: bool = False
     hands_free: bool = True
     wake_word: str = "ajan,asistan,ajen,acan"
+    tray: bool = True
+    hotkey: str = "ctrl+alt+a"
     voice_lang: str = "tr-TR"
     stt_engine: str = "auto"
     vosk_model_path: str = "models/vosk-tr"

@@ -97,6 +97,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - GUI kapanisinda `scheduler.stop()` + `watcher.stop()`.
 - `auto_confirm_gui` fare/klavye/pencere onayini atlar; anahtarlar `save_user_flags` ile config.json'a yazilir.
 - `notifications` (varsayilan acik) gorev/izleyici bitince Windows toast gosterir; GUI anahtari kalici.
+- `agent/win_tray.py` — ctypes tepsi ikonu + `RegisterHotKey` (ek paket yok). Kapatma tepsiye gizler; `Ctrl+Alt+A` goster/gizle. `config.json`: `tray`, `hotkey`.
 
 ### Bildirim ve oturum acilisi
 

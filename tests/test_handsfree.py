@@ -69,5 +69,8 @@ def test_parse_pause_cmd():
 def test_parse_ui_window_cmd():
     assert parse_ui_window_cmd("beni gizle") == "hide"
     assert parse_ui_window_cmd("ajan beni gizle") == "hide"
+    assert parse_ui_window_cmd("tepsiye at") == "hide"
+    assert parse_ui_window_cmd("tepsiye gizle") == "hide"
+    assert parse_ui_window_cmd("sistem tepsisine") == "hide"
     assert parse_ui_window_cmd("beni goster") == "show"
     assert parse_ui_window_cmd("chrome ac") is None
