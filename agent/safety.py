@@ -284,6 +284,9 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     if tool_name == "sleep_workstation":
         auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         return SafetyDecision(True, not auto, "Bilgisayari uykuya al")
+    if tool_name == "hibernate_workstation":
+        auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
+        return SafetyDecision(True, not auto, "Bilgisayari hazirda beklet")
     if tool_name in ("shutdown_workstation", "restart_workstation"):
         auto = cfg.get("auto_confirm_exec", False) or cfg.get("_scheduled_auto_confirm", False)
         reason = (

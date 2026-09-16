@@ -81,6 +81,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "rename_path",
         "duplicate_path",
         "sleep_workstation",
+        "hibernate_workstation",
         "monitor_off",
         "shutdown_workstation",
         "restart_workstation",

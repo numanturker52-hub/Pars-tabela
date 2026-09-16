@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.52.0] — 2026-09-16
+
+Wi-Fi radyo ile baglanti kesmeyi ayir; hazirda bekle; yonetici hata metni.
+
+- `ajan wifi kes` baglantiyi keser; `wifi kapat` radyoyu kapatir (yonetici gerekebilir)
+- `ajan wifi ac` radyoyu acar; `wifi baglan` kayitli profile baglanir
+- `ajan hazirda bekle` — `uyku` ayri kalir
+- Bluetooth / ucak / Wi-Fi radyo hatalari yonetici notu tasir
+
 ## [1.51.0] — 2026-09-16
 
 Gemiye binmis toggle onarimi: ses mute durumu, canli renk filtresi, Win11 gorev cubugu.

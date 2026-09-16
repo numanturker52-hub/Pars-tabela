@@ -115,6 +115,8 @@ class TestNewCapabilityTools:
         assert d_dup.needs_confirm is True
         d_sleep = check_tool("sleep_workstation", {}, {})
         assert d_sleep.needs_confirm is True
+        d_hib = check_tool("hibernate_workstation", {}, {})
+        assert d_hib.needs_confirm is True
         d_off = check_tool("shutdown_workstation", {}, {})
         assert d_off.needs_confirm is True
         d_rst = check_tool("restart_workstation", {}, {})

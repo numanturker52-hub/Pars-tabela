@@ -305,6 +305,22 @@ def sleep_workstation() -> dict:
         return _fail("sleep_failed", str(e))
 
 
+def hibernate_workstation() -> dict:
+    """Bilgisayari hazirda beklet (onay gerektirir)."""
+    try:
+        import ctypes
+
+        powrprof = getattr(getattr(ctypes, "windll", None), "powrprof", None)
+        suspend = getattr(powrprof, "SetSuspendState", None) if powrprof is not None else None
+        if suspend is None:
+            return _fail("unsupported", "Hazirda bekle yalnizca Windows")
+        if not suspend(True, True, False):
+            return _fail("hibernate_failed", "Hazirda bekle basarisiz")
+        return {"ok": True, "hibernating": True}
+    except Exception as e:
+        return _fail("hibernate_failed", str(e))
+
+
 def monitor_off() -> dict:
     """Ekrani kapat (fare/tus ile acilir)."""
     try:
@@ -1028,18 +1044,55 @@ def _wifi_profiles(raw: str) -> list[str]:
     return names
 
 
+def _admin_err(raw: str | None, fallback: str) -> str:
+    text = (raw or "").strip() or fallback
+    if "yonetici" in text.lower():
+        return text
+    return f"{text} (yonetici gerekebilir)"
+
+
+def _wifi_radio_set(on: bool) -> dict:
+    listed = wifi_status()
+    if not listed.get("ok"):
+        return listed
+    adapters = list(listed.get("adapters") or [])
+    if not adapters:
+        return _fail("unsupported", "Wi-Fi baglantisi bulunamadi")
+    cmdlet = "Enable-NetAdapter" if on else "Disable-NetAdapter"
+    for row in adapters:
+        name = _safe_adapter_name(str(row.get("name") or ""))
+        if not name:
+            continue
+        r = run_powershell(f"{cmdlet} -Name '{name}' -Confirm:$false")
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                _admin_err(
+                    r.get("error") or r.get("stderr"),
+                    "Wi-Fi radyo ayarlanamadi",
+                ),
+            )
+    return {"ok": True, "wifi": "on" if on else "off"}
+
+
 def wifi_control(action: str, profile: str = "") -> dict:
-    """disconnect / connect — netsh wlan (yonetici gerekmez)."""
+    """disconnect / connect / on / off — netsh profil veya NetAdapter radyo."""
     act = (action or "disconnect").strip().lower()
-    if act in {"off", "kes", "kapat"}:
+    if act in {"kes", "disconnect"}:
         act = "disconnect"
-    if act in {"on", "ac", "baglan"}:
+    if act in {"kapat", "disable"}:
+        act = "off"
+    if act in {"baglan"}:
         act = "connect"
+    if act in {"ac", "aç", "enable"}:
+        act = "on"
     if act == "disconnect":
         r = _netsh(["wlan", "disconnect"])
         if not r.get("ok"):
             return r
         return {"ok": True, "wifi": "disconnect"}
+    if act in {"on", "off"}:
+        return _wifi_radio_set(act == "on")
     if act != "connect":
         return _fail("invalid_action", f"Gecersiz wifi eylemi: {action}")
     name = (profile or "").strip()
@@ -1125,9 +1178,10 @@ def bluetooth_control(action: str) -> dict:
         if not r.get("ok"):
             return _fail(
                 "unsupported",
-                r.get("error")
-                or r.get("stderr")
-                or "Bluetooth ayarlanamadi (yonetici gerekebilir)",
+                _admin_err(
+                    r.get("error") or r.get("stderr"),
+                    "Bluetooth ayarlanamadi",
+                ),
             )
     return {"ok": True, "bluetooth": act, "adapters": adapters}
 
@@ -1466,7 +1520,10 @@ def airplane_control(action: str) -> dict:
         if not r.get("ok"):
             return _fail(
                 "unsupported",
-                r.get("error") or r.get("stderr") or "Ucak modu okunamadi (yonetici gerekebilir)",
+                _admin_err(
+                    r.get("error") or r.get("stderr"),
+                    "Ucak modu okunamadi",
+                ),
             )
         raw = (r.get("stdout") or "").strip()
         on = False
@@ -1497,7 +1554,10 @@ def airplane_control(action: str) -> dict:
     if not r.get("ok"):
         return _fail(
             "unsupported",
-            r.get("error") or r.get("stderr") or "Ucak modu icin yonetici gerekebilir",
+            _admin_err(
+                r.get("error") or r.get("stderr"),
+                "Ucak modu yazilamadi",
+            ),
         )
     return {"ok": True, "airplane": act}
 

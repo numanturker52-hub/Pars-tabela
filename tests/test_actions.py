@@ -501,6 +501,23 @@ def test_wifi_control_connect_first_profile(mock_hidden):
 
 
 @patch("agent.tools.actions.run_powershell")
+@patch(
+    "agent.tools.actions.wifi_status",
+    return_value={"ok": True, "connected": True, "adapters": [{"name": "Wi-Fi"}]},
+)
+def test_wifi_control_radio_off(mock_status, mock_ps):
+    from agent.tools.actions import wifi_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = wifi_control("off")
+    assert res["ok"] is True
+    assert res.get("wifi") == "off"
+    cmd = mock_ps.call_args[0][0]
+    assert "Disable-NetAdapter" in cmd
+    assert "Wi-Fi" in cmd
+
+
+@patch("agent.tools.actions.run_powershell")
 def test_bluetooth_control_off(mock_ps):
     from agent.tools.actions import bluetooth_control
 
@@ -755,6 +772,29 @@ def test_sleep_workstation_ok(monkeypatch):
     res = sleep_workstation()
     assert res["ok"] is True
     assert res.get("sleeping") is True
+
+
+def test_hibernate_workstation_ok(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import hibernate_workstation
+
+    seen: list[bool] = []
+
+    class Powr:
+        @staticmethod
+        def SetSuspendState(hibernate, force, disable):
+            seen.append(bool(hibernate))
+            return 1
+
+    class Windll:
+        powrprof = Powr()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = hibernate_workstation()
+    assert res["ok"] is True
+    assert res.get("hibernating") is True
+    assert seen == [True]
 
 
 def test_monitor_off_ok(monkeypatch):

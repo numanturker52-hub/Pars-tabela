@@ -118,17 +118,21 @@ class ThemeArgs(_StrictModel):
 
 
 class WifiControlArgs(_StrictModel):
-    action: Literal["disconnect", "connect"] = "disconnect"
+    action: Literal["disconnect", "connect", "on", "off"] = "disconnect"
     profile: str = ""
 
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
         s = str(v or "disconnect").strip().lower()
-        if s in {"off", "kes", "kapat"}:
+        if s in {"kes", "disconnect"}:
             return "disconnect"
-        if s in {"on", "ac", "baglan"}:
+        if s in {"kapat", "off", "disable"}:
+            return "off"
+        if s in {"baglan", "connect"}:
             return "connect"
+        if s in {"ac", "aç", "on", "enable"}:
+            return "on"
         return s
 
 
@@ -724,6 +728,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "reveal_in_explorer": PathArgs,
     "copy_path_clipboard": PathArgs,
     "sleep_workstation": EmptyArgs,
+    "hibernate_workstation": EmptyArgs,
     "monitor_off": EmptyArgs,
     "shutdown_workstation": EmptyArgs,
     "restart_workstation": EmptyArgs,
@@ -812,7 +817,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "brightness_control": "Ekran parlakligi: up / down / set / get",
     "theme_control": "Windows temasi: dark / light / toggle / get",
     "wifi_status": "Wi-Fi baglanti durumu",
-    "wifi_control": "Wi-Fi: disconnect / connect",
+    "wifi_control": "Wi-Fi: disconnect / connect / on / off (radyo)",
     "bluetooth_control": "Bluetooth: on / off / toggle / get",
     "nightlight_control": "Gece isigi: on / off / toggle / get",
     "focus_control": "Rahatsiz etme (toast kapat): on / off / toggle / get",
@@ -828,6 +833,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "reveal_in_explorer": "Explorer'da dosyayi goster",
     "copy_path_clipboard": "Tam yolu panoya kopyala",
     "sleep_workstation": "Bilgisayari uykuya al",
+    "hibernate_workstation": "Bilgisayari hazirda beklet",
     "monitor_off": "Ekrani kapat",
     "shutdown_workstation": "Bilgisayari kapat (60 sn)",
     "restart_workstation": "Bilgisayari yeniden baslat (60 sn)",

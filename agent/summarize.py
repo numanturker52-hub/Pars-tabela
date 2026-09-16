@@ -251,9 +251,13 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
             lines.append(f"{name} {state}")
-        elif o.get("wifi") in {"disconnect", "connect"}:
+        elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")
+            elif o.get("wifi") == "off":
+                lines.append("Wi-Fi radyo kapalı")
+            elif o.get("wifi") == "on":
+                lines.append("Wi-Fi radyo açık")
             else:
                 extra = f" ({o.get('profile')})" if o.get("profile") else ""
                 lines.append(f"Wi-Fi bağlandı{extra}")
@@ -329,6 +333,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append(f"Yol kopyalandi: {o.get('copied_path')}")
         elif o.get("sleeping"):
             lines.append("Uyku")
+        elif o.get("hibernating"):
+            lines.append("Hazırda bekle")
         elif o.get("shutting_down"):
             lines.append(f"Kapatma: {o.get('delay', 60)} sn (iptal: kapatmayi iptal)")
         elif o.get("restarting"):

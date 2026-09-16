@@ -74,6 +74,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "reveal_in_explorer": actions.reveal_in_explorer,
     "copy_path_clipboard": actions.copy_path_clipboard,
     "sleep_workstation": actions.sleep_workstation,
+    "hibernate_workstation": actions.hibernate_workstation,
     "monitor_off": actions.monitor_off,
     "shutdown_workstation": actions.shutdown_workstation,
     "restart_workstation": actions.restart_workstation,

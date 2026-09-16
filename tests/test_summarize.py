@@ -269,11 +269,13 @@ def test_summarize_theme_wifi():
             {"ok": True, "theme": "dark"},
             {"ok": True, "wifi": "disconnect"},
             {"ok": True, "wifi": "connect", "profile": "EvWifi"},
+            {"ok": True, "wifi": "off"},
         ],
     )
     assert "koyu" in text.lower()
     assert "kesildi" in text.lower()
     assert "EvWifi" in text
+    assert "radyo" in text.lower()
 
 
 def test_summarize_toggles():
@@ -317,6 +319,7 @@ def test_summarize_duplicate_sleep_reveal():
             {"ok": True, "revealed": r"C:\t\a.txt"},
             {"ok": True, "copied_path": r"C:\t\a.txt"},
             {"ok": True, "sleeping": True},
+            {"ok": True, "hibernating": True},
             {"ok": True, "monitor_off": True},
         ],
     )
@@ -324,6 +327,7 @@ def test_summarize_duplicate_sleep_reveal():
     assert "Explorer" in text
     assert "Yol kopyalandi" in text
     assert "Uyku" in text
+    assert "Hazırda" in text or "Hazirda" in text
     assert "Ekran" in text
 
 

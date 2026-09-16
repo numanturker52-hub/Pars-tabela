@@ -444,16 +444,28 @@ def parse_wifi(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if re.match(
         r"(?i)^(?:wifi|wi-fi|wlan)(?:['’]?y[iı])?\s+"
-        r"(?:kapat|kes|baglantisini\s+kes|bağlantısını\s+kes|disconnect)$",
+        r"(?:kes|baglantisini\s+kes|bağlantısını\s+kes|disconnect)$",
         t,
     ):
         return [("wifi_control", {"action": "disconnect"})]
     if re.match(
         r"(?i)^(?:wifi|wi-fi|wlan)(?:['’]?y[iı])?\s+"
-        r"(?:ac|aç|baglan|bağlan|connect)$",
+        r"(?:kapat|radyosunu\s+kapat|disable)$",
+        t,
+    ):
+        return [("wifi_control", {"action": "off"})]
+    if re.match(
+        r"(?i)^(?:wifi|wi-fi|wlan)(?:['’]?y[iı])?\s+"
+        r"(?:baglan|bağlan|connect)$",
         t,
     ):
         return [("wifi_control", {"action": "connect"})]
+    if re.match(
+        r"(?i)^(?:wifi|wi-fi|wlan)(?:['’]?y[iı])?\s+"
+        r"(?:ac|aç|radyosunu\s+ac|radyosunu\s+aç|enable)$",
+        t,
+    ):
+        return [("wifi_control", {"action": "on"})]
     if re.match(r"(?i)^(?:wifi|wi-fi|wlan)(?:\s+durumu)?$", t):
         return [("wifi_status", {})]
     return None
@@ -824,6 +836,12 @@ def parse_power(instruction: str) -> list[tuple[str, dict]] | None:
         t,
     ):
         return [("sleep_workstation", {})]
+    if re.match(
+        r"(?i)^(?:(?:bilgisayar[iı]y[iı]|pc['’]?yi|pc)\s+)?"
+        r"(?:hazirda\s+bekle|hazırda\s+bekle|hibernate)$",
+        t,
+    ):
+        return [("hibernate_workstation", {})]
     if re.match(
         r"(?i)^(?:ekran[iı]|monit[oö]r[uü])\s+(?:kapat|kapa|off)$",
         t,
@@ -2696,7 +2714,7 @@ Ekran ve masaustu:
   pil durumu
   wifi durumu
   sesi kapat / sesi yukselt / sesi kis
-  uyku / ekrani kapat
+  uyku / hazirda bekle / ekrani kapat
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -2828,7 +2846,7 @@ Ses
   • farkli kaydet / kalin yap / italik / alti ciz / oyun cubugu
   • seciliyi sil / yaziyi ortala
   • sonraki sarki / parlakligi arttir / yazdir
-  • karanlik mod / aydinlik mod / wifi kes / wifi baglan
+  • karanlik mod / aydinlik mod / wifi kes / wifi kapat / wifi baglan
   • gece isigi ac/kapat / bluetooth ac/kapat / rahatsiz etme
   • kamerayi kapat / mikrofonu kapat / konumu kapat (izin)
   • pil tasarrufu / yakindan paylas / ucak modu

@@ -175,6 +175,7 @@ class TestParseDirect:
             ("rename_path", {"path": "a.txt", "new_name": "b.txt"}),
         ]
         assert parse_direct("uyku") == [("sleep_workstation", {})]
+        assert parse_direct("hazirda bekle") == [("hibernate_workstation", {})]
         assert parse_direct("ekrani kapat") == [("monitor_off", {})]
         assert parse_direct("kopyala rapor.txt") == [
             ("duplicate_path", {"path": "rapor.txt"}),
@@ -594,6 +595,12 @@ class TestParseDirect:
         ]
         assert parse_direct("wifi kes") == [
             ("wifi_control", {"action": "disconnect"}),
+        ]
+        assert parse_direct("wifi kapat") == [
+            ("wifi_control", {"action": "off"}),
+        ]
+        assert parse_direct("wifi ac") == [
+            ("wifi_control", {"action": "on"}),
         ]
         assert parse_direct("ag ayarlari") == [
             ("open_app", {"target": "ms-settings:network"}),
