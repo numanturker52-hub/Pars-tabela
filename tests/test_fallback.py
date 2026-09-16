@@ -406,6 +406,54 @@ class TestParseDirect:
         assert parse_direct("reddit") == [
             ("open_app", {"target": "https://www.reddit.com"}),
         ]
+        assert parse_direct("windows guvenligi") == [
+            ("open_app", {"target": "ms-settings:windowsdefender"}),
+        ]
+        assert parse_direct("bildirim ayarlari") == [
+            ("open_app", {"target": "ms-settings:notifications"}),
+        ]
+        assert parse_direct("bildirimler") == [("press_keys", {"keys": "win+n"})]
+        assert parse_direct("kolay erisim") == [
+            ("open_app", {"target": "ms-settings:easeofaccess"}),
+        ]
+        assert parse_direct("wifi ayarlari") == [
+            ("open_app", {"target": "ms-settings:network-wifi"}),
+        ]
+        assert parse_direct("wifi kes") == [
+            ("wifi_control", {"action": "disconnect"}),
+        ]
+        assert parse_direct("ag ayarlari") == [
+            ("open_app", {"target": "ms-settings:network"}),
+        ]
+        assert parse_direct("chrome") == [("open_app", {"target": "chrome"})]
+        assert parse_direct("chrome ac") == [("open_app", {"target": "chrome"})]
+        assert parse_direct("chrome kapat") == [
+            ("window_action", {"title": "chrome", "action": "close"}),
+        ]
+        assert parse_direct("uzak masaustu") == [("open_app", {"target": "mstsc"})]
+        assert parse_direct("obs") == [("open_app", {"target": "obs"})]
+        assert parse_direct("karakter haritasi") == [("open_app", {"target": "charmap"})]
+        assert parse_direct("twitch") == [
+            ("open_app", {"target": "https://www.twitch.tv"}),
+        ]
+        assert parse_direct("pinterest") == [
+            ("open_app", {"target": "https://www.pinterest.com"}),
+        ]
+        assert parse_direct("github") == [
+            ("open_app", {"target": "https://github.com"}),
+        ]
+        assert parse_direct("google drive") == [
+            ("open_app", {"target": "https://drive.google.com"}),
+        ]
+        assert parse_direct("drive") == [
+            ("open_app", {"target": "https://drive.google.com"}),
+        ]
+        assert parse_direct("google") == [
+            ("open_app", {"target": "https://www.google.com"}),
+        ]
+        assert parse_direct("guc kullanici menusu") == [
+            ("press_keys", {"keys": "win+x"}),
+        ]
         assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
         assert parse_direct("ayarlar") == [("open_app", {"target": "ms-settings:"})]
         assert parse_direct("harita nedir") == [

@@ -1006,6 +1006,57 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:reddit)(?:\s+(?:ac|aç|open))?$",
         "https://www.reddit.com",
     ),
+    (
+        r"(?i)^(?:windows\s+g[uü]venli[gğ]i|defender|"
+        r"windows\s+defender)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:windowsdefender",
+    ),
+    (
+        r"(?i)^(?:bildirim\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:notifications",
+    ),
+    (
+        r"(?i)^(?:kolay\s+eri[sş]im)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:easeofaccess",
+    ),
+    (
+        r"(?i)^(?:wifi\s+ayarlar[iı]|wi-?fi\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:network-wifi",
+    ),
+    (
+        r"(?i)^(?:chrome|google\s+chrome)(?:\s+(?:ac|aç|open))?$",
+        "chrome",
+    ),
+    (
+        r"(?i)^(?:uzak\s+masa[uü]st[uü]|remote\s+desktop|mstsc)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "mstsc",
+    ),
+    (
+        r"(?i)^(?:obs(?:\s+studio)?)(?:\s+(?:ac|aç|open))?$",
+        "obs",
+    ),
+    (
+        r"(?i)^(?:karakter\s+haritas[iı]|charmap)(?:\s+(?:ac|aç|open))?$",
+        "charmap",
+    ),
+    (
+        r"(?i)^(?:twitch)(?:\s+(?:ac|aç|open))?$",
+        "https://www.twitch.tv",
+    ),
+    (
+        r"(?i)^(?:pinterest)(?:\s+(?:ac|aç|open))?$",
+        "https://www.pinterest.com",
+    ),
+    (
+        r"(?i)^(?:github|git\s+hub)(?:\s+(?:ac|aç|open))?$",
+        "https://github.com",
+    ),
+    (
+        r"(?i)^(?:google\s+drive|drive)(?:\s+(?:ac|aç|open))?$",
+        "https://drive.google.com",
+    ),
 )
 
 
@@ -1198,6 +1249,11 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yeni\s+masa[uü]st[uü])$", "win+ctrl+d"),
         (r"(?i)^(?:sanal\s+masa[uü]st[uü]n[uü]\s+kapat)$", "win+ctrl+f4"),
         (r"(?i)^(?:bildirimler|bildirim\s+merkezi)$", "win+n"),
+        (
+            r"(?i)^(?:guc\s+kullanici\s+menusu|güç\s+kullanıcı\s+menüsü|"
+            r"win\s*\+?\s*x)$",
+            "win+x",
+        ),
         (r"(?i)^(?:widget(?:ler)?|ogeler|öğeler)$", "win+w"),
         (r"(?i)^(?:hizli\s+ayarlar|hızlı\s+ayarlar|eylem\s+merkezi)$", "win+a"),
         (r"(?i)^(?:emoji(?:\s+paneli)?|ifade\s+paneli)$", "win+."),
@@ -2283,6 +2339,9 @@ Program ve sistem
   • baslangic uygulamalari / performans izleyici / msconfig
   • firefox / skype / steam / vlc
   • linkedin / amazon / yemeksepeti / reddit
+  • windows guvenligi / bildirim ayarlari / kolay erisim / wifi ayarlari
+  • chrome / uzak masaustu / obs / karakter haritasi
+  • twitch / pinterest / github / google drive
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2335,6 +2394,7 @@ Ses
   • gece isigi / odak ayarlari / rahatsiz etme
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
   • dil ayarlari / gizlilik / yazicilar / baslangic uygulamalari
+  • windows guvenligi / bildirim ayarlari / kolay erisim
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.43.0] — 2026-09-16
+
+Sesle windows guvenligi, chrome, uzak masaustu ve twitch.
+
+- `ajan windows guvenligi` / `bildirim ayarlari` / `kolay erisim` / `wifi ayarlari`
+- `ajan chrome` / `uzak masaustu` / `obs` / `karakter haritasi`
+- `ajan twitch` / `pinterest` / `github` / `google drive`
+- `ajan guc kullanici menusu` (Win+X)
+
 ## [1.42.0] — 2026-09-16
 
 Sesle dil/gizlilik/yazici ayarlari, firefox ve amazon.
