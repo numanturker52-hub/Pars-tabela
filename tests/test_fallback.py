@@ -973,6 +973,25 @@ class TestParseDirect:
         assert parse_direct("pencere sallama kapat") == [
             ("appearance_control", {"target": "shake", "action": "off"}),
         ]
+        assert parse_direct("yazarken imleci gizle") == [
+            ("pointerfx_control", {"target": "vanish", "action": "on"}),
+        ]
+        assert parse_direct("fare izi kapat") == [
+            ("pointerfx_control", {"target": "trails", "action": "off"}),
+        ]
+        assert parse_direct("baslik rengi") == [
+            ("appearance_control", {"target": "accent", "action": "on"}),
+        ]
+        assert parse_direct("aero peek kapat") == [
+            ("appearance_control", {"target": "peek", "action": "off"}),
+        ]
+        assert parse_direct("otomatik oynatma kapat") == [
+            ("autoplay_control", {"action": "off"}),
+        ]
+        assert parse_direct("oynat") == [("press_keys", {"keys": "space"})]
+        assert parse_direct("onizleme paneli") == [
+            ("explorer_control", {"target": "preview", "action": "on"}),
+        ]
         assert parse_direct("ortala") == [("press_keys", {"keys": "ctrl+e"})]
         assert parse_direct("sola hizala") == [("press_keys", {"keys": "win+left"})]
         assert parse_direct("asagi kaydir") == [("mouse_scroll", {"amount": -5})]

@@ -302,6 +302,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "animation": "Animasyon",
                 "scrollbar": "Kaydırma çubukları",
                 "shake": "Pencere sallama",
+                "peek": "Aero Peek",
+                "accent": "Başlık rengi",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
@@ -358,6 +360,17 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append("Oyun kaydı açık" if o.get("capture") == "on" else "Oyun kaydı kapalı")
         elif o.get("mouseacc") in {"on", "off"}:
             lines.append("Fare ivmesi açık" if o.get("mouseacc") == "on" else "Fare ivmesi kapalı")
+        elif o.get("pointerfx") in {"on", "off"}:
+            names = {"vanish": "Yazarken imleç", "trails": "Fare izi"}
+            name = names.get(str(o.get("target") or ""), "İmleç")
+            state = "açık" if o.get("pointerfx") == "on" else "kapalı"
+            lines.append(f"{name} {state}")
+        elif o.get("autoplay") in {"on", "off"}:
+            lines.append(
+                "Otomatik oynatma açık"
+                if o.get("autoplay") == "on"
+                else "Otomatik oynatma kapalı"
+            )
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

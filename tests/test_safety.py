@@ -171,6 +171,22 @@ class TestNewCapabilityTools:
         assert d_sb.allowed is True and d_sb.needs_confirm is False
         d_sk2 = check_tool("appearance_control", {"target": "shake", "action": "off"}, {})
         assert d_sk2.allowed is True and d_sk2.needs_confirm is False
+        d_vn = check_tool(
+            "pointerfx_control", {"target": "vanish", "action": "on"}, {}
+        )
+        assert d_vn.allowed is True and d_vn.needs_confirm is False
+        d_tr = check_tool(
+            "pointerfx_control", {"target": "trails", "action": "off"}, {}
+        )
+        assert d_tr.allowed is True and d_tr.needs_confirm is False
+        d_ac = check_tool(
+            "appearance_control", {"target": "accent", "action": "on"}, {}
+        )
+        assert d_ac.allowed is True and d_ac.needs_confirm is False
+        d_pk = check_tool("appearance_control", {"target": "peek", "action": "off"}, {})
+        assert d_pk.allowed is True and d_pk.needs_confirm is False
+        d_aply = check_tool("autoplay_control", {"action": "off"}, {})
+        assert d_aply.allowed is True and d_aply.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

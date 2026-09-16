@@ -1039,6 +1039,26 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "shake", "action": "on"})]
     if re.match(rf"(?i)^{shk}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "shake", "action": "on"})]
+    peek = (
+        r"(?:aero\s+peek|pencere\s+peek|g[oö]rev\s+[cç]ubu[gğ]u\s+peek|"
+        r"desktop\s+peek)"
+    )
+    if re.match(rf"(?i)^{peek}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "peek", "action": "off"})]
+    if re.match(rf"(?i)^{peek}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "peek", "action": "on"})]
+    if re.match(rf"(?i)^{peek}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "peek", "action": "on"})]
+    acc = (
+        r"(?:baslik\s+rengi|ba[sş]l[iı]k\s+rengi|"
+        r"baslik\s+[cç]ubugu\s+rengi|title\s+bar\s+(?:color|accent))"
+    )
+    if re.match(rf"(?i)^{acc}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "accent", "action": "off"})]
+    if re.match(rf"(?i)^{acc}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "accent", "action": "on"})]
+    if re.match(rf"(?i)^{acc}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "accent", "action": "on"})]
     return None
 
 
@@ -1282,6 +1302,48 @@ def parse_mouseacc(instruction: str) -> list[tuple[str, dict]] | None:
         return [("mouseacc_control", {"action": "get"})]
     if re.match(rf"(?i)^{acc}$", t):
         return [("mouseacc_control", {"action": "on"})]
+    return None
+
+
+def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    van = (
+        r"(?:yazarken\s+imle[cç]i(?:ni)?\s+gizle|"
+        r"yazarken\s+i[sş]aret[cç]iyi(?:ni)?\s+gizle|"
+        r"hide\s+pointer\s+while\s+typing)"
+    )
+    if re.match(rf"(?i)^{van}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "vanish", "action": "off"})]
+    if re.match(rf"(?i)^{van}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "vanish", "action": "on"})]
+    if re.match(rf"(?i)^{van}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "vanish", "action": "on"})]
+    tr = (
+        r"(?:fare\s+izi(?:ni)?|imle[cç]\s+izi(?:ni)?|"
+        r"pointer\s+trails?)"
+    )
+    if re.match(rf"(?i)^{tr}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "trails", "action": "off"})]
+    if re.match(rf"(?i)^{tr}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "trails", "action": "on"})]
+    if re.match(rf"(?i)^{tr}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "trails", "action": "on"})]
+    return None
+
+
+def parse_autoplay(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    ap = r"(?:otomatik\s+oynatma(?:y[iı])?|autoplay)"
+    if re.match(rf"(?i)^{ap}\s+(?:kapat|kes|kapa)$", t):
+        return [("autoplay_control", {"action": "off"})]
+    if re.match(rf"(?i)^{ap}\s+(?:ac|aç)$", t):
+        return [("autoplay_control", {"action": "on"})]
+    if re.match(rf"(?i)^{ap}(?:\s+durumu)?$", t):
+        return [("autoplay_control", {"action": "on"})]
     return None
 
 
@@ -2880,6 +2942,8 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         parse_touchscreen,
         parse_capture,
         parse_mouseacc,
+        parse_pointerfx,
+        parse_autoplay,
     ):
         got = fn(t)
         if got:
@@ -3167,6 +3231,7 @@ Ekran ve masaustu:
   wifi kota / pencere yapistirma / saat saniyesi
   fare ivmesi / suzme tuslari / onay kutulari
   degistirme tuslari / kaydirma cubuklari / pencere sallama
+  yazarken imleci gizle / fare izi / otomatik oynatma
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -3316,6 +3381,7 @@ Ses
   • wifi kota / pencere yapistirma / saat saniyesi / dokunmatik ekran / oyun kaydi
   • fare ivmesi / suzme tuslari / gorev cubugu birlestir / onay kutulari
   • degistirme tuslari / fare tuslari / gorev cubugunu ortala / kaydirma cubuklari
+  • yazarken imleci gizle / fare izi / baslik rengi / aero peek / otomatik oynatma
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

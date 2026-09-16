@@ -120,6 +120,8 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "touchscreen_control",
         "capture_control",
         "mouseacc_control",
+        "pointerfx_control",
+        "autoplay_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

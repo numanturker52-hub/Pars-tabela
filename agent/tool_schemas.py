@@ -362,7 +362,9 @@ class PowerPlanArgs(_StrictModel):
 
 
 class AppearanceArgs(_StrictModel):
-    target: Literal["transparency", "animation", "scrollbar", "shake"] = "transparency"
+    target: Literal[
+        "transparency", "animation", "scrollbar", "shake", "peek", "accent"
+    ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -377,6 +379,37 @@ class AppearanceArgs(_StrictModel):
             return "scrollbar"
         if s in {"sallama", "shake", "aero"}:
             return "shake"
+        if s in {"peek", "aeropeek"}:
+            return "peek"
+        if s in {"baslik", "title", "accent"}:
+            return "accent"
+        return s
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read", "durum"}:
+            return "get"
+        if s in {"ac", "aç", "enable"}:
+            return "on"
+        if s in {"kapat", "disable"}:
+            return "off"
+        return s
+
+
+class PointerFxArgs(_StrictModel):
+    target: Literal["vanish", "trails"] = "vanish"
+    action: Literal["on", "off", "toggle", "get"] = "get"
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def _target(cls, v: Any) -> str:
+        s = str(v or "vanish").strip().lower()
+        if s in {"imlec", "vanish", "yazarken"}:
+            return "vanish"
+        if s in {"izi", "trails", "iz"}:
+            return "trails"
         return s
 
     @field_validator("action", mode="before")
@@ -886,6 +919,8 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "touchscreen_control": RadioToggleArgs,
     "capture_control": RadioToggleArgs,
     "mouseacc_control": RadioToggleArgs,
+    "pointerfx_control": PointerFxArgs,
+    "autoplay_control": RadioToggleArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -1003,7 +1038,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "touchpad_control": "Dokunmatik pad: on / off / toggle / get",
     "hotspot_control": "Mobil hotspot: on / off / toggle / get (yonetici)",
     "powerplan_control": "Guc plani: balanced / saver / high / get",
-    "appearance_control": "Seffaflik / animasyon / kaydirma / sallama: on/off/toggle/get",
+    "appearance_control": (
+        "Seffaflik / animasyon / kaydirma / sallama / peek / baslik rengi"
+    ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
     "gamemode_control": "Oyun modu: on / off / toggle / get",
@@ -1016,6 +1053,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get",
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
+    "pointerfx_control": "Yazarken imlec / fare izi: vanish / trails + on/off",
+    "autoplay_control": "Otomatik oynatma: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -1114,6 +1153,8 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "touchscreen_control": ["action"],
     "capture_control": ["action"],
     "mouseacc_control": ["action"],
+    "pointerfx_control": ["target"],
+    "autoplay_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

@@ -322,6 +322,11 @@ def test_summarize_toggles():
             {"ok": True, "taskbar": "left", "target": "align"},
             {"ok": True, "appearance": "on", "target": "scrollbar"},
             {"ok": True, "appearance": "off", "target": "shake"},
+            {"ok": True, "pointerfx": "on", "target": "vanish"},
+            {"ok": True, "pointerfx": "off", "target": "trails"},
+            {"ok": True, "appearance": "on", "target": "accent"},
+            {"ok": True, "appearance": "off", "target": "peek"},
+            {"ok": True, "autoplay": "off"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -361,6 +366,11 @@ def test_summarize_toggles():
     assert "hizalandı" in text or "hizalandi" in text
     assert "Kaydırma" in text or "Kaydirma" in text
     assert "sallama" in text.lower()
+    assert "imleç" in text or "imlec" in text.lower()
+    assert "izi" in text.lower()
+    assert "Başlık" in text or "Baslik" in text
+    assert "Peek" in text
+    assert "Otomatik" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

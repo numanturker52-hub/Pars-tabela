@@ -1752,6 +1752,10 @@ SPI_GETMOUSEKEYS = 54
 SPI_SETMOUSEKEYS = 55
 SPI_GETMOUSE = 3
 SPI_SETMOUSE = 4
+SPI_GETMOUSETRAILS = 94
+SPI_SETMOUSETRAILS = 93
+SPI_GETMOUSEVANISH = 0x1020
+SPI_SETMOUSEVANISH = 0x1021
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -2883,14 +2887,17 @@ def _animation_set(on: bool) -> str | None:
 
 
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
+_DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
     "scrollbar": (_A11Y_PANEL, "DynamicScrollbars", 0, 1, False),
     "shake": (_ADV_KEY, "DisallowShaking", 0, 1, True),
+    "peek": (_ADV_KEY, "EnableAeroPeek", 1, 0, True),
+    "accent": (_DWM_KEY, "ColorPrevalence", 1, 0, False),
 }
 
 
 def appearance_control(target: str, action: str = "get") -> dict:
-    """transparency / animation / scrollbar / shake + on/off/toggle/get."""
+    """transparency / animation / scrollbar / shake / peek / accent."""
     tgt = (target or "").strip().lower()
     if tgt in {"seffaflik", "şeffaflık", "seffaf"}:
         tgt = "transparency"
@@ -2900,6 +2907,10 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "scrollbar"
     if tgt in {"sallama", "shake", "aero"}:
         tgt = "shake"
+    if tgt in {"peek", "aeropeek"}:
+        tgt = "peek"
+    if tgt in {"baslik", "title", "accent"}:
+        tgt = "accent"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3431,6 +3442,132 @@ def mouseacc_control(action: str = "get") -> dict:
     if err:
         return _fail("unsupported", err)
     return {"ok": True, "mouseacc": act}
+
+
+def _vanish_get() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        val = ctypes.c_int(0)
+        if not user32.SystemParametersInfoW(SPI_GETMOUSEVANISH, 0, ctypes.byref(val), 0):
+            return None
+        return bool(val.value)
+    except Exception:
+        return None
+
+
+def _vanish_set(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Yazarken imlec yalnizca Windows"
+        if not user32.SystemParametersInfoW(
+            SPI_SETMOUSEVANISH,
+            0,
+            1 if on else 0,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Yazarken imlec yazilamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _trails_get() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        val = ctypes.c_int(0)
+        if not user32.SystemParametersInfoW(SPI_GETMOUSETRAILS, 0, ctypes.byref(val), 0):
+            return None
+        return val.value >= 2
+    except Exception:
+        return None
+
+
+def _trails_set(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Fare izi yalnizca Windows"
+        n = 7 if on else 0
+        if not user32.SystemParametersInfoW(
+            SPI_SETMOUSETRAILS,
+            n,
+            0,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Fare izi yazilamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def pointerfx_control(target: str, action: str = "get") -> dict:
+    """vanish / trails + on/off/toggle/get. fare ivmesi ve fare tuslari ayri."""
+    tgt = (target or "").strip().lower()
+    if tgt in {"imlec", "vanish", "yazarken"}:
+        tgt = "vanish"
+    if tgt in {"izi", "trails", "iz"}:
+        tgt = "trails"
+    act = _radio_act(action)
+    if tgt == "vanish":
+        getter, setter, label = _vanish_get, _vanish_set, "Yazarken imlec"
+    elif tgt == "trails":
+        getter, setter, label = _trails_get, _trails_set, "Fare izi"
+    else:
+        return _fail("invalid_action", f"Gecersiz imlec hedefi: {target}")
+    if act == "get":
+        cur = getter()
+        if cur is None:
+            return _fail("unsupported", f"{label} okunamadi")
+        return {"ok": True, "pointerfx": "on" if cur else "off", "target": tgt}
+    if act == "toggle":
+        cur = getter()
+        if cur is None:
+            return _fail("unsupported", f"{label} okunamadi")
+        act = "off" if cur else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz imlec eylemi: {action}")
+    err = setter(act == "on")
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "pointerfx": act, "target": tgt}
+
+
+_AUTOPLAY_KEY = (
+    r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\AutoplayHandlers"
+)
+
+
+def autoplay_control(action: str = "get") -> dict:
+    """on / off / toggle / get — otomatik oynatma. oynat = bosluk."""
+    act = _radio_act(action)
+    raw = _reg_dword(_AUTOPLAY_KEY, "DisableAutoplay")
+    on = raw != 1
+    if act == "get":
+        return {"ok": True, "autoplay": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz otomatik oynatma eylemi: {action}")
+    r = _reg_set_dword(_AUTOPLAY_KEY, "DisableAutoplay", 0 if act == "on" else 1)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Otomatik oynatma yazilamadi",
+        )
+    return {"ok": True, "autoplay": act}
 
 
 def _gamma_ramps(blue: float, green: float):

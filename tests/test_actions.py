@@ -1103,6 +1103,72 @@ def test_appearance_shake_off(mock_dw, mock_set, mock_refresh):
     assert mock_set.call_args[0][2] == 1
 
 
+@patch("agent.tools.actions._vanish_set")
+@patch("agent.tools.actions._vanish_get", return_value=False)
+def test_pointerfx_vanish_on(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("vanish", "on")
+    assert res["ok"] is True
+    assert res.get("pointerfx") == "on"
+    assert res.get("target") == "vanish"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._trails_set")
+@patch("agent.tools.actions._trails_get", return_value=True)
+def test_pointerfx_trails_off(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("trails", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "trails"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_appearance_accent_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = appearance_control("accent", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "accent"
+    assert mock_set.call_args[0][1] == "ColorPrevalence"
+    assert mock_set.call_args[0][2] == 1
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_appearance_peek_off(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = appearance_control("peek", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "peek"
+    assert mock_set.call_args[0][1] == "EnableAeroPeek"
+    assert mock_set.call_args[0][2] == 0
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_autoplay_control_off(mock_dw, mock_set):
+    from agent.tools.actions import autoplay_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = autoplay_control("off")
+    assert res["ok"] is True
+    assert res.get("autoplay") == "off"
+    assert mock_set.call_args[0][1] == "DisableAutoplay"
+    assert mock_set.call_args[0][2] == 1
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

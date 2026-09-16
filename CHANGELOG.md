@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.60.0] — 2026-09-16
+
+Yazarken imlec, fare izi, baslik rengi, Aero Peek ve otomatik oynatma.
+
+- `ajan yazarken imleci gizle` / `kapat` — `gorev cubugunu gizle` ayri
+- `ajan fare izi` / `kapat` — `fare ivmesi`, `fare tuslari`, `izle` ayri
+- `ajan baslik rengi` / `kapat` — `renk filtresi` ayri
+- `ajan aero peek kapat` — `onizleme paneli` ayri
+- `ajan otomatik oynatma kapat` — `oynat` bosluk kalir
+
 ## [1.59.0] — 2026-09-16
 
 Degistirme tuslari, fare tuslari, gorev cubugu hizasi, kaydirma cubuklari ve pencere sallama.

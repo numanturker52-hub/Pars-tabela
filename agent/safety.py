@@ -242,6 +242,8 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "touchscreen_control",
         "capture_control",
         "mouseacc_control",
+        "pointerfx_control",
+        "autoplay_control",
         "volume_control",
         "media_control",
         "brightness_control",
