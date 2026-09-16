@@ -795,6 +795,60 @@ def test_appearance_animation_off(mock_get, mock_set):
     mock_set.assert_called_once_with(False)
 
 
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_notification_control_off(mock_dw, mock_set):
+    from agent.tools.actions import notification_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = notification_control("off")
+    assert res["ok"] is True
+    assert res.get("notifications") == "off"
+    mock_set.assert_called_once_with(
+        r"HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications",
+        "ToastEnabled",
+        0,
+    )
+
+
+@patch("agent.tools.actions._idle_apply")
+def test_idle_control_never(mock_apply):
+    from agent.tools.actions import idle_control
+
+    mock_apply.return_value = {"ok": True, "stdout": ""}
+    res = idle_control("display", "never")
+    assert res["ok"] is True
+    assert res.get("idle") == "never"
+    mock_apply.assert_called_once_with("SUB_VIDEO", "VIDEOIDLE", 0)
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_gamemode_control_on(mock_dw, mock_set):
+    from agent.tools.actions import gamemode_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = gamemode_control("on")
+    assert res["ok"] is True
+    assert res.get("gamemode") == "on"
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_snippingkey_control_on(mock_dw, mock_set):
+    from agent.tools.actions import snippingkey_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = snippingkey_control("on")
+    assert res["ok"] is True
+    assert res.get("snippingkey") == "on"
+    mock_set.assert_called_once_with(
+        r"HKCU:\Control Panel\Keyboard",
+        "PrintScreenKey",
+        1,
+    )
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

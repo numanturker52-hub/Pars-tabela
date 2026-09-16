@@ -923,6 +923,96 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_notifications(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    if re.search(r"(?i)goster|göster", t):
+        return None
+    note = r"(?:(?:windows\s+)?bildirim(?:ler[iı])?)"
+    if re.match(rf"(?i)^{note}\s+(?:kapat|kes|kapa)$", t):
+        return [("notification_control", {"action": "off"})]
+    if re.match(rf"(?i)^{note}\s+(?:ac|aç)$", t):
+        return [("notification_control", {"action": "on"})]
+    if re.match(rf"(?i)^{note}\s+durumu$", t):
+        return [("notification_control", {"action": "get"})]
+    return None
+
+
+def parse_idle(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    if re.match(
+        r"(?i)^(?:ekran(?:[iı])?\s+kapanmas[iı]n|"
+        r"ekran(?:[iı])?\s+a[cç][iı]k\s+tut|"
+        r"monit[oö]r(?:[uü])?\s+a[cç][iı]k\s+tut|"
+        r"ekran(?:[iı])?\s+kapatma|"
+        r"ekran(?:[iı])?\s+uyutma)$",
+        t,
+    ):
+        return [("idle_control", {"target": "display", "action": "never"})]
+    if re.match(
+        r"(?i)^(?:varsay[iı]lan\s+ekran\s+zaman\s+as[iı]m[iı]|"
+        r"ekran\s+zaman\s+as[iı]m[iı]\s+(?:ac|aç))$",
+        t,
+    ):
+        return [("idle_control", {"target": "display", "action": "default"})]
+    if re.match(r"(?i)^ekran\s+zaman\s+as[iı]m[iı](?:\s+durumu)?$", t):
+        return [("idle_control", {"target": "display", "action": "get"})]
+    if re.match(
+        r"(?i)^(?:bilgisayar\s+uyumas[iı]n|pc\s+uyumas[iı]n|"
+        r"asla\s+uyuma|uyku\s+kapanmas[iı]n)$",
+        t,
+    ):
+        return [("idle_control", {"target": "sleep", "action": "never"})]
+    if re.match(
+        r"(?i)^(?:varsay[iı]lan\s+uyku\s+zaman\s+as[iı]m[iı]|"
+        r"uyku\s+zaman\s+as[iı]m[iı]\s+(?:ac|aç))$",
+        t,
+    ):
+        return [("idle_control", {"target": "sleep", "action": "default"})]
+    if re.match(r"(?i)^uyku\s+zaman\s+as[iı]m[iı](?:\s+durumu)?$", t):
+        return [("idle_control", {"target": "sleep", "action": "get"})]
+    return None
+
+
+def parse_gamemode(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    gm = r"(?:oyun\s+modu(?:nu)?|game\s+mode)"
+    if re.match(rf"(?i)^{gm}\s+(?:kapat|kes|kapa)$", t):
+        return [("gamemode_control", {"action": "off"})]
+    if re.match(rf"(?i)^{gm}\s+(?:ac|aç)$", t):
+        return [("gamemode_control", {"action": "on"})]
+    if re.match(rf"(?i)^{gm}\s+durumu$", t):
+        return [("gamemode_control", {"action": "get"})]
+    if re.match(rf"(?i)^{gm}$", t):
+        return [("gamemode_control", {"action": "on"})]
+    return None
+
+
+def parse_snippingkey(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    key = (
+        r"(?:print\s*screen(?:\s+tu[sş]u)?(?:\s+kesme(?:\s+arac[iı])?)?|"
+        r"ekran\s+al[iı]nt[iı]s[iı]\s+tu[sş]u|"
+        r"print\s*screen\s+k[iı]rpma)"
+    )
+    if re.match(rf"(?i)^{key}\s+(?:kapat|kes|kapa)$", t):
+        return [("snippingkey_control", {"action": "off"})]
+    if re.match(rf"(?i)^{key}\s+(?:ac|aç)$", t):
+        return [("snippingkey_control", {"action": "on"})]
+    if re.match(rf"(?i)^{key}\s+durumu$", t):
+        return [("snippingkey_control", {"action": "get"})]
+    if re.match(rf"(?i)^{key}$", t):
+        return [("snippingkey_control", {"action": "on"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -2505,6 +2595,10 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         parse_hotspot,
         parse_powerplan,
         parse_appearance,
+        parse_notifications,
+        parse_idle,
+        parse_gamemode,
+        parse_snippingkey,
     ):
         got = fn(t)
         if got:
@@ -2787,6 +2881,7 @@ Ekran ve masaustu:
   wifi durumu
   sesi kapat / sesi yukselt / sesi kis
   uyku / hazirda bekle / ekrani kapat
+  bildirimleri kapat / ekran kapanmasin / oyun modu
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -2931,6 +3026,7 @@ Ses
   • yalniz bu ekran / ekrani kopyala / ekrani genislet / ikinci ekran
   • hoparlor / kulaklik — projeksiyon Win+P kalir
   • dokunmatik pad / mobil hotspot / yuksek performans / seffaflik
+  • bildirimleri kapat / ekran kapanmasin / oyun modu / print screen kesme
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

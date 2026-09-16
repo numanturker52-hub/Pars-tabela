@@ -287,6 +287,28 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
             lines.append(f"{name} {state}")
+        elif o.get("notifications") in {"on", "off"}:
+            lines.append(
+                "Bildirimler açık" if o.get("notifications") == "on" else "Bildirimler kapalı"
+            )
+        elif o.get("idle") in {"never", "timed"}:
+            who = "Ekran" if o.get("target") == "display" else "Uyku"
+            if o.get("idle") == "never":
+                lines.append(f"{who} kapanmaz")
+            else:
+                sec = int(o.get("seconds") or 0)
+                if sec >= 60 and sec % 60 == 0:
+                    lines.append(f"{who} {sec // 60} dk sonra")
+                else:
+                    lines.append(f"{who} {sec} sn sonra")
+        elif o.get("gamemode") in {"on", "off"}:
+            lines.append("Oyun modu açık" if o.get("gamemode") == "on" else "Oyun modu kapalı")
+        elif o.get("snippingkey") in {"on", "off"}:
+            lines.append(
+                "Print Screen kesme açık"
+                if o.get("snippingkey") == "on"
+                else "Print Screen kesme kapalı"
+            )
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

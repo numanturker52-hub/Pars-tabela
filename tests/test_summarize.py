@@ -300,6 +300,10 @@ def test_summarize_toggles():
             {"ok": True, "hotspot": "on"},
             {"ok": True, "powerplan": "high"},
             {"ok": True, "appearance": "off", "target": "transparency"},
+            {"ok": True, "notifications": "off"},
+            {"ok": True, "idle": "never", "target": "display", "seconds": 0},
+            {"ok": True, "gamemode": "on"},
+            {"ok": True, "snippingkey": "on"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -320,6 +324,10 @@ def test_summarize_toggles():
     assert "Hotspot" in text
     assert "performans" in text.lower()
     assert "Şeffaflık" in text or "Seffaflik" in text or "şeffaf" in text.lower()
+    assert "Bildirim" in text
+    assert "kapanmaz" in text
+    assert "Oyun" in text
+    assert "Print Screen" in text or "Kesme" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

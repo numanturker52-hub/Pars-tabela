@@ -107,6 +107,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `display_control` — DisplaySwitch internal/clone/extend/external. `projeksiyon` Win+P kalir.
 - `touchpad_control` / `hotspot_control` / `powerplan_control` / `appearance_control` — pad, hotspot (HKLM), powercfg sema, seffaflik+animasyon. `pil tasarrufu` ve `fare ayarlari` ayri kalir.
 - `parse_direct` kontrol parserlari sirali tablo (`goster` list_dir oncesi).
+- `notification_control` / `idle_control` / `gamemode_control` / `snippingkey_control` — toast anahtari, ekran/uyku zaman asimi, oyun modu, Print Screen kesme. `bildirimler` Win+N, `ekrani kapat` anlik, `oyun cubugu` Win+G, `kesit al` Win+Shift+S kalir.
 
 ### Bildirim ve oturum acilisi
 

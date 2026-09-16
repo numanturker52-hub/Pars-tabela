@@ -849,6 +849,26 @@ class TestParseDirect:
         assert parse_direct("animasyonlari kapat") == [
             ("appearance_control", {"target": "animation", "action": "off"}),
         ]
+        assert parse_direct("bildirimleri kapat") == [
+            ("notification_control", {"action": "off"}),
+        ]
+        assert parse_direct("ekran kapanmasin") == [
+            ("idle_control", {"target": "display", "action": "never"}),
+        ]
+        assert parse_direct("asla uyuma") == [
+            ("idle_control", {"target": "sleep", "action": "never"}),
+        ]
+        assert parse_direct("oyun modu") == [
+            ("gamemode_control", {"action": "on"}),
+        ]
+        assert parse_direct("print screen kesme araci") == [
+            ("snippingkey_control", {"action": "on"}),
+        ]
+        assert parse_direct("bildirimler") == [("press_keys", {"keys": "win+n"})]
+        assert parse_direct("ekrani kapat") == [("monitor_off", {})]
+        assert parse_direct("uyku") == [("sleep_workstation", {})]
+        assert parse_direct("oyun cubugu") == [("press_keys", {"keys": "win+g"})]
+        assert parse_direct("kesit al") == [("press_keys", {"keys": "win+shift+s"})]
         assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"}),

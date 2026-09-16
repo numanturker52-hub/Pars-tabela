@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.55.0] — 2026-09-16
+
+Sesle bildirim anahtari, ekran/uyku zaman asimi, oyun modu ve Print Screen kesme.
+
+- `ajan bildirimleri kapat` / `ac` — `bildirimler` Win+N, `rahatsiz etme` ayri, `bildirim ayarlari` sayfa
+- `ajan ekran kapanmasin` / `ekrani acik tut`; `ekran zaman asimi ac` 10 dk; `ekrani kapat` anlik kalir
+- `ajan asla uyuma` / `uyku zaman asimi ac` — `uyku` komutu ayri
+- `ajan oyun modu` / `oyun modu kapat` — `oyun cubugu` Win+G kalir
+- `ajan print screen kesme araci` — `kesit al` Win+Shift+S kalir
+
 ## [1.54.0] — 2026-09-16
 
 Dokunmatik pad, hotspot, guc plani, seffaflik ve parse tablosu.

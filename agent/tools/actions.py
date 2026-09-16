@@ -1623,6 +1623,15 @@ def _reg_dword(path: str, name: str) -> int | None:
         return None
 
 
+def _reg_set_dword(path: str, name: str, value: int) -> dict:
+    created = run_powershell(f"New-Item -Path '{path}' -Force")
+    if not created.get("ok"):
+        return created
+    return run_powershell(
+        f"Set-ItemProperty -Path '{path}' -Name '{name}' -Value {int(value)}"
+    )
+
+
 def explorer_control(target: str, action: str = "get") -> dict:
     """on / off / toggle / get — gizli dosya, uzanti, masaustu simge, Win+V pano."""
     tgt = _explorer_target(target)
@@ -2580,6 +2589,161 @@ def appearance_control(target: str, action: str = "get") -> dict:
     if err:
         return _fail("unsupported", err)
     return {"ok": True, "appearance": act, "target": tgt}
+
+
+_NOTIFY_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications"
+_GAMEBAR_KEY = r"HKCU:\Software\Microsoft\GameBar"
+_SNIP_KEY = r"HKCU:\Control Panel\Keyboard"
+_IDLE_DEFAULT_SEC = 600
+_IDLE_SETTINGS = {
+    "display": ("SUB_VIDEO", "VIDEOIDLE"),
+    "sleep": ("SUB_SLEEP", "STANDBYIDLE"),
+}
+
+
+def notification_control(action: str = "get") -> dict:
+    """on / off / toggle / get — Windows toast (ToastEnabled). rahatsiz etme ayri."""
+    act = _radio_act(action)
+    cur = _reg_dword(_NOTIFY_KEY, "ToastEnabled")
+    on = True if cur is None else bool(cur)
+    if act == "get":
+        return {"ok": True, "notifications": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz bildirim eylemi: {action}")
+    r = _reg_set_dword(_NOTIFY_KEY, "ToastEnabled", 1 if act == "on" else 0)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Bildirimler yazilamadi",
+        )
+    return {"ok": True, "notifications": act}
+
+
+def _idle_seconds(subgroup: str, setting: str) -> int | None:
+    q = _powercfg(["/q", "SCHEME_CURRENT", subgroup, setting])
+    if not q.get("ok"):
+        return None
+    vals: list[int] = []
+    for line in str(q.get("stdout") or "").splitlines():
+        low = line.lower()
+        if "index" not in low and "dizin" not in low:
+            continue
+        m = re.search(r"0x([0-9a-f]+)", line, re.I)
+        if m:
+            vals.append(int(m.group(1), 16))
+    if vals:
+        return vals[0]
+    return None
+
+
+def _idle_apply(subgroup: str, setting: str, seconds: int) -> dict:
+    ac = _powercfg(
+        ["/setacvalueindex", "SCHEME_CURRENT", subgroup, setting, str(seconds)]
+    )
+    if not ac.get("ok"):
+        return ac
+    dc = _powercfg(
+        ["/setdcvalueindex", "SCHEME_CURRENT", subgroup, setting, str(seconds)]
+    )
+    if not dc.get("ok"):
+        return dc
+    return _powercfg(["/setactive", "SCHEME_CURRENT"])
+
+
+def idle_control(target: str = "display", action: str = "get") -> dict:
+    """never / default / get — ekran veya uyku zaman asimi (powercfg)."""
+    tgt = (target or "display").strip().lower()
+    aliases = {
+        "ekran": "display",
+        "monitor": "display",
+        "monitör": "display",
+        "video": "display",
+        "uyku": "sleep",
+        "bekleme": "sleep",
+    }
+    tgt = aliases.get(tgt, tgt)
+    pair = _IDLE_SETTINGS.get(tgt)
+    if pair is None:
+        return _fail("invalid_action", f"Gecersiz zaman asimi hedefi: {target}")
+    subgroup, setting = pair
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"on", "ac", "aç", "none", "0"}:
+        act = "never"
+    if act in {"off", "kapat", "timed"}:
+        act = "default"
+    if act == "get":
+        sec = _idle_seconds(subgroup, setting)
+        if sec is None:
+            return _fail("unsupported", "Zaman asimi okunamadi")
+        kind = "never" if sec == 0 else "timed"
+        return {"ok": True, "idle": kind, "target": tgt, "seconds": sec}
+    if act == "never":
+        seconds = 0
+    elif act == "default":
+        seconds = _IDLE_DEFAULT_SEC
+    else:
+        return _fail("invalid_action", f"Gecersiz zaman asimi eylemi: {action}")
+    r = _idle_apply(subgroup, setting, seconds)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Zaman asimi yazilamadi",
+        )
+    kind = "never" if seconds == 0 else "timed"
+    return {"ok": True, "idle": kind, "target": tgt, "seconds": seconds}
+
+
+def gamemode_control(action: str = "get") -> dict:
+    """on / off / toggle / get — Windows oyun modu (GameBar)."""
+    act = _radio_act(action)
+    cur = _reg_dword(_GAMEBAR_KEY, "AutoGameModeEnabled")
+    if cur is None:
+        cur = _reg_dword(_GAMEBAR_KEY, "AllowAutoGameMode")
+    on = True if cur is None else bool(cur)
+    if act == "get":
+        return {"ok": True, "gamemode": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz oyun modu eylemi: {action}")
+    value = 1 if act == "on" else 0
+    r = _reg_set_dword(_GAMEBAR_KEY, "AllowAutoGameMode", value)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Oyun modu yazilamadi",
+        )
+    r2 = _reg_set_dword(_GAMEBAR_KEY, "AutoGameModeEnabled", value)
+    if not r2.get("ok"):
+        return _fail(
+            "unsupported",
+            r2.get("error") or r2.get("stderr") or "Oyun modu yazilamadi",
+        )
+    return {"ok": True, "gamemode": act}
+
+
+def snippingkey_control(action: str = "get") -> dict:
+    """on / off / toggle / get — Print Screen kesme aracini acar."""
+    act = _radio_act(action)
+    cur = _reg_dword(_SNIP_KEY, "PrintScreenKey")
+    on = bool(cur)
+    if act == "get":
+        return {"ok": True, "snippingkey": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz print screen eylemi: {action}")
+    r = _reg_set_dword(_SNIP_KEY, "PrintScreenKey", 1 if act == "on" else 0)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Print Screen yazilamadi",
+        )
+    return {"ok": True, "snippingkey": act}
 
 
 def _gamma_ramps(blue: float, green: float):

@@ -121,6 +121,14 @@ class TestNewCapabilityTools:
         assert d_pp.allowed is True and d_pp.needs_confirm is False
         d_ap = check_tool("appearance_control", {"target": "transparency", "action": "off"}, {})
         assert d_ap.allowed is True and d_ap.needs_confirm is False
+        d_nt = check_tool("notification_control", {"action": "off"}, {})
+        assert d_nt.allowed is True and d_nt.needs_confirm is False
+        d_id = check_tool("idle_control", {"target": "display", "action": "never"}, {})
+        assert d_id.allowed is True and d_id.needs_confirm is False
+        d_gm = check_tool("gamemode_control", {"action": "on"}, {})
+        assert d_gm.allowed is True and d_gm.needs_confirm is False
+        d_sk = check_tool("snippingkey_control", {"action": "on"}, {})
+        assert d_sk.allowed is True and d_sk.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})
