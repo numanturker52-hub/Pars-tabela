@@ -332,6 +332,11 @@ def test_summarize_toggles():
             {"ok": True, "appearance": "on", "target": "drag"},
             {"ok": True, "explorer": "on", "target": "launch"},
             {"ok": True, "taskbar": "on", "target": "endtask"},
+            {"ok": True, "pointerfx": "on", "target": "clicklock"},
+            {"ok": True, "pointerfx": "off", "target": "swap"},
+            {"ok": True, "pointerfx": "on", "target": "reverse"},
+            {"ok": True, "explorer": "on", "target": "superhidden"},
+            {"ok": True, "taskbar": "off", "target": "copilot"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -381,6 +386,11 @@ def test_summarize_toggles():
     assert "Sürükle" in text or "Surukle" in text
     assert "Bu PC" in text
     assert "sonlandır" in text or "sonlandir" in text
+    assert "Tıklama" in text or "Tiklama" in text
+    assert "Solak" in text
+    assert "Doğal" in text or "Dogal" in text
+    assert "Sistem dosya" in text
+    assert "Copilot" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

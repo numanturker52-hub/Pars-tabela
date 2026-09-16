@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.62.0] — 2026-09-16
+
+Tiklama kilidi, solak fare, dogal kaydirma, sistem dosyalari ve Copilot dugmesi.
+
+- `ajan tiklama kilidi` / `kapat` — `tikla` tiklama kalir
+- `ajan solak fare` / `kapat` — `fare tuslari` ve `degistirme tuslari` ayri
+- `ajan dogal kaydirma` / `kapat` — `asagi kaydir` ve `arka pencerede kaydir` ayri
+- `ajan sistem dosyalari` / `gizle` — `gizli dosyalar` ve `sistem bilgisi` ayri
+- `ajan copilot dugmesi kapat` — `copilot` site kalir
+
 ## [1.61.0] — 2026-09-16
 
 Mono ses, arka pencerede kaydirma, suruklerken icerik, gezgin Bu PC ve gorev cubugunda sonlandir.

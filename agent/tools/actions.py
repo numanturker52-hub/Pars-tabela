@@ -1573,6 +1573,7 @@ _EXPLORER_TOGGLES = {
     "compact": (_ADV_KEY, "UseCompactMode", 1, 0),
     "checkbox": (_ADV_KEY, "AutoCheckSelect", 1, 0),
     "launch": (_ADV_KEY, "LaunchTo", 1, 2),
+    "superhidden": (_ADV_KEY, "ShowSuperHidden", 1, 0),
 }
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
@@ -1614,6 +1615,10 @@ def _explorer_target(target: str) -> str | None:
         "launch": "launch",
         "bupc": "launch",
         "thispc": "launch",
+        "superhidden": "superhidden",
+        "sistem": "superhidden",
+        "korumali": "superhidden",
+        "protected": "superhidden",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview":
@@ -1686,7 +1691,7 @@ def _preview_pane_set(on: bool) -> str | None:
 
 
 def explorer_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onizleme, onay, bu pc."""
+    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onay, bu pc."""
     tgt = _explorer_target(target)
     if tgt is None:
         return _fail("invalid_action", f"Gecersiz gezgin hedefi: {target}")
@@ -1760,6 +1765,10 @@ SPI_GETMOUSETRAILS = 94
 SPI_SETMOUSETRAILS = 93
 SPI_GETMOUSEVANISH = 0x1020
 SPI_SETMOUSEVANISH = 0x1021
+SPI_GETMOUSECLICKLOCK = 0x101E
+SPI_SETMOUSECLICKLOCK = 0x101F
+SPI_MOUSEBUTTONSWAP = 0x0021
+SM_SWAPBUTTON = 23
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -2195,6 +2204,7 @@ _TASKBAR_TOGGLES = {
     "search": ("SearchboxTaskbarMode", 2, 0),
     "taskview": ("ShowTaskViewButton", 1, 0),
     "endtask": ("TaskbarDeveloperSettings", 1, 0),
+    "copilot": ("ShowCopilotButton", 1, 0),
 }
 
 
@@ -2434,7 +2444,7 @@ def _taskbar_autohide_set(on: bool) -> str | None:
 
 
 def taskbar_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizle, widget, arama, gorev gorunumu, birlestir, hizala, bitir."""
+    """on / off / toggle / get — gizle, widget, arama, birlestir, hizala, bitir."""
     tgt = (target or "").strip().lower()
     aliases = {
         "gizle": "autohide",
@@ -2449,6 +2459,8 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "hizala": "align",
         "endtask": "endtask",
         "sonlandir": "endtask",
+        "copilot": "copilot",
+        "copilotbtn": "copilot",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -3523,8 +3535,78 @@ def _trails_set(on: bool) -> str | None:
         return str(e)
 
 
+def _clicklock_get() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        val = ctypes.c_int(0)
+        if not user32.SystemParametersInfoW(
+            SPI_GETMOUSECLICKLOCK, 0, ctypes.byref(val), 0
+        ):
+            return None
+        return bool(val.value)
+    except Exception:
+        return None
+
+
+def _clicklock_set(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Tiklama kilidi yalnizca Windows"
+        if not user32.SystemParametersInfoW(
+            SPI_SETMOUSECLICKLOCK,
+            1 if on else 0,
+            0,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Tiklama kilidi yazilamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _swap_get() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        val = ctypes.c_int(0)
+        if user32.SystemParametersInfoW(SPI_MOUSEBUTTONSWAP, 0, ctypes.byref(val), 0):
+            return bool(val.value)
+        return bool(user32.GetSystemMetrics(SM_SWAPBUTTON))
+    except Exception:
+        return None
+
+
+def _swap_set(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Solak fare yalnizca Windows"
+        if not user32.SystemParametersInfoW(
+            SPI_MOUSEBUTTONSWAP,
+            1 if on else 0,
+            0,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Solak fare yazilamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
 def pointerfx_control(target: str, action: str = "get") -> dict:
-    """vanish / trails / inactive + on/off/toggle/get. fare ivmesi ayri."""
+    """vanish / trails / inactive / clicklock / swap / reverse. fare ivmesi ayri."""
     tgt = (target or "").strip().lower()
     if tgt in {"imlec", "vanish", "yazarken"}:
         tgt = "vanish"
@@ -3532,11 +3614,21 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         tgt = "trails"
     if tgt in {"inactive", "wheel", "arka"}:
         tgt = "inactive"
+    if tgt in {"clicklock", "tiklama"}:
+        tgt = "clicklock"
+    if tgt in {"swap", "solak", "buttons"}:
+        tgt = "swap"
+    if tgt in {"reverse", "ters", "dogal"}:
+        tgt = "reverse"
     act = _radio_act(action)
     if tgt == "vanish":
         getter, setter, label = _vanish_get, _vanish_set, "Yazarken imlec"
     elif tgt == "trails":
         getter, setter, label = _trails_get, _trails_set, "Fare izi"
+    elif tgt == "clicklock":
+        getter, setter, label = _clicklock_get, _clicklock_set, "Tiklama kilidi"
+    elif tgt == "swap":
+        getter, setter, label = _swap_get, _swap_set, "Solak fare"
     elif tgt == "inactive":
         raw = _reg_dword(_SNAP_DESK, "MouseWheelRouting")
         shown = True if raw is None else raw == 2
@@ -3551,6 +3643,22 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
             return _fail(
                 "unsupported",
                 r.get("error") or r.get("stderr") or "Arka pencere kaydirma yazilamadi",
+            )
+        return {"ok": True, "pointerfx": act, "target": tgt}
+    elif tgt == "reverse":
+        raw = _reg_dword(_SNAP_DESK, "FlipFlopWheel")
+        shown = raw == 1
+        if act == "get":
+            return {"ok": True, "pointerfx": "on" if shown else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if shown else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz imlec eylemi: {action}")
+        r = _reg_set_dword(_SNAP_DESK, "FlipFlopWheel", 1 if act == "on" else 0)
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Dogal kaydirma yazilamadi",
             )
         return {"ok": True, "pointerfx": act, "target": tgt}
     else:

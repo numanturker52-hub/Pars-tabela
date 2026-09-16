@@ -1243,6 +1243,77 @@ def test_taskbar_endtask_on(mock_ps, mock_refresh):
     assert any("TaskbarDeveloperSettings" in c and "1" in c for c in cmds)
 
 
+@patch("agent.tools.actions._clicklock_set")
+@patch("agent.tools.actions._clicklock_get", return_value=False)
+def test_pointerfx_clicklock_on(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("clicklock", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "clicklock"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._swap_set")
+@patch("agent.tools.actions._swap_get", return_value=True)
+def test_pointerfx_swap_off(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("swap", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "swap"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_pointerfx_reverse_on(mock_dw, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = pointerfx_control("reverse", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "reverse"
+    assert mock_set.call_args[0][1] == "FlipFlopWheel"
+    assert mock_set.call_args[0][2] == 1
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_superhidden_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ShowSuperHidden": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("superhidden", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "superhidden"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ShowSuperHidden" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_taskbar_copilot_off(mock_ps, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ShowCopilotButton": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = taskbar_control("copilot", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "copilot"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ShowCopilotButton" in c and "0" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

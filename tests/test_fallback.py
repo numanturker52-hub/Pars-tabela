@@ -1006,6 +1006,31 @@ class TestParseDirect:
         assert parse_direct("gorev cubugunda bitir") == [
             ("taskbar_control", {"target": "endtask", "action": "on"}),
         ]
+        assert parse_direct("tiklama kilidi") == [
+            ("pointerfx_control", {"target": "clicklock", "action": "on"}),
+        ]
+        assert parse_direct("solak fare kapat") == [
+            ("pointerfx_control", {"target": "swap", "action": "off"}),
+        ]
+        assert parse_direct("dogal kaydirma") == [
+            ("pointerfx_control", {"target": "reverse", "action": "on"}),
+        ]
+        assert parse_direct("sistem dosyalari") == [
+            ("explorer_control", {"target": "superhidden", "action": "on"}),
+        ]
+        assert parse_direct("copilot dugmesi kapat") == [
+            ("taskbar_control", {"target": "copilot", "action": "off"}),
+        ]
+        assert parse_direct("copilot") == [
+            ("open_app", {"target": "https://copilot.microsoft.com"}),
+        ]
+        assert parse_direct("gizli dosyalari goster") == [
+            ("explorer_control", {"target": "hidden", "action": "on"}),
+        ]
+        assert parse_direct("sistem bilgisi") == [("system_info", {})]
+        assert parse_direct("fare tuslari kapat") == [
+            ("accessibility_control", {"target": "mousekeys", "action": "off"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

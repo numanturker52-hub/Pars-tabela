@@ -191,6 +191,7 @@ class ExplorerArgs(_StrictModel):
         "preview",
         "checkbox",
         "launch",
+        "superhidden",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -214,6 +215,8 @@ class ExplorerArgs(_StrictModel):
             return "checkbox"
         if s in {"launch", "bupc", "thispc", "hizlierisim"}:
             return "launch"
+        if s in {"superhidden", "sistem", "korumali", "protected"}:
+            return "superhidden"
         return s
 
     @field_validator("action", mode="before")
@@ -279,7 +282,14 @@ class AccessArgs(_StrictModel):
 
 class TaskbarArgs(_StrictModel):
     target: Literal[
-        "autohide", "widgets", "search", "taskview", "combine", "align", "endtask"
+        "autohide",
+        "widgets",
+        "search",
+        "taskview",
+        "combine",
+        "align",
+        "endtask",
+        "copilot",
     ] = "autohide"
     action: Literal["on", "off", "toggle", "get", "left", "center"] = "get"
 
@@ -301,6 +311,8 @@ class TaskbarArgs(_StrictModel):
             return "align"
         if s in {"endtask", "sonlandir", "end-task"}:
             return "endtask"
+        if s in {"copilot", "copilotbtn", "copilot-button"}:
+            return "copilot"
         return s
 
     @field_validator("action", mode="before")
@@ -418,7 +430,14 @@ class AppearanceArgs(_StrictModel):
 
 
 class PointerFxArgs(_StrictModel):
-    target: Literal["vanish", "trails", "inactive"] = "vanish"
+    target: Literal[
+        "vanish",
+        "trails",
+        "inactive",
+        "clicklock",
+        "swap",
+        "reverse",
+    ] = "vanish"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -431,6 +450,12 @@ class PointerFxArgs(_StrictModel):
             return "trails"
         if s in {"inactive", "wheel", "arka"}:
             return "inactive"
+        if s in {"clicklock", "tiklama"}:
+            return "clicklock"
+        if s in {"swap", "solak", "buttons"}:
+            return "swap"
+        if s in {"reverse", "ters", "dogal"}:
+            return "reverse"
         return s
 
     @field_validator("action", mode="before")
@@ -1075,7 +1100,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get",
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
-    "pointerfx_control": "Yazarken imlec / fare izi / arka pencere kaydirma",
+    "pointerfx_control": "Imlec: vanish / iz / arka kaydir / tiklama kilidi / solak / ters",
     "autoplay_control": "Otomatik oynatma: on / off / toggle / get",
     "mono_control": "Mono ses: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",

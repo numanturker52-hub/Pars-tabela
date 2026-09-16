@@ -755,6 +755,18 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
     )
     if re.match(rf"(?i)^{qa}$", t):
         return [("explorer_control", {"target": "launch", "action": "off"})]
+    sysf = (
+        r"(?:sistem\s+dosyalar[iı](?:n[iı])?|"
+        r"korumal[iı]\s+(?:i[sş]letim\s+sistemi\s+)?dosyalar[iı](?:n[iı])?|"
+        r"protected\s+(?:operating\s+system\s+)?files?|"
+        r"super\s*hidden)"
+    )
+    if re.match(rf"(?i)^{sysf}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
+        return [("explorer_control", {"target": "superhidden", "action": "off"})]
+    if re.match(rf"(?i)^{sysf}\s+(?:goster|göster|ac|aç|show)$", t):
+        return [("explorer_control", {"target": "superhidden", "action": "on"})]
+    if re.match(rf"(?i)^{sysf}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "superhidden", "action": "on"})]
     return None
 
 
@@ -926,6 +938,18 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "endtask", "action": "on"})]
     if re.match(rf"(?i)^{et}$", t):
         return [("taskbar_control", {"target": "endtask", "action": "on"})]
+    cp = (
+        r"(?:copilot\s+d[uü][gğ]mesi(?:ni)?|"
+        r"copilot\s+butonu(?:nu)?|"
+        r"g[oö]rev\s+[cç]ubu[gğ]u\s+copilot|"
+        r"copilot\s+taskbar)"
+    )
+    if re.match(rf"(?i)^{cp}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("taskbar_control", {"target": "copilot", "action": "off"})]
+    if re.match(rf"(?i)^{cp}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("taskbar_control", {"target": "copilot", "action": "on"})]
+    if re.match(rf"(?i)^{cp}(?:\s+durumu)?$", t):
+        return [("taskbar_control", {"target": "copilot", "action": "on"})]
     return None
 
 
@@ -1378,6 +1402,38 @@ def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
         return [("pointerfx_control", {"target": "inactive", "action": "on"})]
     if re.match(rf"(?i)^{ina}(?:\s+durumu)?$", t):
         return [("pointerfx_control", {"target": "inactive", "action": "on"})]
+    clk = (
+        r"(?:t[iı]klama\s+kilidi(?:ni)?|"
+        r"click\s*lock)"
+    )
+    if re.match(rf"(?i)^{clk}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "clicklock", "action": "off"})]
+    if re.match(rf"(?i)^{clk}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "clicklock", "action": "on"})]
+    if re.match(rf"(?i)^{clk}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "clicklock", "action": "on"})]
+    swp = (
+        r"(?:solak\s+(?:fare|mouse)|"
+        r"fare\s+d[uü][gğ]melerini(?:\s+(?:de[gğ]i[sş]tir|ters\s+[cç]evir))?|"
+        r"swap\s+mouse\s+buttons?)"
+    )
+    if re.match(rf"(?i)^{swp}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "swap", "action": "off"})]
+    if re.match(rf"(?i)^{swp}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "swap", "action": "on"})]
+    if re.match(rf"(?i)^{swp}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "swap", "action": "on"})]
+    rev = (
+        r"(?:do[gğ]al\s+kayd[iı]rma(?:y[iı])?|"
+        r"(?:fare\s+)?tekerle[gğ]i(?:ni)?\s+ters(?:\s+[cç]evir)?|"
+        r"reverse\s+scroll|natural\s+scroll)"
+    )
+    if re.match(rf"(?i)^{rev}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "reverse", "action": "off"})]
+    if re.match(rf"(?i)^{rev}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "reverse", "action": "on"})]
+    if re.match(rf"(?i)^{rev}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "reverse", "action": "on"})]
     return None
 
 
@@ -3447,6 +3503,7 @@ Ses
   • degistirme tuslari / fare tuslari / gorev cubugunu ortala / kaydirma cubuklari
   • yazarken imleci gizle / fare izi / baslik rengi / aero peek / otomatik oynatma
   • mono ses / arka pencerede kaydir / suruklerken icerik / gezgini bu pc
+  • tiklama kilidi / solak fare / dogal kaydirma / sistem dosyalari / copilot dugmesi
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

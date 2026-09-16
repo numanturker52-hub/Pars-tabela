@@ -231,6 +231,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "preview": "Önizleme paneli",
                 "checkbox": "Onay kutuları",
                 "launch": "Gezgin Bu PC",
+                "superhidden": "Sistem dosyaları",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -263,6 +264,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "taskview": "Görev görünümü düğmesi",
                 "combine": "Görev çubuğu birleştirme",
                 "endtask": "Görev çubuğunda sonlandır",
+                "copilot": "Copilot düğmesi",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
@@ -368,6 +370,9 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "vanish": "Yazarken imleç",
                 "trails": "Fare izi",
                 "inactive": "Arka pencerede kaydırma",
+                "clicklock": "Tıklama kilidi",
+                "swap": "Solak fare",
+                "reverse": "Doğal kaydırma",
             }
             name = names.get(str(o.get("target") or ""), "İmleç")
             state = "açık" if o.get("pointerfx") == "on" else "kapalı"
