@@ -95,6 +95,12 @@ class TestNewCapabilityTools:
         assert d_fo.allowed is True and d_fo.needs_confirm is False
         d_priv = check_tool("privacy_control", {"target": "camera", "action": "off"}, {})
         assert d_priv.allowed is True and d_priv.needs_confirm is False
+        d_bs = check_tool("battery_saver_control", {"action": "on"}, {})
+        assert d_bs.allowed is True and d_bs.needs_confirm is False
+        d_ns = check_tool("nearby_share_control", {"action": "off"}, {})
+        assert d_ns.allowed is True and d_ns.needs_confirm is False
+        d_air = check_tool("airplane_control", {"action": "on"}, {})
+        assert d_air.allowed is True and d_air.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

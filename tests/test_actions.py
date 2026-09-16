@@ -572,6 +572,47 @@ def test_privacy_control_mic_get(mock_ps):
     assert res.get("target") == "microphone"
 
 
+@patch("agent.tools.actions.run_hidden")
+def test_battery_saver_on(mock_hidden):
+    from agent.tools.actions import battery_saver_control
+
+    mock_hidden.return_value = type("P", (), {"returncode": 0, "stdout": b"", "stderr": b""})()
+    res = battery_saver_control("on")
+    assert res["ok"] is True
+    assert res.get("battery_saver") == "on"
+    cmds = [" ".join(c[0][0]) for c in mock_hidden.call_args_list]
+    assert any("setdcvalueindex" in c.lower() and "100" in c for c in cmds)
+    assert any("setactive" in c.lower() for c in cmds)
+    assert all(";" not in c for c in cmds)
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_nearby_share_off(mock_ps):
+    from agent.tools.actions import nearby_share_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = nearby_share_control("off")
+    assert res["ok"] is True
+    assert res.get("nearby_share") == "off"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("Set-ItemProperty" in c and "0" in c for c in cmds)
+    assert all(";" not in c for c in cmds)
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_airplane_on(mock_ps):
+    from agent.tools.actions import airplane_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = airplane_control("on")
+    assert res["ok"] is True
+    assert res.get("airplane") == "on"
+    cmd = mock_ps.call_args[0][0]
+    assert "SystemRadioState" in cmd
+    assert "1" in cmd
+    assert ";" not in cmd
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

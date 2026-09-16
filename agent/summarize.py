@@ -205,6 +205,18 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             name = names.get(str(o.get("target") or ""), "Gizlilik")
             state = "açık" if o.get("privacy") == "on" else "kapalı"
             lines.append(f"{name} izni {state}")
+        elif o.get("battery_saver") in {"on", "off"}:
+            lines.append(
+                "Pil tasarrufu açık" if o.get("battery_saver") == "on" else "Pil tasarrufu kapalı"
+            )
+        elif o.get("nearby_share") in {"on", "off"}:
+            lines.append(
+                "Yakından paylaş açık"
+                if o.get("nearby_share") == "on"
+                else "Yakından paylaş kapalı"
+            )
+        elif o.get("airplane") in {"on", "off"}:
+            lines.append("Uçak modu açık" if o.get("airplane") == "on" else "Uçak modu kapalı")
         elif o.get("wifi") in {"disconnect", "connect"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

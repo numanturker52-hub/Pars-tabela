@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.47.0] — 2026-09-16
+
+Sesle pil tasarrufu / yakindan paylas / ucak modu ac-kapat (sayfa degil).
+
+- `ajan pil tasarrufu` acar, `pil tasarrufu kapat` kapatir; `pil durumu` sarj, `pil tasarrufu ayarlari` sayfa
+- `ajan yakindan paylas` acar, `yakindan paylas kapat` kapatir; `yakindan paylas ayarlari` sayfa
+- `ajan ucak modu` acar, `ucak modu kapat` kapatir (yonetici gerekebilir); `ucak modu ayarlari` sayfa
+
 ## [1.46.0] — 2026-09-16
 
 Sesle kamera / mikrofon / konum izni ac-kapat (sayfa degil).

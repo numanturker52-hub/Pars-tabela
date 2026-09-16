@@ -602,6 +602,46 @@ def parse_privacy(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_energy(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    saver = (
+        r"(?:pil\s+tasarrufu(?:nu)?|enerji\s+tasarrufu(?:nu)?|"
+        r"battery\s+saver)"
+    )
+    if re.match(rf"(?i)^{saver}\s+(?:kapat|kes|kapa)$", t):
+        return [("battery_saver_control", {"action": "off"})]
+    if re.match(rf"(?i)^{saver}\s+(?:ac|aç)$", t):
+        return [("battery_saver_control", {"action": "on"})]
+    if re.match(rf"(?i)^{saver}\s+durumu$", t):
+        return [("battery_saver_control", {"action": "get"})]
+    if re.match(rf"(?i)^{saver}$", t):
+        return [("battery_saver_control", {"action": "on"})]
+    near = (
+        r"(?:yak[iı]ndan\s+paylas(?:im)?|yakından\s+paylaş(?:ım)?|"
+        r"yakin\s+paylasim|yakın\s+paylaşım|nearby\s+share)"
+    )
+    if re.match(rf"(?i)^{near}\s+(?:kapat|kes|kapa)$", t):
+        return [("nearby_share_control", {"action": "off"})]
+    if re.match(rf"(?i)^{near}\s+(?:ac|aç)$", t):
+        return [("nearby_share_control", {"action": "on"})]
+    if re.match(rf"(?i)^{near}\s+durumu$", t):
+        return [("nearby_share_control", {"action": "get"})]
+    if re.match(rf"(?i)^{near}$", t):
+        return [("nearby_share_control", {"action": "on"})]
+    air = r"(?:ucak\s+modu(?:nu)?|uçak\s+modu(?:nu)?|airplane\s+mode)"
+    if re.match(rf"(?i)^{air}\s+(?:kapat|kes|kapa)$", t):
+        return [("airplane_control", {"action": "off"})]
+    if re.match(rf"(?i)^{air}\s+(?:ac|aç)$", t):
+        return [("airplane_control", {"action": "on"})]
+    if re.match(rf"(?i)^{air}\s+durumu$", t):
+        return [("airplane_control", {"action": "get"})]
+    if re.match(rf"(?i)^{air}$", t):
+        return [("airplane_control", {"action": "on"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -1010,6 +1050,21 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:g[uü][cç]\s+ayarlar[iı]|pil\s+ayarlar[iı]|"
         r"g[uü][cç]\s+ve\s+uyku)(?:\s+(?:ac|aç|open))?$",
         "ms-settings:powersleep",
+    ),
+    (
+        r"(?i)^(?:pil\s+tasarrufu\s+ayarlar[iı]|"
+        r"enerji\s+tasarrufu\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:batterysaver",
+    ),
+    (
+        r"(?i)^(?:(?:yak[iı]ndan\s+paylas(?:im)?|yakin\s+paylasim)"
+        r"\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:crossdevice",
+    ),
+    (
+        r"(?i)^(?:ucak\s+modu\s+ayarlar[iı]|uçak\s+modu\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:network-airplanemode",
     ),
     (
         r"(?i)^(?:saat\s+ayarlar[iı]|tarih\s+(?:ve\s+)?saat"
@@ -2153,6 +2208,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     priv = parse_privacy(t)
     if priv:
         return priv
+    energy = parse_energy(t)
+    if energy:
+        return energy
 
     power = parse_power(t)
     if power:
@@ -2578,6 +2636,7 @@ Ses
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • gece isigi ac/kapat / bluetooth ac/kapat / rahatsiz etme
   • kamerayi kapat / mikrofonu kapat / konumu kapat (izin)
+  • pil tasarrufu / yakindan paylas / ucak modu
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

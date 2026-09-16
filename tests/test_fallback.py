@@ -329,6 +329,37 @@ class TestParseDirect:
         assert parse_direct("konum ayarlari") == [
             ("open_app", {"target": "ms-settings:privacy-location"}),
         ]
+        assert parse_direct("pil tasarrufu") == [
+            ("battery_saver_control", {"action": "on"}),
+        ]
+        assert parse_direct("pil tasarrufu kapat") == [
+            ("battery_saver_control", {"action": "off"}),
+        ]
+        assert parse_direct("pil tasarrufu durumu") == [
+            ("battery_saver_control", {"action": "get"}),
+        ]
+        assert parse_direct("pil tasarrufu ayarlari") == [
+            ("open_app", {"target": "ms-settings:batterysaver"}),
+        ]
+        assert parse_direct("pil durumu") == [("battery_status", {})]
+        assert parse_direct("yakindan paylas") == [
+            ("nearby_share_control", {"action": "on"}),
+        ]
+        assert parse_direct("yakindan paylas kapat") == [
+            ("nearby_share_control", {"action": "off"}),
+        ]
+        assert parse_direct("yakindan paylas ayarlari") == [
+            ("open_app", {"target": "ms-settings:crossdevice"}),
+        ]
+        assert parse_direct("ucak modu") == [
+            ("airplane_control", {"action": "on"}),
+        ]
+        assert parse_direct("ucak modu kapat") == [
+            ("airplane_control", {"action": "off"}),
+        ]
+        assert parse_direct("ucak modu ayarlari") == [
+            ("open_app", {"target": "ms-settings:network-airplanemode"}),
+        ]
         assert parse_direct("olay goruntuleyici") == [
             ("open_app", {"target": "eventvwr"}),
         ]

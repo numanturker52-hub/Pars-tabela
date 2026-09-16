@@ -4,6 +4,7 @@ import base64
 import json
 import locale
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -1144,6 +1145,211 @@ def privacy_control(target: str, action: str = "get") -> dict:
             r.get("error") or r.get("stderr") or "Gizlilik izni ayarlanamadi",
         )
     return {"ok": True, "privacy": act, "target": tgt}
+
+
+def _powercfg(args: list[str]) -> dict:
+    try:
+        proc = run_hidden(["powercfg", *args], capture_output=True, timeout=20)
+    except Exception as e:
+        return _fail("powercfg_failed", str(e))
+    enc = _console_encoding()
+    stdout = (proc.stdout or b"").decode(enc, errors="replace")
+    stderr = (proc.stderr or b"").decode(enc, errors="replace")
+    if proc.returncode != 0:
+        return _fail(
+            "powercfg_failed",
+            (stderr or stdout or f"exit {proc.returncode}").strip()[:400],
+        )
+    return {"ok": True, "stdout": stdout}
+
+
+def _battery_saver_dc_index(raw: str) -> int | None:
+    for line in (raw or "").splitlines():
+        low = line.lower()
+        if "dc" not in low:
+            continue
+        if "index" not in low and "dizin" not in low:
+            continue
+        m = re.search(r"0x([0-9a-f]+)", line, re.I)
+        if m:
+            return int(m.group(1), 16)
+        m = re.search(r":\s*(\d+)\s*$", line)
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def battery_saver_control(action: str) -> dict:
+    """on / off / toggle / get — pil tasarrufu (powercfg, prizde degil)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable"}:
+        act = "on"
+    if act in {"kapat", "disable"}:
+        act = "off"
+    if act == "get":
+        q = _powercfg(["/q", "SCHEME_CURRENT", "SUB_ENERGYSAVER", "ESBATTTHRESHOLD"])
+        if not q.get("ok"):
+            return _fail(
+                "unsupported", q.get("error") or q.get("stderr") or "Pil tasarrufu okunamadi"
+            )
+        idx = _battery_saver_dc_index(str(q.get("stdout") or ""))
+        if idx is None:
+            return _fail("unsupported", "Pil tasarrufu okunamadi")
+        return {"ok": True, "battery_saver": "on" if idx >= 100 else "off", "threshold": idx}
+    if act == "toggle":
+        q = _powercfg(["/q", "SCHEME_CURRENT", "SUB_ENERGYSAVER", "ESBATTTHRESHOLD"])
+        if not q.get("ok"):
+            return _fail(
+                "unsupported", q.get("error") or q.get("stderr") or "Pil tasarrufu okunamadi"
+            )
+        idx = _battery_saver_dc_index(str(q.get("stdout") or ""))
+        if idx is None:
+            return _fail("unsupported", "Pil tasarrufu okunamadi")
+        act = "off" if idx >= 100 else "on"
+    if act == "on":
+        threshold = 100
+    elif act == "off":
+        threshold = 0
+    else:
+        return _fail("invalid_action", f"Gecersiz pil tasarrufu eylemi: {action}")
+    r = _powercfg(
+        ["/setdcvalueindex", "SCHEME_CURRENT", "SUB_ENERGYSAVER", "ESBATTTHRESHOLD", str(threshold)]
+    )
+    if not r.get("ok"):
+        return r
+    active = _powercfg(["/setactive", "SCHEME_CURRENT"])
+    if not active.get("ok"):
+        return active
+    return {"ok": True, "battery_saver": act, "threshold": threshold}
+
+
+_CDP_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\CDP"
+_CDP_NAMES = ("CdpSessionUserAuthzPolicy", "NearShareChannelUserAuthZPolicy")
+
+
+def _nearby_level() -> int | None:
+    r = run_powershell(
+        f"Get-ItemProperty -Path {_CDP_KEY} | "
+        "Select-Object CdpSessionUserAuthzPolicy,NearShareChannelUserAuthZPolicy | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return 0
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return 0
+    try:
+        data = json.loads(raw)
+        row = data[0] if isinstance(data, list) else data
+        if not isinstance(row, dict):
+            return 0
+        vals = []
+        for name in _CDP_NAMES:
+            val = row.get(name)
+            if val is not None:
+                vals.append(int(val))
+        if not vals:
+            return 0
+        return max(vals)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return 0
+
+
+def nearby_share_control(action: str) -> dict:
+    """on / off / toggle / get — yakindan paylas (HKCU)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable"}:
+        act = "on"
+    if act in {"kapat", "disable"}:
+        act = "off"
+    if act == "get":
+        level = _nearby_level()
+        if level is None:
+            return _fail("unsupported", "Yakin paylasim okunamadi")
+        return {"ok": True, "nearby_share": "on" if level else "off"}
+    if act == "toggle":
+        level = _nearby_level()
+        if level is None:
+            return _fail("unsupported", "Yakin paylasim okunamadi")
+        act = "off" if level else "on"
+    if act == "on":
+        value = 1
+    elif act == "off":
+        value = 0
+    else:
+        return _fail("invalid_action", f"Gecersiz yakin paylasim eylemi: {action}")
+    created = run_powershell(f"New-Item -Path '{_CDP_KEY}' -Force")
+    if not created.get("ok"):
+        return _fail(
+            "unsupported",
+            created.get("error") or created.get("stderr") or "Yakin paylasim ayarlanamadi",
+        )
+    for name in _CDP_NAMES:
+        r = run_powershell(f"Set-ItemProperty -Path '{_CDP_KEY}' -Name {name} -Value {value}")
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Yakin paylasim ayarlanamadi",
+            )
+    return {"ok": True, "nearby_share": act}
+
+
+_AIR_PATH = r"HKLM:\SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState"
+
+
+def airplane_control(action: str) -> dict:
+    """on / off / toggle / get — ucak modu (HKLM, yonetici gerekebilir)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable"}:
+        act = "on"
+    if act in {"kapat", "disable"}:
+        act = "off"
+    if act == "get":
+        r = run_powershell(
+            f"Get-ItemProperty -Path '{_AIR_PATH}' | Select-Object '(default)' | ConvertTo-Json"
+        )
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Ucak modu okunamadi (yonetici gerekebilir)",
+            )
+        raw = (r.get("stdout") or "").strip()
+        on = False
+        if raw and raw not in {"null", "[]"}:
+            try:
+                data = json.loads(raw)
+                row = data[0] if isinstance(data, list) else data
+                if isinstance(row, dict):
+                    val = row.get("(default)")
+                    if val is None:
+                        val = next(iter(row.values()), 0)
+                    on = bool(int(val or 0))
+            except (json.JSONDecodeError, TypeError, ValueError):
+                on = False
+        return {"ok": True, "airplane": "on" if on else "off"}
+    if act == "toggle":
+        cur = airplane_control("get")
+        if not cur.get("ok"):
+            return cur
+        act = "off" if cur.get("airplane") == "on" else "on"
+    if act == "on":
+        value = 1
+    elif act == "off":
+        value = 0
+    else:
+        return _fail("invalid_action", f"Gecersiz ucak modu eylemi: {action}")
+    r = run_powershell(f"Set-ItemProperty -Path '{_AIR_PATH}' -Name '(default)' -Value {value}")
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Ucak modu icin yonetici gerekebilir",
+        )
+    return {"ok": True, "airplane": act}
 
 
 def _gamma_ramps(blue: float, green: float):
