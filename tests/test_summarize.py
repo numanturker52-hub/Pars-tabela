@@ -327,6 +327,11 @@ def test_summarize_toggles():
             {"ok": True, "appearance": "on", "target": "accent"},
             {"ok": True, "appearance": "off", "target": "peek"},
             {"ok": True, "autoplay": "off"},
+            {"ok": True, "mono": "on"},
+            {"ok": True, "pointerfx": "off", "target": "inactive"},
+            {"ok": True, "appearance": "on", "target": "drag"},
+            {"ok": True, "explorer": "on", "target": "launch"},
+            {"ok": True, "taskbar": "on", "target": "endtask"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -371,6 +376,11 @@ def test_summarize_toggles():
     assert "Başlık" in text or "Baslik" in text
     assert "Peek" in text
     assert "Otomatik" in text
+    assert "Mono" in text
+    assert "Arka" in text
+    assert "Sürükle" in text or "Surukle" in text
+    assert "Bu PC" in text
+    assert "sonlandır" in text or "sonlandir" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

@@ -739,6 +739,22 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "checkbox", "action": "on"})]
     if re.match(rf"(?i)^{box}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "checkbox", "action": "on"})]
+    launch = (
+        r"(?:gezgini?\s+bu\s+pc(?:\s+ile)?|"
+        r"gezgini?\s+bu\s+bilgisayar(?:la)?|"
+        r"explorer\s+this\s+pc)"
+    )
+    if re.match(rf"(?i)^{launch}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "launch", "action": "off"})]
+    if re.match(rf"(?i)^{launch}(?:\s+(?:ac|aç|ile\s+ac|ile\s+aç))?$", t):
+        return [("explorer_control", {"target": "launch", "action": "on"})]
+    qa = (
+        r"(?:gezgini?\s+hizli\s+erisim(?:le)?|"
+        r"gezgini?\s+h[iı]zl[iı]\s+eri[sş]im(?:le)?|"
+        r"explorer\s+quick\s+access)"
+    )
+    if re.match(rf"(?i)^{qa}$", t):
+        return [("explorer_control", {"target": "launch", "action": "off"})]
     return None
 
 
@@ -900,6 +916,16 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
     )
     if re.match(rf"(?i)^{left}$", t):
         return [("taskbar_control", {"target": "align", "action": "left"})]
+    et = (
+        r"(?:g[oö]rev\s+[cç]ubu[gğ]unda\s+(?:bitir|sonland[iı]r)|"
+        r"end\s+task)"
+    )
+    if re.match(rf"(?i)^{et}\s+(?:kapat|kes|kapa)$", t):
+        return [("taskbar_control", {"target": "endtask", "action": "off"})]
+    if re.match(rf"(?i)^{et}\s+(?:ac|aç)$", t):
+        return [("taskbar_control", {"target": "endtask", "action": "on"})]
+    if re.match(rf"(?i)^{et}$", t):
+        return [("taskbar_control", {"target": "endtask", "action": "on"})]
     return None
 
 
@@ -1059,6 +1085,17 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "accent", "action": "on"})]
     if re.match(rf"(?i)^{acc}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "accent", "action": "on"})]
+    drag = (
+        r"(?:s[uü]r[uü]klerken\s+i[cç]erik|"
+        r"pencereyi\s+s[uü]r[uü]klerken\s+g[oö]ster|"
+        r"drag\s+full\s+windows)"
+    )
+    if re.match(rf"(?i)^{drag}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "drag", "action": "off"})]
+    if re.match(rf"(?i)^{drag}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "drag", "action": "on"})]
+    if re.match(rf"(?i)^{drag}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "drag", "action": "on"})]
     return None
 
 
@@ -1330,6 +1367,17 @@ def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
         return [("pointerfx_control", {"target": "trails", "action": "on"})]
     if re.match(rf"(?i)^{tr}(?:\s+durumu)?$", t):
         return [("pointerfx_control", {"target": "trails", "action": "on"})]
+    ina = (
+        r"(?:arka\s+pencerede\s+kayd[iı]r(?:ma)?|"
+        r"etkin\s+olmayan\s+pencerede\s+kayd[iı]r(?:ma)?|"
+        r"inactive\s+scroll)"
+    )
+    if re.match(rf"(?i)^{ina}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "inactive", "action": "off"})]
+    if re.match(rf"(?i)^{ina}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "inactive", "action": "on"})]
+    if re.match(rf"(?i)^{ina}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "inactive", "action": "on"})]
     return None
 
 
@@ -1344,6 +1392,20 @@ def parse_autoplay(instruction: str) -> list[tuple[str, dict]] | None:
         return [("autoplay_control", {"action": "on"})]
     if re.match(rf"(?i)^{ap}(?:\s+durumu)?$", t):
         return [("autoplay_control", {"action": "on"})]
+    return None
+
+
+def parse_mono(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    mo = r"(?:mono\s+ses(?:i)?|tek\s+kanal\s+ses(?:i)?|mono\s+audio)"
+    if re.match(rf"(?i)^{mo}\s+(?:kapat|kes|kapa)$", t):
+        return [("mono_control", {"action": "off"})]
+    if re.match(rf"(?i)^{mo}\s+(?:ac|aç)$", t):
+        return [("mono_control", {"action": "on"})]
+    if re.match(rf"(?i)^{mo}(?:\s+durumu)?$", t):
+        return [("mono_control", {"action": "on"})]
     return None
 
 
@@ -2944,6 +3006,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
         parse_mouseacc,
         parse_pointerfx,
         parse_autoplay,
+        parse_mono,
     ):
         got = fn(t)
         if got:
@@ -3232,6 +3295,7 @@ Ekran ve masaustu:
   fare ivmesi / suzme tuslari / onay kutulari
   degistirme tuslari / kaydirma cubuklari / pencere sallama
   yazarken imleci gizle / fare izi / otomatik oynatma
+  mono ses / arka pencerede kaydir / gezgini bu pc
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -3382,6 +3446,7 @@ Ses
   • fare ivmesi / suzme tuslari / gorev cubugu birlestir / onay kutulari
   • degistirme tuslari / fare tuslari / gorev cubugunu ortala / kaydirma cubuklari
   • yazarken imleci gizle / fare izi / baslik rengi / aero peek / otomatik oynatma
+  • mono ses / arka pencerede kaydir / suruklerken icerik / gezgini bu pc
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

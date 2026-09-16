@@ -183,7 +183,14 @@ class PrivacyArgs(_StrictModel):
 
 class ExplorerArgs(_StrictModel):
     target: Literal[
-        "hidden", "extensions", "desktop", "clipboard", "compact", "preview", "checkbox"
+        "hidden",
+        "extensions",
+        "desktop",
+        "clipboard",
+        "compact",
+        "preview",
+        "checkbox",
+        "launch",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -205,6 +212,8 @@ class ExplorerArgs(_StrictModel):
             return "preview"
         if s in {"checkbox", "onay", "isaret", "kutucuk"}:
             return "checkbox"
+        if s in {"launch", "bupc", "thispc", "hizlierisim"}:
+            return "launch"
         return s
 
     @field_validator("action", mode="before")
@@ -269,9 +278,9 @@ class AccessArgs(_StrictModel):
 
 
 class TaskbarArgs(_StrictModel):
-    target: Literal["autohide", "widgets", "search", "taskview", "combine", "align"] = (
-        "autohide"
-    )
+    target: Literal[
+        "autohide", "widgets", "search", "taskview", "combine", "align", "endtask"
+    ] = "autohide"
     action: Literal["on", "off", "toggle", "get", "left", "center"] = "get"
 
     @field_validator("target", mode="before")
@@ -290,6 +299,8 @@ class TaskbarArgs(_StrictModel):
             return "combine"
         if s in {"align", "hizala", "ortalama"}:
             return "align"
+        if s in {"endtask", "sonlandir", "end-task"}:
+            return "endtask"
         return s
 
     @field_validator("action", mode="before")
@@ -363,7 +374,13 @@ class PowerPlanArgs(_StrictModel):
 
 class AppearanceArgs(_StrictModel):
     target: Literal[
-        "transparency", "animation", "scrollbar", "shake", "peek", "accent"
+        "transparency",
+        "animation",
+        "scrollbar",
+        "shake",
+        "peek",
+        "accent",
+        "drag",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -383,6 +400,8 @@ class AppearanceArgs(_StrictModel):
             return "peek"
         if s in {"baslik", "title", "accent"}:
             return "accent"
+        if s in {"surukle", "drag", "icerik"}:
+            return "drag"
         return s
 
     @field_validator("action", mode="before")
@@ -399,7 +418,7 @@ class AppearanceArgs(_StrictModel):
 
 
 class PointerFxArgs(_StrictModel):
-    target: Literal["vanish", "trails"] = "vanish"
+    target: Literal["vanish", "trails", "inactive"] = "vanish"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -410,6 +429,8 @@ class PointerFxArgs(_StrictModel):
             return "vanish"
         if s in {"izi", "trails", "iz"}:
             return "trails"
+        if s in {"inactive", "wheel", "arka"}:
+            return "inactive"
         return s
 
     @field_validator("action", mode="before")
@@ -921,6 +942,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "mouseacc_control": RadioToggleArgs,
     "pointerfx_control": PointerFxArgs,
     "autoplay_control": RadioToggleArgs,
+    "mono_control": RadioToggleArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -1024,14 +1046,14 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
     "explorer_control": (
-        "Gezgin: hidden / extensions / desktop / clipboard / compact / preview / checkbox"
+        "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/checkbox/launch"
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
         "mousekeys/magnifier/colorfilter"
     ),
     "taskbar_control": (
-        "Gorev cubugu: autohide / widgets / search / taskview / combine / align"
+        "Gorev cubugu: autohide/widgets/search/taskview/combine/align/endtask"
     ),
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
@@ -1039,7 +1061,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "hotspot_control": "Mobil hotspot: on / off / toggle / get (yonetici)",
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
-        "Seffaflik / animasyon / kaydirma / sallama / peek / baslik rengi"
+        "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / surukle"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
@@ -1053,8 +1075,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get",
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
-    "pointerfx_control": "Yazarken imlec / fare izi: vanish / trails + on/off",
+    "pointerfx_control": "Yazarken imlec / fare izi / arka pencere kaydirma",
     "autoplay_control": "Otomatik oynatma: on / off / toggle / get",
+    "mono_control": "Mono ses: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -1155,6 +1178,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "mouseacc_control": ["action"],
     "pointerfx_control": ["target"],
     "autoplay_control": ["action"],
+    "mono_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

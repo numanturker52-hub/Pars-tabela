@@ -122,6 +122,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "mouseacc_control",
         "pointerfx_control",
         "autoplay_control",
+        "mono_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

@@ -89,6 +89,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "mouseacc_control": actions.mouseacc_control,
     "pointerfx_control": actions.pointerfx_control,
     "autoplay_control": actions.autoplay_control,
+    "mono_control": actions.mono_control,
     "rename_path": actions.rename_path,
     "duplicate_path": actions.duplicate_path,
     "reveal_in_explorer": actions.reveal_in_explorer,

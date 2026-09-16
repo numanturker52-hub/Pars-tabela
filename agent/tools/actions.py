@@ -1572,6 +1572,7 @@ _EXPLORER_TOGGLES = {
     "clipboard": (_CLIP_KEY, "EnableClipboardHistory", 1, 0),
     "compact": (_ADV_KEY, "UseCompactMode", 1, 0),
     "checkbox": (_ADV_KEY, "AutoCheckSelect", 1, 0),
+    "launch": (_ADV_KEY, "LaunchTo", 1, 2),
 }
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
@@ -1610,6 +1611,9 @@ def _explorer_target(target: str) -> str | None:
         "checkbox": "checkbox",
         "onay": "checkbox",
         "isaret": "checkbox",
+        "launch": "launch",
+        "bupc": "launch",
+        "thispc": "launch",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview":
@@ -1682,7 +1686,7 @@ def _preview_pane_set(on: bool) -> str | None:
 
 
 def explorer_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onizleme, onay."""
+    """on / off / toggle / get — gizli, uzanti, simge, pano, kompakt, onizleme, onay, bu pc."""
     tgt = _explorer_target(target)
     if tgt is None:
         return _fail("invalid_action", f"Gecersiz gezgin hedefi: {target}")
@@ -2190,6 +2194,7 @@ _TASKBAR_TOGGLES = {
     "widgets": ("TaskbarDa", 1, 0),
     "search": ("SearchboxTaskbarMode", 2, 0),
     "taskview": ("ShowTaskViewButton", 1, 0),
+    "endtask": ("TaskbarDeveloperSettings", 1, 0),
 }
 
 
@@ -2429,7 +2434,7 @@ def _taskbar_autohide_set(on: bool) -> str | None:
 
 
 def taskbar_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizle, widget, arama, gorev gorunumu, birlestir, hizala."""
+    """on / off / toggle / get — gizle, widget, arama, gorev gorunumu, birlestir, hizala, bitir."""
     tgt = (target or "").strip().lower()
     aliases = {
         "gizle": "autohide",
@@ -2442,6 +2447,8 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "birlestir": "combine",
         "align": "align",
         "hizala": "align",
+        "endtask": "endtask",
+        "sonlandir": "endtask",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2893,11 +2900,12 @@ _APPEAR_REG = {
     "shake": (_ADV_KEY, "DisallowShaking", 0, 1, True),
     "peek": (_ADV_KEY, "EnableAeroPeek", 1, 0, True),
     "accent": (_DWM_KEY, "ColorPrevalence", 1, 0, False),
+    "drag": (r"HKCU:\Control Panel\Desktop", "DragFullWindows", 1, 0, True),
 }
 
 
 def appearance_control(target: str, action: str = "get") -> dict:
-    """transparency / animation / scrollbar / shake / peek / accent."""
+    """transparency / animation / scrollbar / shake / peek / accent / drag."""
     tgt = (target or "").strip().lower()
     if tgt in {"seffaflik", "şeffaflık", "seffaf"}:
         tgt = "transparency"
@@ -2911,6 +2919,8 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "peek"
     if tgt in {"baslik", "title", "accent"}:
         tgt = "accent"
+    if tgt in {"surukle", "drag", "icerik"}:
+        tgt = "drag"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3514,17 +3524,35 @@ def _trails_set(on: bool) -> str | None:
 
 
 def pointerfx_control(target: str, action: str = "get") -> dict:
-    """vanish / trails + on/off/toggle/get. fare ivmesi ve fare tuslari ayri."""
+    """vanish / trails / inactive + on/off/toggle/get. fare ivmesi ayri."""
     tgt = (target or "").strip().lower()
     if tgt in {"imlec", "vanish", "yazarken"}:
         tgt = "vanish"
     if tgt in {"izi", "trails", "iz"}:
         tgt = "trails"
+    if tgt in {"inactive", "wheel", "arka"}:
+        tgt = "inactive"
     act = _radio_act(action)
     if tgt == "vanish":
         getter, setter, label = _vanish_get, _vanish_set, "Yazarken imlec"
     elif tgt == "trails":
         getter, setter, label = _trails_get, _trails_set, "Fare izi"
+    elif tgt == "inactive":
+        raw = _reg_dword(_SNAP_DESK, "MouseWheelRouting")
+        shown = True if raw is None else raw == 2
+        if act == "get":
+            return {"ok": True, "pointerfx": "on" if shown else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if shown else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz imlec eylemi: {action}")
+        r = _reg_set_dword(_SNAP_DESK, "MouseWheelRouting", 2 if act == "on" else 0)
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Arka pencere kaydirma yazilamadi",
+            )
+        return {"ok": True, "pointerfx": act, "target": tgt}
     else:
         return _fail("invalid_action", f"Gecersiz imlec hedefi: {target}")
     if act == "get":
@@ -3568,6 +3596,29 @@ def autoplay_control(action: str = "get") -> dict:
             r.get("error") or r.get("stderr") or "Otomatik oynatma yazilamadi",
         )
     return {"ok": True, "autoplay": act}
+
+
+_MONO_KEY = r"HKCU:\Software\Microsoft\Multimedia\Audio"
+
+
+def mono_control(action: str = "get") -> dict:
+    """on / off / toggle / get — mono ses. sesi kapat mute kalir."""
+    act = _radio_act(action)
+    raw = _reg_dword(_MONO_KEY, "AccessibilityMonoMixState")
+    on = raw == 1
+    if act == "get":
+        return {"ok": True, "mono": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz mono ses eylemi: {action}")
+    r = _reg_set_dword(_MONO_KEY, "AccessibilityMonoMixState", 1 if act == "on" else 0)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Mono ses yazilamadi",
+        )
+    return {"ok": True, "mono": act}
 
 
 def _gamma_ramps(blue: float, green: float):

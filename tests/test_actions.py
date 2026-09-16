@@ -1169,6 +1169,80 @@ def test_autoplay_control_off(mock_dw, mock_set):
     assert mock_set.call_args[0][2] == 1
 
 
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_mono_control_on(mock_dw, mock_set):
+    from agent.tools.actions import mono_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = mono_control("on")
+    assert res["ok"] is True
+    assert res.get("mono") == "on"
+    assert mock_set.call_args[0][1] == "AccessibilityMonoMixState"
+    assert mock_set.call_args[0][2] == 1
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=2)
+def test_pointerfx_inactive_off(mock_dw, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = pointerfx_control("inactive", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "inactive"
+    assert mock_set.call_args[0][1] == "MouseWheelRouting"
+    assert mock_set.call_args[0][2] == 0
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_appearance_drag_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = appearance_control("drag", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "drag"
+    assert mock_set.call_args[0][1] == "DragFullWindows"
+    assert mock_set.call_args[0][2] == 1
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_launch_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"LaunchTo": 2}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("launch", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "launch"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("LaunchTo" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_taskbar_endtask_on(mock_ps, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"TaskbarDeveloperSettings": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = taskbar_control("endtask", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "endtask"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("TaskbarDeveloperSettings" in c and "1" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

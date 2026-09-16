@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.61.0] — 2026-09-16
+
+Mono ses, arka pencerede kaydirma, suruklerken icerik, gezgin Bu PC ve gorev cubugunda sonlandir.
+
+- `ajan mono ses` / `kapat` — `sesi kapat` mute kalir
+- `ajan arka pencerede kaydir` / `kapat` — `asagi kaydir` ve `kaydirma cubuklari` ayri
+- `ajan suruklerken icerik` / `kapat`
+- `ajan gezgini bu pc` / `gezgini hizli erisim` — `dosya gezgini` Win+E
+- `ajan gorev cubugunda bitir` — `dikteyi bitir` ayri
+
 ## [1.60.0] — 2026-09-16
 
 Yazarken imlec, fare izi, baslik rengi, Aero Peek ve otomatik oynatma.

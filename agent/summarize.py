@@ -230,6 +230,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "compact": "Kompakt görünüm",
                 "preview": "Önizleme paneli",
                 "checkbox": "Onay kutuları",
+                "launch": "Gezgin Bu PC",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -261,6 +262,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "search": "Arama kutusu",
                 "taskview": "Görev görünümü düğmesi",
                 "combine": "Görev çubuğu birleştirme",
+                "endtask": "Görev çubuğunda sonlandır",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
@@ -304,6 +306,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "shake": "Pencere sallama",
                 "peek": "Aero Peek",
                 "accent": "Başlık rengi",
+                "drag": "Sürüklerken içerik",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
@@ -361,7 +364,11 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
         elif o.get("mouseacc") in {"on", "off"}:
             lines.append("Fare ivmesi açık" if o.get("mouseacc") == "on" else "Fare ivmesi kapalı")
         elif o.get("pointerfx") in {"on", "off"}:
-            names = {"vanish": "Yazarken imleç", "trails": "Fare izi"}
+            names = {
+                "vanish": "Yazarken imleç",
+                "trails": "Fare izi",
+                "inactive": "Arka pencerede kaydırma",
+            }
             name = names.get(str(o.get("target") or ""), "İmleç")
             state = "açık" if o.get("pointerfx") == "on" else "kapalı"
             lines.append(f"{name} {state}")
@@ -371,6 +378,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 if o.get("autoplay") == "on"
                 else "Otomatik oynatma kapalı"
             )
+        elif o.get("mono") in {"on", "off"}:
+            lines.append("Mono ses açık" if o.get("mono") == "on" else "Mono ses kapalı")
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

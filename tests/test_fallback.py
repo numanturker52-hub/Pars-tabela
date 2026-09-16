@@ -988,6 +988,28 @@ class TestParseDirect:
         assert parse_direct("otomatik oynatma kapat") == [
             ("autoplay_control", {"action": "off"}),
         ]
+        assert parse_direct("mono ses") == [
+            ("mono_control", {"action": "on"}),
+        ]
+        assert parse_direct("arka pencerede kaydir kapat") == [
+            ("pointerfx_control", {"target": "inactive", "action": "off"}),
+        ]
+        assert parse_direct("suruklerken icerik") == [
+            ("appearance_control", {"target": "drag", "action": "on"}),
+        ]
+        assert parse_direct("gezgini bu pc") == [
+            ("explorer_control", {"target": "launch", "action": "on"}),
+        ]
+        assert parse_direct("gezgini hizli erisim") == [
+            ("explorer_control", {"target": "launch", "action": "off"}),
+        ]
+        assert parse_direct("gorev cubugunda bitir") == [
+            ("taskbar_control", {"target": "endtask", "action": "on"}),
+        ]
+        assert parse_direct("sesi kapat") == [
+            ("volume_control", {"action": "mute"}),
+        ]
+        assert parse_direct("dosya gezgini") == [("press_keys", {"keys": "win+e"})]
         assert parse_direct("oynat") == [("press_keys", {"keys": "space"})]
         assert parse_direct("onizleme paneli") == [
             ("explorer_control", {"target": "preview", "action": "on"}),

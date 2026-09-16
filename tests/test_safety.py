@@ -187,6 +187,18 @@ class TestNewCapabilityTools:
         assert d_pk.allowed is True and d_pk.needs_confirm is False
         d_aply = check_tool("autoplay_control", {"action": "off"}, {})
         assert d_aply.allowed is True and d_aply.needs_confirm is False
+        d_mo = check_tool("mono_control", {"action": "on"}, {})
+        assert d_mo.allowed is True and d_mo.needs_confirm is False
+        d_in = check_tool(
+            "pointerfx_control", {"target": "inactive", "action": "off"}, {}
+        )
+        assert d_in.allowed is True and d_in.needs_confirm is False
+        d_dg = check_tool("appearance_control", {"target": "drag", "action": "on"}, {})
+        assert d_dg.allowed is True and d_dg.needs_confirm is False
+        d_ln = check_tool("explorer_control", {"target": "launch", "action": "on"}, {})
+        assert d_ln.allowed is True and d_ln.needs_confirm is False
+        d_et = check_tool("taskbar_control", {"target": "endtask", "action": "on"}, {})
+        assert d_et.allowed is True and d_et.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})
