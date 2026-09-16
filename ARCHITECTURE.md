@@ -100,6 +100,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `agent/win_tray.py` — ctypes tepsi ikonu + `RegisterHotKey` (ek paket yok). Kapatma tepsiye gizler; `Ctrl+Alt+A` goster/gizle. `config.json`: `tray`, `hotkey`.
 - `privacy_control` — HKCU ConsentStore (webcam / microphone / location) Allow-Deny. `gizlilik` ve `kamera` sayfa/uygulama olarak kalir.
 - `battery_saver_control` / `nearby_share_control` / `airplane_control` — pil tasarrufu (powercfg), yakindan paylas (HKCU), ucak modu (HKLM).
+- `explorer_control` — gizli dosya / uzanti / masaustu simge / Win+V pano (HKCU Explorer+Clipboard). `pano gecmisi` ajan listesi, `masaustunu goster` Win+D kalir.
 
 ### Bildirim ve oturum acilisi
 

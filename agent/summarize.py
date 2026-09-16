@@ -217,6 +217,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             )
         elif o.get("airplane") in {"on", "off"}:
             lines.append("Uçak modu açık" if o.get("airplane") == "on" else "Uçak modu kapalı")
+        elif o.get("explorer") in {"on", "off"}:
+            names = {
+                "hidden": "Gizli dosyalar",
+                "extensions": "Dosya uzantıları",
+                "desktop": "Masaüstü simgeleri",
+                "clipboard": "Windows pano geçmişi",
+            }
+            name = names.get(str(o.get("target") or ""), "Gezgin")
+            state = "açık" if o.get("explorer") == "on" else "kapalı"
+            lines.append(f"{name} {state}")
         elif o.get("wifi") in {"disconnect", "connect"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

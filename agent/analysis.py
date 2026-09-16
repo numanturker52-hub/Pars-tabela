@@ -98,6 +98,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "battery_saver_control",
         "nearby_share_control",
         "airplane_control",
+        "explorer_control",
         "open_with",
         "print_path",
         "save_clipboard_image",

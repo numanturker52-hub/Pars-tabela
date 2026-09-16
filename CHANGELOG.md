@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.48.0] — 2026-09-16
+
+Sesle gizli dosya / uzanti / masaustu simge ve Win+V pano ac-kapat.
+
+- `ajan gizli dosyalari goster` / `gizli dosyalari gizle`; `gizli pencere` incognito kalir
+- `ajan dosya uzantilarini goster` / `uzantilari gizle`
+- `ajan masaustu simgelerini gizle` / `goster`; `masaustunu goster` Win+D kalir
+- `ajan windows pano gecmisi ac` Win+V ozelligi; `pano gecmisi` ajan listesi kalir
+- `pano ayarlari` / `klasor ayarlari` sayfa
+
 ## [1.47.0] — 2026-09-16
 
 Sesle pil tasarrufu / yakindan paylas / ucak modu ac-kapat (sayfa degil).

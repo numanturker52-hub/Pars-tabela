@@ -289,6 +289,7 @@ def test_summarize_toggles():
             {"ok": True, "battery_saver": "on"},
             {"ok": True, "nearby_share": "off"},
             {"ok": True, "airplane": "on"},
+            {"ok": True, "explorer": "on", "target": "hidden"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -300,6 +301,7 @@ def test_summarize_toggles():
     assert "Pil" in text
     assert "paylaş" in text.lower() or "paylas" in text.lower()
     assert "Uçak" in text or "Ucak" in text
+    assert "Gizli" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

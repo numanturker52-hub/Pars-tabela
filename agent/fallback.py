@@ -642,6 +642,62 @@ def parse_energy(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    hidden = (
+        r"(?:gizli\s+(?:dosyalar[iı]?|ogeler[iı]?|öğeler[iı]?)|"
+        r"hidden\s+files?)"
+    )
+    if re.match(rf"(?i)^{hidden}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
+        return [("explorer_control", {"target": "hidden", "action": "off"})]
+    if re.match(rf"(?i)^{hidden}\s+(?:goster|göster|ac|aç|show)$", t):
+        return [("explorer_control", {"target": "hidden", "action": "on"})]
+    if re.match(rf"(?i)^{hidden}\s+durumu$", t):
+        return [("explorer_control", {"target": "hidden", "action": "get"})]
+    if re.match(rf"(?i)^{hidden}$", t):
+        return [("explorer_control", {"target": "hidden", "action": "on"})]
+    ext = (
+        r"(?:dosya\s+uzant[iı]lar[iı](?:n[iı])?|uzant[iı]lar[iı](?:n[iı])?|"
+        r"file\s+extensions?)"
+    )
+    if re.match(rf"(?i)^{ext}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
+        return [("explorer_control", {"target": "extensions", "action": "off"})]
+    if re.match(rf"(?i)^{ext}\s+(?:goster|göster|ac|aç|show)$", t):
+        return [("explorer_control", {"target": "extensions", "action": "on"})]
+    if re.match(rf"(?i)^{ext}\s+durumu$", t):
+        return [("explorer_control", {"target": "extensions", "action": "get"})]
+    if re.match(rf"(?i)^{ext}$", t):
+        return [("explorer_control", {"target": "extensions", "action": "on"})]
+    desk = (
+        r"(?:masa[uü]st[uü]\s+simgeleri(?:ni)?|masaüstü\s+simgeleri(?:ni)?|"
+        r"desktop\s+icons?)"
+    )
+    if re.match(rf"(?i)^{desk}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
+        return [("explorer_control", {"target": "desktop", "action": "off"})]
+    if re.match(rf"(?i)^{desk}\s+(?:goster|göster|ac|aç|show)$", t):
+        return [("explorer_control", {"target": "desktop", "action": "on"})]
+    if re.match(rf"(?i)^{desk}\s+durumu$", t):
+        return [("explorer_control", {"target": "desktop", "action": "get"})]
+    if re.match(rf"(?i)^{desk}$", t):
+        return [("explorer_control", {"target": "desktop", "action": "get"})]
+    clip = (
+        r"(?:windows\s+pano(?:su)?(?:\s+ge[cç]mi[sş]i)?|"
+        r"pano\s+ozelligi|pano\s+özelliği|"
+        r"win\s*\+?\s*v\s+ge[cç]mi[sş]i)"
+    )
+    if re.match(rf"(?i)^{clip}\s+(?:kapat|kes|kapa|gizle)$", t):
+        return [("explorer_control", {"target": "clipboard", "action": "off"})]
+    if re.match(rf"(?i)^{clip}\s+(?:ac|aç|goster|göster)$", t):
+        return [("explorer_control", {"target": "clipboard", "action": "on"})]
+    if re.match(rf"(?i)^{clip}\s+durumu$", t):
+        return [("explorer_control", {"target": "clipboard", "action": "get"})]
+    if re.match(rf"(?i)^{clip}$", t):
+        return [("explorer_control", {"target": "clipboard", "action": "on"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -1065,6 +1121,17 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:ucak\s+modu\s+ayarlar[iı]|uçak\s+modu\s+ayarlar[iı])"
         r"(?:\s+(?:ac|aç|open))?$",
         "ms-settings:network-airplanemode",
+    ),
+    (
+        r"(?i)^(?:pano\s+ayarlar[iı]|clipboard\s+settings)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:clipboard",
+    ),
+    (
+        r"(?i)^(?:klasor\s+ayarlar[iı]|klasör\s+ayarları|"
+        r"gezgin\s+ayarlar[iı]|klasor\s+secenekleri)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "control folders",
     ),
     (
         r"(?i)^(?:saat\s+ayarlar[iı]|tarih\s+(?:ve\s+)?saat"
@@ -2171,6 +2238,10 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if ptr:
         return ptr
 
+    expl = parse_explorer(t)
+    if expl:
+        return expl
+
     show = parse_show_folder(t)
     if show:
         return [
@@ -2637,6 +2708,8 @@ Ses
   • gece isigi ac/kapat / bluetooth ac/kapat / rahatsiz etme
   • kamerayi kapat / mikrofonu kapat / konumu kapat (izin)
   • pil tasarrufu / yakindan paylas / ucak modu
+  • gizli dosyalar / dosya uzantilari / masaustu simgeleri
+  • windows pano gecmisi ac — Win+V (pano gecmisi liste degil)
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

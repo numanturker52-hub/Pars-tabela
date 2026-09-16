@@ -1352,6 +1352,108 @@ def airplane_control(action: str) -> dict:
     return {"ok": True, "airplane": act}
 
 
+_ADV_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"
+_CLIP_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Clipboard"
+# on_value / off_value: user-facing "on" = feature visible/enabled
+_EXPLORER_TOGGLES = {
+    "hidden": (_ADV_KEY, "Hidden", 1, 2),
+    "extensions": (_ADV_KEY, "HideFileExt", 0, 1),
+    "desktop": (_ADV_KEY, "HideIcons", 0, 1),
+    "clipboard": (_CLIP_KEY, "EnableClipboardHistory", 1, 0),
+}
+
+
+def _explorer_refresh() -> None:
+    try:
+        import ctypes
+
+        shell32 = getattr(getattr(ctypes, "windll", None), "shell32", None)
+        if shell32 is None:
+            return
+        shell32.SHChangeNotify(0x08000000, 0x1000, None, None)
+    except Exception:
+        return
+
+
+def _explorer_target(target: str) -> str | None:
+    t = (target or "").strip().lower()
+    aliases = {
+        "gizli": "hidden",
+        "hiddenfiles": "hidden",
+        "uzanti": "extensions",
+        "extension": "extensions",
+        "simge": "desktop",
+        "icons": "desktop",
+        "pano": "clipboard",
+        "win+v": "clipboard",
+    }
+    t = aliases.get(t, t)
+    if t not in _EXPLORER_TOGGLES:
+        return None
+    return t
+
+
+def _reg_dword(path: str, name: str) -> int | None:
+    r = run_powershell(f"Get-ItemProperty -Path '{path}' | Select-Object {name} | ConvertTo-Json")
+    if not r.get("ok"):
+        return None
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return None
+    try:
+        data = json.loads(raw)
+        row = data[0] if isinstance(data, list) else data
+        if not isinstance(row, dict):
+            return None
+        val = row.get(name)
+        if val is None:
+            return None
+        return int(val)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+
+def explorer_control(target: str, action: str = "get") -> dict:
+    """on / off / toggle / get — gizli dosya, uzanti, masaustu simge, Win+V pano."""
+    tgt = _explorer_target(target)
+    if tgt is None:
+        return _fail("invalid_action", f"Gecersiz gezgin hedefi: {target}")
+    path, name, on_val, off_val = _EXPLORER_TOGGLES[tgt]
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable", "goster", "show"}:
+        act = "on"
+    if act in {"kapat", "disable", "gizle", "hide"}:
+        act = "off"
+    cur = _reg_dword(path, name)
+    shown = cur == on_val if cur is not None else False
+    if act == "get":
+        return {"ok": True, "explorer": "on" if shown else "off", "target": tgt}
+    if act == "toggle":
+        act = "off" if shown else "on"
+    if act == "on":
+        value = on_val
+    elif act == "off":
+        value = off_val
+    else:
+        return _fail("invalid_action", f"Gecersiz gezgin eylemi: {action}")
+    created = run_powershell(f"New-Item -Path '{path}' -Force")
+    if not created.get("ok"):
+        return _fail(
+            "unsupported",
+            created.get("error") or created.get("stderr") or "Gezgin ayari yazilamadi",
+        )
+    r = run_powershell(f"Set-ItemProperty -Path '{path}' -Name {name} -Value {value}")
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Gezgin ayari yazilamadi",
+        )
+    _explorer_refresh()
+    return {"ok": True, "explorer": act, "target": tgt}
+
+
 def _gamma_ramps(blue: float, green: float):
     import ctypes
 

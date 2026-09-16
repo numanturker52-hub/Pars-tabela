@@ -360,6 +360,32 @@ class TestParseDirect:
         assert parse_direct("ucak modu ayarlari") == [
             ("open_app", {"target": "ms-settings:network-airplanemode"}),
         ]
+        assert parse_direct("gizli dosyalari goster") == [
+            ("explorer_control", {"target": "hidden", "action": "on"}),
+        ]
+        assert parse_direct("gizli dosyalari gizle") == [
+            ("explorer_control", {"target": "hidden", "action": "off"}),
+        ]
+        assert parse_direct("gizli pencere") == [
+            ("press_keys", {"keys": "ctrl+shift+n"}),
+        ]
+        assert parse_direct("dosya uzantilarini goster") == [
+            ("explorer_control", {"target": "extensions", "action": "on"}),
+        ]
+        assert parse_direct("masaustu simgelerini gizle") == [
+            ("explorer_control", {"target": "desktop", "action": "off"}),
+        ]
+        assert parse_direct("masaustunu goster") == [("press_keys", {"keys": "win+d"})]
+        assert parse_direct("windows pano gecmisi ac") == [
+            ("explorer_control", {"target": "clipboard", "action": "on"}),
+        ]
+        assert parse_direct("pano gecmisi") == [("clipboard_history", {})]
+        assert parse_direct("pano ayarlari") == [
+            ("open_app", {"target": "ms-settings:clipboard"}),
+        ]
+        assert parse_direct("klasor ayarlari") == [
+            ("open_app", {"target": "control folders"}),
+        ]
         assert parse_direct("olay goruntuleyici") == [
             ("open_app", {"target": "eventvwr"}),
         ]

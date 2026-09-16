@@ -613,6 +613,24 @@ def test_airplane_on(mock_ps):
     assert ";" not in cmd
 
 
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_control_hidden_on(mock_ps):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"Hidden": 2}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("hidden", "on")
+    assert res["ok"] is True
+    assert res.get("explorer") == "on"
+    assert res.get("target") == "hidden"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("Set-ItemProperty" in c and "Hidden" in c and "1" in c for c in cmds)
+    assert all(";" not in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 
