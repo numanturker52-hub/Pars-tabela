@@ -239,6 +239,20 @@ class TestNewCapabilityTools:
         assert d_ct.allowed is True and d_ct.needs_confirm is False
         d_hv = check_tool("pointerfx_control", {"target": "hover", "action": "on"}, {})
         assert d_hv.allowed is True and d_hv.needs_confirm is False
+        d_sd = check_tool(
+            "appearance_control", {"target": "shadow", "action": "off"}, {}
+        )
+        assert d_sd.allowed is True and d_sd.needs_confirm is False
+        d_rw = check_tool("explorer_control", {"target": "row", "action": "on"}, {})
+        assert d_rw.allowed is True and d_rw.needs_confirm is False
+        d_cf = check_tool("explorer_control", {"target": "confirm", "action": "on"}, {})
+        assert d_cf.allowed is True and d_cf.needs_confirm is False
+        d_nl = check_tool(
+            "accessibility_control", {"target": "numlock", "action": "on"}, {}
+        )
+        assert d_nl.allowed is True and d_nl.needs_confirm is False
+        d_tp = check_tool("explorer_control", {"target": "tips", "action": "off"}, {})
+        assert d_tp.allowed is True and d_tp.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

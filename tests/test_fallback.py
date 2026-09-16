@@ -1077,6 +1077,31 @@ class TestParseDirect:
         assert parse_direct("one getir Chrome") == [
             ("activate_window", {"title": "Chrome"}),
         ]
+        assert parse_direct("pencere golgesi kapat") == [
+            ("appearance_control", {"target": "shadow", "action": "off"}),
+        ]
+        assert parse_direct("tam satir sec") == [
+            ("explorer_control", {"target": "row", "action": "on"}),
+        ]
+        assert parse_direct("silme onayi") == [
+            ("explorer_control", {"target": "confirm", "action": "on"}),
+        ]
+        assert parse_direct("numlock acilista") == [
+            ("accessibility_control", {"target": "numlock", "action": "on"}),
+        ]
+        assert parse_direct("klasor ipuclari kapat") == [
+            ("explorer_control", {"target": "tips", "action": "off"}),
+        ]
+        assert parse_direct("seciliyi sil") == [("press_keys", {"keys": "delete"})]
+        assert parse_direct("onay kutulari") == [
+            ("explorer_control", {"target": "checkbox", "action": "on"}),
+        ]
+        assert parse_direct("fare tuslari kapat") == [
+            ("accessibility_control", {"target": "mousekeys", "action": "off"}),
+        ]
+        assert parse_direct("pencere sallama kapat") == [
+            ("appearance_control", {"target": "shake", "action": "off"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

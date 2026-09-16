@@ -778,6 +778,39 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "menus", "action": "on"})]
     if re.match(rf"(?i)^{menus}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "menus", "action": "on"})]
+    row = (
+        r"(?:tam\s+sat[iı]r\s+se[cç](?:imi)?|"
+        r"gezgin\s+tam\s+sat[iı]r|"
+        r"full\s+row\s+select)"
+    )
+    if re.match(rf"(?i)^{row}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "row", "action": "off"})]
+    if re.match(rf"(?i)^{row}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "row", "action": "on"})]
+    if re.match(rf"(?i)^{row}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "row", "action": "on"})]
+    tips = (
+        r"(?:klas[oö]r\s+ipu[cç]lar[iı](?:n[iı])?|"
+        r"gezgin\s+ipu[cç]lar[iı]|"
+        r"info\s+tips?)"
+    )
+    if re.match(rf"(?i)^{tips}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "tips", "action": "off"})]
+    if re.match(rf"(?i)^{tips}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "tips", "action": "on"})]
+    if re.match(rf"(?i)^{tips}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "tips", "action": "on"})]
+    conf = (
+        r"(?:silme\s+onay[iı](?:n[iı])?|"
+        r"silmeden\s+[oö]nce\s+sor|"
+        r"delete\s+confirmation)"
+    )
+    if re.match(rf"(?i)^{conf}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "confirm", "action": "off"})]
+    if re.match(rf"(?i)^{conf}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "confirm", "action": "on"})]
+    if re.match(rf"(?i)^{conf}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "confirm", "action": "on"})]
     return None
 
 
@@ -870,6 +903,18 @@ def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
         return [("accessibility_control", {"target": "colorfilter", "action": "get"})]
     if re.match(rf"(?i)^{color}$", t):
         return [("accessibility_control", {"target": "colorfilter", "action": "on"})]
+    nl = (
+        r"(?:num\s*lock\s+a[cç][iı]l[iı][sş]ta|"
+        r"numlock\s+a[cç][iı]l[iı][sş]ta|"
+        r"num\s*lock\s+ba[sş]lang[iı][cç]ta|"
+        r"numlock\s+on\s+startup)"
+    )
+    if re.match(rf"(?i)^{nl}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "numlock", "action": "off"})]
+    if re.match(rf"(?i)^{nl}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "numlock", "action": "on"})]
+    if re.match(rf"(?i)^{nl}(?:\s+durumu)?$", t):
+        return [("accessibility_control", {"target": "numlock", "action": "on"})]
     return None
 
 
@@ -1205,6 +1250,17 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "cleartype", "action": "on"})]
     if re.match(rf"(?i)^{ct}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "cleartype", "action": "on"})]
+    shd = (
+        r"(?:pencere\s+g[oö]lgesi(?:ni)?|"
+        r"pencere\s+g[oö]lgeleri(?:ni)?|"
+        r"drop\s+shadow)"
+    )
+    if re.match(rf"(?i)^{shd}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "shadow", "action": "off"})]
+    if re.match(rf"(?i)^{shd}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "shadow", "action": "on"})]
+    if re.match(rf"(?i)^{shd}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "shadow", "action": "on"})]
     return None
 
 
@@ -3616,6 +3672,7 @@ Ses
   • tiklama kilidi / solak fare / dogal kaydirma / sistem dosyalari / copilot dugmesi
   • dokunmatik klavye dugmesi / ekran koruyucu / fare sonari / gezgin menuleri
   • kalem dugmesi / sohbet dugmesi / sistem bip / cleartype / uzerine gelince odakla
+  • pencere golgesi / tam satir sec / silme onayi / numlock acilista / klasor ipuclari
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

@@ -347,6 +347,11 @@ def test_summarize_toggles():
             {"ok": True, "appearance": "on", "target": "beep"},
             {"ok": True, "appearance": "off", "target": "cleartype"},
             {"ok": True, "pointerfx": "on", "target": "hover"},
+            {"ok": True, "appearance": "off", "target": "shadow"},
+            {"ok": True, "explorer": "on", "target": "row"},
+            {"ok": True, "explorer": "on", "target": "confirm"},
+            {"ok": True, "accessibility": "on", "target": "numlock"},
+            {"ok": True, "explorer": "off", "target": "tips"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -410,6 +415,11 @@ def test_summarize_toggles():
     assert "bip" in text.lower()
     assert "ClearType" in text
     assert "odak" in text.lower()
+    assert "gölge" in text.lower() or "golge" in text.lower()
+    assert "satır" in text.lower() or "satir" in text.lower()
+    assert "Silme" in text
+    assert "NumLock" in text
+    assert "ipuç" in text.lower() or "ipuc" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

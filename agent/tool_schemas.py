@@ -193,6 +193,9 @@ class ExplorerArgs(_StrictModel):
         "launch",
         "superhidden",
         "menus",
+        "row",
+        "tips",
+        "confirm",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -220,6 +223,12 @@ class ExplorerArgs(_StrictModel):
             return "superhidden"
         if s in {"menus", "gezginmenu", "alwaysmenus"}:
             return "menus"
+        if s in {"row", "satir", "fullrow"}:
+            return "row"
+        if s in {"tips", "ipucu", "infotip"}:
+            return "tips"
+        if s in {"confirm", "silmeonay", "deleteconfirm"}:
+            return "confirm"
         return s
 
     @field_validator("action", mode="before")
@@ -245,6 +254,7 @@ class AccessArgs(_StrictModel):
         "filter",
         "togglekeys",
         "mousekeys",
+        "numlock",
     ] = "narrator"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -268,6 +278,8 @@ class AccessArgs(_StrictModel):
             return "togglekeys"
         if s in {"mousekeys", "faretus", "fare-tuslari", "numpad"}:
             return "mousekeys"
+        if s in {"numlock", "num-lock"}:
+            return "numlock"
         return s
 
     @field_validator("action", mode="before")
@@ -409,6 +421,7 @@ class AppearanceArgs(_StrictModel):
         "cues",
         "beep",
         "cleartype",
+        "shadow",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -438,6 +451,8 @@ class AppearanceArgs(_StrictModel):
             return "beep"
         if s in {"cleartype", "yumusatma", "font"}:
             return "cleartype"
+        if s in {"shadow", "golge"}:
+            return "shadow"
         return s
 
     @field_validator("action", mode="before")
@@ -1105,7 +1120,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
-        "mousekeys/magnifier/colorfilter"
+        "mousekeys/magnifier/colorfilter/numlock"
     ),
     "taskbar_control": (
         "Gorev cubugu: autohide/widgets/search/taskview/combine/align/"
@@ -1118,7 +1133,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
-        "surukle / koruyucu / alt cizgi / bip / cleartype"
+        "surukle / koruyucu / alt cizgi / bip / cleartype / golge"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",

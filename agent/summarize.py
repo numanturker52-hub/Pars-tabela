@@ -233,6 +233,9 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "launch": "Gezgin Bu PC",
                 "superhidden": "Sistem dosyaları",
                 "menus": "Gezgin menüleri",
+                "row": "Tam satır seçimi",
+                "tips": "Klasör ipuçları",
+                "confirm": "Silme onayı",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -247,6 +250,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "mousekeys": "Fare tuşları",
                 "magnifier": "Büyüteç",
                 "colorfilter": "Renk filtresi",
+                "numlock": "NumLock açılışta",
             }
             name = names.get(str(o.get("target") or ""), "Erişilebilirlik")
             state = "açık" if o.get("accessibility") == "on" else "kapalı"
@@ -317,6 +321,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "cues": "Erişim alt çizgileri",
                 "beep": "Sistem bip",
                 "cleartype": "ClearType",
+                "shadow": "Pencere gölgesi",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"

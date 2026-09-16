@@ -1450,6 +1450,78 @@ def test_pointerfx_hover_on(mock_get, mock_set):
     mock_set.assert_called_once_with(True)
 
 
+@patch("agent.tools.actions._shadow_set")
+@patch("agent.tools.actions._shadow_get", return_value=True)
+def test_appearance_shadow_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("shadow", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "shadow"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_row_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"FullRowSelect": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("row", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "row"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("FullRowSelect" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_explorer_confirm_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = explorer_control("confirm", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "confirm"
+    assert mock_set.call_args[0][1] == "ConfirmFileDelete"
+    assert mock_set.call_args[0][2] == 1
+
+
+@patch("agent.tools.actions._numlock_set")
+@patch("agent.tools.actions._numlock_get", return_value=False)
+def test_accessibility_numlock_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("numlock", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "numlock"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_tips_off(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ShowInfoTip": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("tips", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "tips"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ShowInfoTip" in c and "0" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.65.0] — 2026-09-16
+
+Pencere golgesi, tam satir sec, silme onayi, NumLock acilista ve klasor ipuclari.
+
+- `ajan pencere golgesi` / `kapat` — `pencere sallama` ayri
+- `ajan tam satir sec` / `kapat`
+- `ajan silme onayi` / `kapat` — `seciliyi sil` Delete, `onay kutulari` ayri
+- `ajan numlock acilista` / `kapat` — `fare tuslari` ayri
+- `ajan klasor ipuclari kapat`
+
 ## [1.64.0] — 2026-09-16
 
 Kalem dugmesi, sohbet dugmesi, sistem bip, ClearType ve fare ile odak.

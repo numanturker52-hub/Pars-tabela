@@ -1575,7 +1575,12 @@ _EXPLORER_TOGGLES = {
     "launch": (_ADV_KEY, "LaunchTo", 1, 2),
     "superhidden": (_ADV_KEY, "ShowSuperHidden", 1, 0),
     "menus": (_ADV_KEY, "AlwaysShowMenus", 1, 0),
+    "row": (_ADV_KEY, "FullRowSelect", 1, 0),
+    "tips": (_ADV_KEY, "ShowInfoTip", 1, 0),
 }
+_CONFIRM_KEY = (
+    r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
+)
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
     r"\GlobalSettings\DetailsContainer"
@@ -1622,9 +1627,17 @@ def _explorer_target(target: str) -> str | None:
         "protected": "superhidden",
         "menus": "menus",
         "gezginmenu": "menus",
+        "row": "row",
+        "satir": "row",
+        "fullrow": "row",
+        "tips": "tips",
+        "ipucu": "tips",
+        "infotip": "tips",
+        "confirm": "confirm",
+        "silmeonay": "confirm",
     }
     t = aliases.get(t, t)
-    if t not in _EXPLORER_TOGGLES and t != "preview":
+    if t not in _EXPLORER_TOGGLES and t not in {"preview", "confirm"}:
         return None
     return t
 
@@ -1723,6 +1736,23 @@ def explorer_control(target: str, action: str = "get") -> dict:
             return _fail("unsupported", err)
         _explorer_refresh()
         return {"ok": True, "explorer": act, "target": tgt}
+    if tgt == "confirm":
+        raw = _reg_dword(_CONFIRM_KEY, "ConfirmFileDelete")
+        shown = raw == 1
+        if act == "get":
+            return {"ok": True, "explorer": "on" if shown else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if shown else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gezgin eylemi: {action}")
+        r = _reg_set_dword(_CONFIRM_KEY, "ConfirmFileDelete", 1 if act == "on" else 0)
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Silme onayi yazilamadi",
+            )
+        _explorer_refresh()
+        return {"ok": True, "explorer": act, "target": tgt}
     path, name, on_val, off_val = _EXPLORER_TOGGLES[tgt]
     raw = _reg_dword(path, name)
     shown = raw == on_val if raw is not None else False
@@ -1786,6 +1816,8 @@ SPI_SETFONTSMOOTHINGTYPE = 0x200B
 FE_FONTSMOOTHINGCLEARTYPE = 2
 SPI_GETACTIVEWINDOWTRACKING = 0x1000
 SPI_SETACTIVEWINDOWTRACKING = 0x1001
+SPI_GETDROPSHADOW = 0x1024
+SPI_SETDROPSHADOW = 0x1025
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -2121,6 +2153,30 @@ def _a11y_proc_running(name: str) -> bool | None:
     return bool(raw and raw not in {"null", "[]"})
 
 
+_NUMLOCK_KEY = r"HKCU:\Control Panel\Keyboard"
+
+
+def _numlock_get() -> bool | None:
+    raw = _reg_dword(_NUMLOCK_KEY, "InitialKeyboardIndicators")
+    if raw is None:
+        return False
+    return bool(raw & 2)
+
+
+def _numlock_set(on: bool) -> str | None:
+    created = run_powershell(f"New-Item -Path '{_NUMLOCK_KEY}' -Force")
+    if not created.get("ok"):
+        return created.get("error") or created.get("stderr") or "NumLock yazilamadi"
+    val = "2" if on else "0"
+    r = run_powershell(
+        f"Set-ItemProperty -Path '{_NUMLOCK_KEY}' -Name InitialKeyboardIndicators "
+        f"-Type String -Value '{val}'"
+    )
+    if not r.get("ok"):
+        return r.get("error") or r.get("stderr") or "NumLock yazilamadi"
+    return None
+
+
 def accessibility_control(target: str, action: str = "get") -> dict:
     """on / off / toggle / get — anlatici, kontrast, yapiskan, suzme, degistir, fare tus."""
     tgt = (target or "").strip().lower()
@@ -2138,6 +2194,8 @@ def accessibility_control(target: str, action: str = "get") -> dict:
         "togglekeys": "togglekeys",
         "mousekeys": "mousekeys",
         "faretus": "mousekeys",
+        "numlock": "numlock",
+        "num-lock": "numlock",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2191,6 +2249,9 @@ def accessibility_control(target: str, action: str = "get") -> dict:
     elif tgt == "colorfilter":
         getter, setter = _colorfilter_get, _colorfilter_set
         label = "Renk filtresi"
+    elif tgt == "numlock":
+        getter, setter = _numlock_get, _numlock_set
+        label = "NumLock acilista"
     else:
         return _fail("invalid_action", f"Gecersiz erisilebilirlik hedefi: {target}")
     if act == "get":
@@ -3064,6 +3125,14 @@ def _hover_set(on: bool) -> str | None:
     )
 
 
+def _shadow_get() -> bool | None:
+    return _spi_flag_get(SPI_GETDROPSHADOW)
+
+
+def _shadow_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETDROPSHADOW, on, "Pencere golgesi yazilamadi")
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3100,6 +3169,8 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "beep"
     if tgt in {"cleartype", "yumusatma", "font"}:
         tgt = "cleartype"
+    if tgt in {"shadow", "golge"}:
+        tgt = "shadow"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3152,6 +3223,7 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "cues": (_cues_get, _cues_set, "Erisim alt cizgileri"),
         "beep": (_beep_get, _beep_set, "Sistem bip"),
         "cleartype": (_cleartype_get, _cleartype_set, "ClearType"),
+        "shadow": (_shadow_get, _shadow_set, "Pencere golgesi"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:

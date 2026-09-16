@@ -113,7 +113,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `mouseacc_control` — fare ivmesi (SPI). Suzme tuslari (`filter`); gorev cubugu `combine`; gezgin `checkbox`. `fare ayarlari`, `yapiskan tuslar`, `renk filtresi`, `gorev cubugunu gizle` ayri.
 - Degistirme tuslari (`togglekeys`) ve fare tuslari (`mousekeys`) SPI. Gorev cubugu `align` (TaskbarAl). Gorunum `scrollbar` / `shake`. `ortala` Ctrl+E, `sola hizala` Win+Left, `asagi kaydir` kaydirma kalir.
 - `pointerfx_control` — yazarken imlec (`vanish`) ve fare izi (`trails`). Gorunum `accent` (DWM ColorPrevalence) / `peek` (EnableAeroPeek). `autoplay_control`. `oynat`, `onizleme paneli`, `renk filtresi`, `fare ivmesi` ayri.
-- `mono_control` — mono ses. pointerfx `sonar` / `hover`; gorev cubugu `pen` / `chat` (TaskbarMn); gorunum `beep` / `cleartype`. `teams` uygulama, `sesi kapat` mute, `one getir` pencere ayri.
+- `mono_control` — pointerfx `hover`; gorev cubugu `pen` / `chat`; gorunum `beep` / `cleartype` / `shadow`. Gezgin `row` / `tips` / `confirm`; a11y `numlock` (acilista). `seciliyi sil`, `onay kutulari`, `fare tuslari`, `pencere sallama` ayri.
 
 ### Bildirim ve oturum acilisi
 
