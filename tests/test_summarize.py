@@ -352,6 +352,11 @@ def test_summarize_toggles():
             {"ok": True, "explorer": "on", "target": "confirm"},
             {"ok": True, "accessibility": "on", "target": "numlock"},
             {"ok": True, "explorer": "off", "target": "tips"},
+            {"ok": True, "explorer": "on", "target": "separate"},
+            {"ok": True, "explorer": "off", "target": "compcolor"},
+            {"ok": True, "appearance": "on", "target": "hottrack"},
+            {"ok": True, "pointerfx": "off", "target": "cursorshadow"},
+            {"ok": True, "explorer": "on", "target": "recent"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -420,6 +425,11 @@ def test_summarize_toggles():
     assert "Silme" in text
     assert "NumLock" in text
     assert "ipuç" in text.lower() or "ipuc" in text.lower()
+    assert "süreç" in text.lower() or "surec" in text.lower()
+    assert "Sıkıştır" in text or "Sikistir" in text or "sıkıştır" in text.lower()
+    assert "vurgu" in text.lower()
+    assert "İmleç gölge" in text or "Imlec golge" in text or "imleç gölge" in text.lower()
+    assert "Son dosya" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

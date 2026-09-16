@@ -196,6 +196,9 @@ class ExplorerArgs(_StrictModel):
         "row",
         "tips",
         "confirm",
+        "separate",
+        "compcolor",
+        "recent",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -229,6 +232,12 @@ class ExplorerArgs(_StrictModel):
             return "tips"
         if s in {"confirm", "silmeonay", "deleteconfirm"}:
             return "confirm"
+        if s in {"separate", "ayrisurec", "separateprocess"}:
+            return "separate"
+        if s in {"compcolor", "sikistirilmis", "compressed"}:
+            return "compcolor"
+        if s in {"recent", "sondosya", "showrecent"}:
+            return "recent"
         return s
 
     @field_validator("action", mode="before")
@@ -422,6 +431,7 @@ class AppearanceArgs(_StrictModel):
         "beep",
         "cleartype",
         "shadow",
+        "hottrack",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -453,6 +463,8 @@ class AppearanceArgs(_StrictModel):
             return "cleartype"
         if s in {"shadow", "golge"}:
             return "shadow"
+        if s in {"hottrack", "vurgu"}:
+            return "hottrack"
         return s
 
     @field_validator("action", mode="before")
@@ -478,6 +490,7 @@ class PointerFxArgs(_StrictModel):
         "reverse",
         "sonar",
         "hover",
+        "cursorshadow",
     ] = "vanish"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -501,6 +514,8 @@ class PointerFxArgs(_StrictModel):
             return "sonar"
         if s in {"hover", "odak", "xmouse"}:
             return "hover"
+        if s in {"cursorshadow", "imlecgolge"}:
+            return "cursorshadow"
         return s
 
     @field_validator("action", mode="before")
@@ -1133,7 +1148,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
-        "surukle / koruyucu / alt cizgi / bip / cleartype / golge"
+        "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
@@ -1148,7 +1163,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
     "pointerfx_control": (
-        "Imlec: vanish / iz / arka / tiklama / solak / ters / sonar / odak"
+        "Imlec: vanish / iz / arka / tiklama / solak / ters / sonar / odak / golge"
     ),
     "autoplay_control": "Otomatik oynatma: on / off / toggle / get",
     "mono_control": "Mono ses: on / off / toggle / get",

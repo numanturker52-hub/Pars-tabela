@@ -1102,6 +1102,36 @@ class TestParseDirect:
         assert parse_direct("pencere sallama kapat") == [
             ("appearance_control", {"target": "shake", "action": "off"}),
         ]
+        assert parse_direct("gezgin ayri surec") == [
+            ("explorer_control", {"target": "separate", "action": "on"}),
+        ]
+        assert parse_direct("sikistirilmis renk") == [
+            ("explorer_control", {"target": "compcolor", "action": "on"}),
+        ]
+        assert parse_direct("uzerine gelince altini ciz") == [
+            ("appearance_control", {"target": "hottrack", "action": "on"}),
+        ]
+        assert parse_direct("imlec golgesi kapat") == [
+            ("pointerfx_control", {"target": "cursorshadow", "action": "off"}),
+        ]
+        assert parse_direct("son dosyalari goster") == [
+            ("explorer_control", {"target": "recent", "action": "on"}),
+        ]
+        assert parse_direct("renk filtresi") == [
+            ("accessibility_control", {"target": "colorfilter", "action": "on"}),
+        ]
+        assert parse_direct("uzerine gelince odakla") == [
+            ("pointerfx_control", {"target": "hover", "action": "on"}),
+        ]
+        assert parse_direct("pencere golgesi kapat") == [
+            ("appearance_control", {"target": "shadow", "action": "off"}),
+        ]
+        assert parse_direct("gezgini hizli erisim") == [
+            ("explorer_control", {"target": "launch", "action": "off"}),
+        ]
+        assert parse_direct("yazarken imleci gizle") == [
+            ("pointerfx_control", {"target": "vanish", "action": "on"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

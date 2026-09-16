@@ -1577,10 +1577,17 @@ _EXPLORER_TOGGLES = {
     "menus": (_ADV_KEY, "AlwaysShowMenus", 1, 0),
     "row": (_ADV_KEY, "FullRowSelect", 1, 0),
     "tips": (_ADV_KEY, "ShowInfoTip", 1, 0),
+    "separate": (_ADV_KEY, "SeparateProcess", 1, 0),
+    "compcolor": (_ADV_KEY, "ShowCompColor", 1, 0),
 }
 _CONFIRM_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
 )
+_EXPL_ROOT = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer"
+_EXPLORER_OTHER = {
+    "confirm": (_CONFIRM_KEY, "ConfirmFileDelete", "Silme onayi yazilamadi"),
+    "recent": (_EXPL_ROOT, "ShowRecent", "Son dosyalar yazilamadi"),
+}
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
     r"\GlobalSettings\DetailsContainer"
@@ -1635,9 +1642,15 @@ def _explorer_target(target: str) -> str | None:
         "infotip": "tips",
         "confirm": "confirm",
         "silmeonay": "confirm",
+        "separate": "separate",
+        "ayrisurec": "separate",
+        "compcolor": "compcolor",
+        "sikistirilmis": "compcolor",
+        "recent": "recent",
+        "sondosya": "recent",
     }
     t = aliases.get(t, t)
-    if t not in _EXPLORER_TOGGLES and t not in {"preview", "confirm"}:
+    if t not in _EXPLORER_TOGGLES and t != "preview" and t not in _EXPLORER_OTHER:
         return None
     return t
 
@@ -1736,8 +1749,10 @@ def explorer_control(target: str, action: str = "get") -> dict:
             return _fail("unsupported", err)
         _explorer_refresh()
         return {"ok": True, "explorer": act, "target": tgt}
-    if tgt == "confirm":
-        raw = _reg_dword(_CONFIRM_KEY, "ConfirmFileDelete")
+    other = _EXPLORER_OTHER.get(tgt)
+    if other is not None:
+        path, name, err = other
+        raw = _reg_dword(path, name)
         shown = raw == 1
         if act == "get":
             return {"ok": True, "explorer": "on" if shown else "off", "target": tgt}
@@ -1745,11 +1760,11 @@ def explorer_control(target: str, action: str = "get") -> dict:
             act = "off" if shown else "on"
         if act not in {"on", "off"}:
             return _fail("invalid_action", f"Gecersiz gezgin eylemi: {action}")
-        r = _reg_set_dword(_CONFIRM_KEY, "ConfirmFileDelete", 1 if act == "on" else 0)
+        r = _reg_set_dword(path, name, 1 if act == "on" else 0)
         if not r.get("ok"):
             return _fail(
                 "unsupported",
-                r.get("error") or r.get("stderr") or "Silme onayi yazilamadi",
+                r.get("error") or r.get("stderr") or err,
             )
         _explorer_refresh()
         return {"ok": True, "explorer": act, "target": tgt}
@@ -1818,6 +1833,10 @@ SPI_GETACTIVEWINDOWTRACKING = 0x1000
 SPI_SETACTIVEWINDOWTRACKING = 0x1001
 SPI_GETDROPSHADOW = 0x1024
 SPI_SETDROPSHADOW = 0x1025
+SPI_GETHOTTRACKING = 0x100E
+SPI_SETHOTTRACKING = 0x100F
+SPI_GETCURSORSHADOW = 0x101A
+SPI_SETCURSORSHADOW = 0x101B
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -3133,6 +3152,22 @@ def _shadow_set(on: bool) -> str | None:
     return _spi_flag_set(SPI_SETDROPSHADOW, on, "Pencere golgesi yazilamadi")
 
 
+def _hottrack_get() -> bool | None:
+    return _spi_flag_get(SPI_GETHOTTRACKING)
+
+
+def _hottrack_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETHOTTRACKING, on, "Gezgin vurgu yazilamadi")
+
+
+def _cursorshadow_get() -> bool | None:
+    return _spi_flag_get(SPI_GETCURSORSHADOW)
+
+
+def _cursorshadow_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETCURSORSHADOW, on, "Imlec golgesi yazilamadi")
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3171,6 +3206,8 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "cleartype"
     if tgt in {"shadow", "golge"}:
         tgt = "shadow"
+    if tgt in {"hottrack", "vurgu"}:
+        tgt = "hottrack"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3224,6 +3261,7 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "beep": (_beep_get, _beep_set, "Sistem bip"),
         "cleartype": (_cleartype_get, _cleartype_set, "ClearType"),
         "shadow": (_shadow_get, _shadow_set, "Pencere golgesi"),
+        "hottrack": (_hottrack_get, _hottrack_set, "Gezgin vurgu"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:
@@ -3872,6 +3910,8 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         tgt = "sonar"
     if tgt in {"hover", "odak", "xmouse"}:
         tgt = "hover"
+    if tgt in {"cursorshadow", "imlecgolge"}:
+        tgt = "cursorshadow"
     act = _radio_act(action)
     if tgt == "vanish":
         getter, setter, label = _vanish_get, _vanish_set, "Yazarken imlec"
@@ -3885,6 +3925,8 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         getter, setter, label = _sonar_get, _sonar_set, "Fare sonari"
     elif tgt == "hover":
         getter, setter, label = _hover_get, _hover_set, "Fare ile odak"
+    elif tgt == "cursorshadow":
+        getter, setter, label = _cursorshadow_get, _cursorshadow_set, "Imlec golgesi"
     elif tgt == "inactive":
         raw = _reg_dword(_SNAP_DESK, "MouseWheelRouting")
         shown = True if raw is None else raw == 2

@@ -236,6 +236,9 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "row": "Tam satır seçimi",
                 "tips": "Klasör ipuçları",
                 "confirm": "Silme onayı",
+                "separate": "Gezgin ayrı süreç",
+                "compcolor": "Sıkıştırılmış renk",
+                "recent": "Son dosyalar",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -322,6 +325,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "beep": "Sistem bip",
                 "cleartype": "ClearType",
                 "shadow": "Pencere gölgesi",
+                "hottrack": "Gezgin vurgu",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
@@ -388,6 +392,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "reverse": "Doğal kaydırma",
                 "sonar": "Fare sonar",
                 "hover": "Fare ile odak",
+                "cursorshadow": "İmleç gölgesi",
             }
             name = names.get(str(o.get("target") or ""), "İmleç")
             state = "açık" if o.get("pointerfx") == "on" else "kapalı"

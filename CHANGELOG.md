@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.66.0] — 2026-09-16
+
+Gezgin ayri surec, sikistirilmis renk, hot tracking, imlec golgesi ve son dosyalar.
+
+- `ajan gezgin ayri surec` / `kapat`
+- `ajan sikistirilmis renk` / `kapat` — `renk filtresi` ve `baslik rengi` ayri
+- `ajan uzerine gelince altini ciz` / `kapat` — `uzerine gelince odakla` ayri
+- `ajan imlec golgesi` / `kapat` — `pencere golgesi` ve `yazarken imleci gizle` ayri
+- `ajan son dosyalari goster` / `kapat` — `gezgini hizli erisim` ayri
+
 ## [1.65.0] — 2026-09-16
 
 Pencere golgesi, tam satir sec, silme onayi, NumLock acilista ve klasor ipuclari.

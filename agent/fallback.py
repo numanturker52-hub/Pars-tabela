@@ -811,6 +811,39 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "confirm", "action": "on"})]
     if re.match(rf"(?i)^{conf}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "confirm", "action": "on"})]
+    sep = (
+        r"(?:gezgin\s+ayr[iı]\s+s[uü]re[cç]|"
+        r"klas[oö]rleri\s+ayr[iı]\s+s[uü]re[cç]te|"
+        r"separate\s+process)"
+    )
+    if re.match(rf"(?i)^{sep}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "separate", "action": "off"})]
+    if re.match(rf"(?i)^{sep}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "separate", "action": "on"})]
+    if re.match(rf"(?i)^{sep}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "separate", "action": "on"})]
+    cc = (
+        r"(?:s[iı]k[iı][sş]t[iı]r[iı]lm[iı][sş]\s+renk|"
+        r"s[iı]k[iı][sş]t[iı]r[iı]lm[iı][sş]\s+dosyalar[iı]\s+renklendir|"
+        r"compressed\s+color)"
+    )
+    if re.match(rf"(?i)^{cc}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "compcolor", "action": "off"})]
+    if re.match(rf"(?i)^{cc}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "compcolor", "action": "on"})]
+    if re.match(rf"(?i)^{cc}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "compcolor", "action": "on"})]
+    rec = (
+        r"(?:son\s+dosyalar[iı](?:n[iı])?(?:\s+goster)?|"
+        r"h[iı]zl[iı]\s+eri[sş]imde\s+son\s+dosyalar|"
+        r"show\s+recent\s+files)"
+    )
+    if re.match(rf"(?i)^{rec}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "recent", "action": "off"})]
+    if re.match(rf"(?i)^{rec}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "recent", "action": "on"})]
+    if re.match(rf"(?i)^{rec}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "recent", "action": "on"})]
     return None
 
 
@@ -1261,6 +1294,17 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "shadow", "action": "on"})]
     if re.match(rf"(?i)^{shd}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "shadow", "action": "on"})]
+    ht = (
+        r"(?:[uü]zerine\s+gelince\s+alt[iı]n[iı]\s+[cç]iz|"
+        r"gezgin\s+vurgu|"
+        r"hot\s+tracking)"
+    )
+    if re.match(rf"(?i)^{ht}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "hottrack", "action": "off"})]
+    if re.match(rf"(?i)^{ht}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "hottrack", "action": "on"})]
+    if re.match(rf"(?i)^{ht}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "hottrack", "action": "on"})]
     return None
 
 
@@ -1600,6 +1644,16 @@ def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
         return [("pointerfx_control", {"target": "hover", "action": "on"})]
     if re.match(rf"(?i)^{hv}(?:\s+durumu)?$", t):
         return [("pointerfx_control", {"target": "hover", "action": "on"})]
+    cs = (
+        r"(?:imle[cç]\s+g[oö]lgesi(?:ni)?|"
+        r"cursor\s+shadow)"
+    )
+    if re.match(rf"(?i)^{cs}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "cursorshadow", "action": "off"})]
+    if re.match(rf"(?i)^{cs}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "cursorshadow", "action": "on"})]
+    if re.match(rf"(?i)^{cs}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "cursorshadow", "action": "on"})]
     return None
 
 
@@ -3673,6 +3727,7 @@ Ses
   • dokunmatik klavye dugmesi / ekran koruyucu / fare sonari / gezgin menuleri
   • kalem dugmesi / sohbet dugmesi / sistem bip / cleartype / uzerine gelince odakla
   • pencere golgesi / tam satir sec / silme onayi / numlock acilista / klasor ipuclari
+  • gezgin ayri surec / sikistirilmis renk / uzerine gelince altini ciz / imlec golgesi
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

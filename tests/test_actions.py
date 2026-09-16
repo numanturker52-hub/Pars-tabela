@@ -1522,6 +1522,78 @@ def test_explorer_tips_off(mock_ps, mock_refresh):
     assert any("ShowInfoTip" in c and "0" in c for c in cmds)
 
 
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_separate_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"SeparateProcess": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("separate", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "separate"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("SeparateProcess" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_compcolor_off(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"ShowCompColor": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("compcolor", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "compcolor"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("ShowCompColor" in c and "0" in c for c in cmds)
+
+
+@patch("agent.tools.actions._hottrack_set")
+@patch("agent.tools.actions._hottrack_get", return_value=False)
+def test_appearance_hottrack_on(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("hottrack", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "hottrack"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._cursorshadow_set")
+@patch("agent.tools.actions._cursorshadow_get", return_value=True)
+def test_pointerfx_cursorshadow_off(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("cursorshadow", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "cursorshadow"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_explorer_recent_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = explorer_control("recent", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "recent"
+    assert mock_set.call_args[0][1] == "ShowRecent"
+    assert mock_set.call_args[0][2] == 1
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 
