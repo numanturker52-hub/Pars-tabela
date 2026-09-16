@@ -87,6 +87,12 @@ class TestNewCapabilityTools:
         assert d_wific.allowed is True and d_wific.needs_confirm is False
         d_theme = check_tool("theme_control", {"action": "dark"}, {})
         assert d_theme.allowed is True and d_theme.needs_confirm is False
+        d_bt = check_tool("bluetooth_control", {"action": "off"}, {})
+        assert d_bt.allowed is True and d_bt.needs_confirm is False
+        d_nl = check_tool("nightlight_control", {"action": "on"}, {})
+        assert d_nl.allowed is True and d_nl.needs_confirm is False
+        d_fo = check_tool("focus_control", {"action": "on"}, {})
+        assert d_fo.allowed is True and d_fo.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

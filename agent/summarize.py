@@ -159,6 +159,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             lines.append("Pil yok (masaüstü)")
         elif o.get("percent") is not None and "present" in o:
             lines.append(f"Pil %{o.get('percent')}")
+        elif "enabled" in o and "adapters" in o:
+            lines.append("Bluetooth açık" if o.get("enabled") else "Bluetooth kapalı")
         elif "adapters" in o:
             ads = o.get("adapters") or []
             if not ads:
@@ -184,10 +186,16 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
         elif o.get("brightness") is not None:
             lines.append(f"Parlaklık %{o.get('brightness')}")
         elif o.get("theme"):
-            label = {"dark": "koyu", "light": "açık"}.get(
-                str(o.get("theme")), str(o.get("theme"))
-            )
+            label = {"dark": "koyu", "light": "açık"}.get(str(o.get("theme")), str(o.get("theme")))
             lines.append(f"Tema: {label}")
+        elif o.get("bluetooth") in {"on", "off"}:
+            lines.append("Bluetooth açıldı" if o.get("bluetooth") == "on" else "Bluetooth kapandı")
+        elif o.get("nightlight") in {"on", "off"}:
+            lines.append(
+                "Gece ışığı açıldı" if o.get("nightlight") == "on" else "Gece ışığı kapandı"
+            )
+        elif o.get("focus") in {"on", "off"}:
+            lines.append("Rahatsız etme açık" if o.get("focus") == "on" else "Rahatsız etme kapalı")
         elif o.get("wifi") in {"disconnect", "connect"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")
@@ -242,6 +250,9 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "win+shift+right": "Diğer ekran",
                 "win+shift+left": "Önceki ekran",
                 "win+p": "Projeksiyon",
+                "win+r": "Çalıştır",
+                "win+z": "Pencere düzeni",
+                "win+x": "Güç kullanıcı menüsü",
                 "alt+f4": "Pencere kapatıldı",
                 "alt+home": "Ana sayfa",
                 "alt+up": "Üst klasör",

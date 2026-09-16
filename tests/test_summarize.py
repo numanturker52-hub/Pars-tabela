@@ -276,6 +276,25 @@ def test_summarize_theme_wifi():
     assert "EvWifi" in text
 
 
+def test_summarize_toggles():
+    from agent.summarize import summarize_tool_outputs
+
+    text = summarize_tool_outputs(
+        "toggles",
+        [
+            {"ok": True, "bluetooth": "off"},
+            {"ok": True, "nightlight": "on"},
+            {"ok": True, "focus": "on"},
+            {"ok": True, "enabled": False, "adapters": []},
+            {"ok": True, "keys": "win+r"},
+        ],
+    )
+    assert "Bluetooth" in text
+    assert "Gece" in text
+    assert "Rahatsız" in text or "Rahatsiz" in text
+    assert "Çalıştır" in text or "Calistir" in text
+
+
 def test_summarize_duplicate_sleep_reveal():
     text = summarize_tool_outputs(
         "kopyala",

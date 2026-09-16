@@ -478,6 +478,89 @@ def parse_theme(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_bluetooth(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(
+        r"(?i)^(?:bluetooth)(?:['’]?u)?\s+"
+        r"(?:kapat|kes|baglantisini\s+kes|bağlantısını\s+kes|disconnect)$",
+        t,
+    ):
+        return [("bluetooth_control", {"action": "off"})]
+    if re.match(
+        r"(?i)^(?:bluetooth)(?:['’]?u)?\s+"
+        r"(?:ac|aç|baglan|bağlan|connect)$",
+        t,
+    ):
+        return [("bluetooth_control", {"action": "on"})]
+    if re.match(r"(?i)^(?:bluetooth)(?:\s+durumu)?$", t):
+        return [("bluetooth_control", {"action": "get"})]
+    return None
+
+
+def parse_nightlight(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(
+        r"(?i)^(?:gece\s+isigini|gece\s+ışığını|mavi\s+isigi|mavi\s+ışığı|"
+        r"night\s+light)\s+(?:kapat|kes|kapa)$",
+        t,
+    ) or re.match(
+        r"(?i)^(?:gece\s+isigi|gece\s+ışığı)\s+(?:kapat|kes)$",
+        t,
+    ):
+        return [("nightlight_control", {"action": "off"})]
+    if re.match(
+        r"(?i)^(?:gece\s+isigini|gece\s+ışığını|mavi\s+isigi|mavi\s+ışığı|"
+        r"night\s+light)\s+(?:ac|aç)$",
+        t,
+    ) or re.match(
+        r"(?i)^(?:gece\s+isigi|gece\s+ışığı)\s+(?:ac|aç)$",
+        t,
+    ):
+        return [("nightlight_control", {"action": "on"})]
+    if re.match(
+        r"(?i)^(?:gece\s+isigi|gece\s+ışığı|mavi\s+isik|mavi\s+ışık|"
+        r"night\s+light)\s+durumu$",
+        t,
+    ):
+        return [("nightlight_control", {"action": "get"})]
+    if re.match(
+        r"(?i)^(?:gece\s+isigi|gece\s+ışığı|mavi\s+isik|mavi\s+ışık|"
+        r"night\s+light)$",
+        t,
+    ):
+        return [("nightlight_control", {"action": "on"})]
+    return None
+
+
+def parse_focus(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if re.match(
+        r"(?i)^(?:rahatsiz\s+etmeyi|rahatsız\s+etmeyi|rahatsiz\s+etme|"
+        r"rahatsız\s+etme)\s+(?:kapat|kes|kapa)$",
+        t,
+    ):
+        return [("focus_control", {"action": "off"})]
+    if re.match(
+        r"(?i)^(?:rahatsiz\s+etmeyi|rahatsız\s+etmeyi)\s+(?:ac|aç)$",
+        t,
+    ) or re.match(
+        r"(?i)^(?:rahatsiz\s+etme|rahatsız\s+etme)\s+(?:ac|aç)$",
+        t,
+    ):
+        return [("focus_control", {"action": "on"})]
+    if re.match(
+        r"(?i)^(?:rahatsiz\s+etme|rahatsız\s+etme)\s+durumu$",
+        t,
+    ):
+        return [("focus_control", {"action": "get"})]
+    if re.match(
+        r"(?i)^(?:rahatsiz\s+etme|rahatsız\s+etme)$",
+        t,
+    ):
+        return [("focus_control", {"action": "on"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -810,7 +893,7 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         "ms-settings:display",
     ),
     (
-        r"(?i)^(?:bluetooth(?:\s+ayarlar[iı])?)(?:\s+(?:ac|aç|open))?$",
+        r"(?i)^(?:bluetooth\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
         "ms-settings:bluetooth",
     ),
     (
@@ -834,12 +917,12 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
     ),
     (
         r"(?i)^(?:gece\s+isigi|gece\s+ışığı|mavi\s+isik|mavi\s+ışık|"
-        r"night\s+light)(?:\s+(?:ac|aç|open|ayarlar[iı]))?$",
+        r"night\s+light)\s+ayarlar[iı](?:\s+(?:ac|aç|open))?$",
         "ms-settings:nightlight",
     ),
     (
-        r"(?i)^(?:odak\s+ayarlar[iı]|rahatsiz\s+etme|rahatsız\s+etme|"
-        r"focus\s+assist)(?:\s+(?:ac|aç|open))?$",
+        r"(?i)^(?:odak\s+ayarlar[iı]|focus\s+assist)"
+        r"(?:\s+(?:ac|aç|open))?$",
         "ms-settings:quiethours",
     ),
     (
@@ -1056,6 +1139,31 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
     (
         r"(?i)^(?:google\s+drive|drive)(?:\s+(?:ac|aç|open))?$",
         "https://drive.google.com",
+    ),
+    (
+        r"(?i)^(?:copilot|microsoft\s+copilot)(?:\s+(?:ac|aç|open))?$",
+        "https://copilot.microsoft.com",
+    ),
+    (
+        r"(?i)^(?:gemini)(?:\s+(?:ac|aç|open))?$",
+        "https://gemini.google.com",
+    ),
+    (
+        r"(?i)^(?:canva)(?:\s+(?:ac|aç|open))?$",
+        "https://www.canva.com",
+    ),
+    (
+        r"(?i)^(?:opera)(?:\s+(?:ac|aç|open))?$",
+        "opera",
+    ),
+    (
+        r"(?i)^(?:ntv)(?:\s+(?:ac|aç|open))?$",
+        "https://www.ntv.com.tr",
+    ),
+    (
+        r"(?i)^(?:google\s+(?:photos|fotograflar|fotoğraflar))"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "https://photos.google.com",
     ),
 )
 
@@ -1386,6 +1494,17 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
             r"(?i)^(?:baslat\s+menusu|başlat\s+menüsü|baslat\s+menusunu\s+ac|"
             r"windows\s+tusu|windows\s+tuşu)$",
             "win",
+        ),
+        (
+            r"(?i)^(?:calistir\s+penceresi|çalıştır\s+penceresi|"
+            r"win\s*\+?\s*r)$",
+            "win+r",
+        ),
+        (r"(?i)^(?:calistir|çalıştır)$", "win+r"),
+        (
+            r"(?i)^(?:pencere\s+duzeni|pencere\s+düzeni|snap(?:\s+ayarlari)?|"
+            r"win\s*\+?\s*z)$",
+            "win+z",
         ),
     )
     for pat, keys in key_map:
@@ -1969,6 +2088,15 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     theme = parse_theme(t)
     if theme:
         return theme
+    bt = parse_bluetooth(t)
+    if bt:
+        return bt
+    night = parse_nightlight(t)
+    if night:
+        return night
+    focus = parse_focus(t)
+    if focus:
+        return focus
 
     power = parse_power(t)
     if power:
@@ -2326,9 +2454,9 @@ Program ve sistem
   • youtube / gmail
   • harita / instagram / netflix / chatgpt
   • windows magaza / windows guncelleme
-  • ses ayarlari / ekran ayarlari / bluetooth / ag ayarlari
+  • ses ayarlari / ekran ayarlari / bluetooth ayarlari / ag ayarlari
   • ekran klavyesi / disk temizligi / kaynak izleyici
-  • gece isigi / odak ayarlari / olay goruntuleyici
+  • gece isigi ayarlari / odak ayarlari / olay goruntuleyici
   • windows hizmetleri / gorev zamanlayicisi
   • google / trendyol / hepsiburada / sahibinden
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
@@ -2342,6 +2470,7 @@ Program ve sistem
   • windows guvenligi / bildirim ayarlari / kolay erisim / wifi ayarlari
   • chrome / uzak masaustu / obs / karakter haritasi
   • twitch / pinterest / github / google drive
+  • copilot / gemini / canva / opera / ntv / google photos
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2391,7 +2520,8 @@ Ses
   • seciliyi sil / yaziyi ortala
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
-  • gece isigi / odak ayarlari / rahatsiz etme
+  • gece isigi ac/kapat / bluetooth ac/kapat / rahatsiz etme
+  • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
   • dil ayarlari / gizlilik / yazicilar / baslangic uygulamalari
   • windows guvenligi / bildirim ayarlari / kolay erisim

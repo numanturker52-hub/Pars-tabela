@@ -128,6 +128,22 @@ class WifiControlArgs(_StrictModel):
         return s
 
 
+class RadioToggleArgs(_StrictModel):
+    action: Literal["on", "off", "toggle", "get"] = "get"
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read", "durum"}:
+            return "get"
+        if s in {"ac", "enable", "baglan", "connect", "dnd"}:
+            return "on"
+        if s in {"kapat", "disable", "kes", "disconnect"}:
+            return "off"
+        return s
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -567,6 +583,9 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "theme_control": ThemeArgs,
     "wifi_status": EmptyArgs,
     "wifi_control": WifiControlArgs,
+    "bluetooth_control": RadioToggleArgs,
+    "nightlight_control": RadioToggleArgs,
+    "focus_control": RadioToggleArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -661,6 +680,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "theme_control": "Windows temasi: dark / light / toggle / get",
     "wifi_status": "Wi-Fi baglanti durumu",
     "wifi_control": "Wi-Fi: disconnect / connect",
+    "bluetooth_control": "Bluetooth: on / off / toggle / get",
+    "nightlight_control": "Gece isigi: on / off / toggle / get",
+    "focus_control": "Rahatsiz etme (toast kapat): on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -730,6 +752,9 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "brightness_control": ["action"],
     "theme_control": ["action"],
     "wifi_control": ["action"],
+    "bluetooth_control": ["action"],
+    "nightlight_control": ["action"],
+    "focus_control": ["action"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

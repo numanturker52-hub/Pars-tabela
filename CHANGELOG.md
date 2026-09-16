@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.44.0] — 2026-09-16
+
+Sesle gece isigi / bluetooth / rahatsiz etme ac-kapat (sayfa degil).
+
+- `ajan gece isigi` acar, `gece isigi kapat` kapatir; `gece isigi ayarlari` sayfa
+- `ajan bluetooth ac` / `bluetooth kapat` / `bluetooth` (durum); `bluetooth ayarlari` sayfa
+- `ajan rahatsiz etme` toast kapatir, `rahatsiz etme kapat` acar; `odak ayarlari` sayfa
+- `ajan calistir` (Win+R) / `pencere duzeni` (Win+Z)
+- `ajan copilot` / `gemini` / `canva` / `opera` / `ntv` / `google photos`
+
 ## [1.43.0] — 2026-09-16
 
 Sesle windows guvenligi, chrome, uzak masaustu ve twitch.

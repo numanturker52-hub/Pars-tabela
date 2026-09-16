@@ -500,6 +500,53 @@ def test_wifi_control_connect_first_profile(mock_hidden):
     assert any("connect" in c for c in calls)
 
 
+@patch("agent.tools.actions.run_powershell")
+def test_bluetooth_control_off(mock_ps):
+    from agent.tools.actions import bluetooth_control
+
+    mock_ps.side_effect = [
+        {
+            "ok": True,
+            "stdout": (
+                '{"Name": "Bluetooth Network Connection",'
+                ' "Status": "Up", "InterfaceDescription": "Bluetooth Adapter"}'
+            ),
+        },
+        {"ok": True, "stdout": ""},
+    ]
+    res = bluetooth_control("off")
+    assert res["ok"] is True
+    assert res.get("bluetooth") == "off"
+    cmd = mock_ps.call_args_list[1][0][0]
+    assert "Disable-NetAdapter" in cmd
+    assert ";" not in cmd
+
+
+@patch("agent.tools.actions._gamma_set")
+def test_nightlight_control_on(mock_set):
+    from agent.tools.actions import nightlight_control
+
+    mock_set.return_value = None
+    res = nightlight_control("on")
+    assert res["ok"] is True
+    assert res.get("nightlight") == "on"
+    mock_set.assert_called_once_with(0.55, 0.82)
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_focus_control_on(mock_ps):
+    from agent.tools.actions import focus_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = focus_control("on")
+    assert res["ok"] is True
+    assert res.get("focus") == "on"
+    cmd = mock_ps.call_args[0][0]
+    assert "Set-ItemProperty" in cmd
+    assert "NOC_GLOBAL_SETTING_TOASTS_ENABLED" in cmd
+    assert ";" not in cmd
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -836,9 +836,7 @@ def theme_control(action: str) -> dict:
     else:
         return _fail("invalid_action", f"Gecersiz tema eylemi: {action}")
     for name in ("AppsUseLightTheme", "SystemUsesLightTheme"):
-        r = run_powershell(
-            f"Set-ItemProperty -Path {_THEME_KEY} -Name {name} -Value {light}"
-        )
+        r = run_powershell(f"Set-ItemProperty -Path {_THEME_KEY} -Name {name} -Value {light}")
         if not r.get("ok"):
             return _fail(
                 "unsupported",
@@ -906,6 +904,233 @@ def wifi_control(action: str, profile: str = "") -> dict:
     if not r.get("ok"):
         return r
     return {"ok": True, "wifi": "connect", "profile": name}
+
+
+def _safe_adapter_name(name: str) -> str | None:
+    n = (name or "").strip()
+    if not n or any(ch in n for ch in ";|&`$'\""):
+        return None
+    return n
+
+
+def _bluetooth_adapters() -> dict:
+    r = run_powershell(
+        "Get-NetAdapter | Select-Object Name,Status,InterfaceDescription | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return r
+    raw = (r.get("stdout") or "").strip()
+    adapters: list[dict] = []
+    if raw and raw not in {"null", "[]"}:
+        try:
+            data = json.loads(raw)
+            rows = data if isinstance(data, list) else [data]
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                blob = f"{row.get('Name') or ''} {row.get('InterfaceDescription') or ''}"
+                if "bluetooth" not in blob.lower() and "bluetooh" not in blob.lower():
+                    continue
+                adapters.append(
+                    {
+                        "name": row.get("Name") or "",
+                        "status": row.get("Status") or "",
+                        "description": str(row.get("InterfaceDescription") or ""),
+                    }
+                )
+        except json.JSONDecodeError:
+            return {"ok": True, "enabled": False, "adapters": [], "raw": raw[:500]}
+    enabled = any(str(a.get("status") or "").lower() == "up" for a in adapters)
+    return {"ok": True, "enabled": enabled, "adapters": adapters}
+
+
+def bluetooth_control(action: str) -> dict:
+    """on / off / toggle / get — Bluetooth ag baglantisi (NetAdapter)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "baglan", "connect", "enable"}:
+        act = "on"
+    if act in {"kapat", "kes", "disconnect", "disable"}:
+        act = "off"
+    listed = _bluetooth_adapters()
+    if not listed.get("ok"):
+        return listed
+    adapters = list(listed.get("adapters") or [])
+    if act == "get":
+        return listed
+    if not adapters:
+        return _fail("unsupported", "Bluetooth baglantisi bulunamadi")
+    if act == "toggle":
+        act = "off" if listed.get("enabled") else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz bluetooth eylemi: {action}")
+    cmdlet = "Enable-NetAdapter" if act == "on" else "Disable-NetAdapter"
+    for row in adapters:
+        name = _safe_adapter_name(str(row.get("name") or ""))
+        if not name:
+            continue
+        r = run_powershell(f"{cmdlet} -Name '{name}' -Confirm:$false")
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error")
+                or r.get("stderr")
+                or "Bluetooth ayarlanamadi (yonetici gerekebilir)",
+            )
+    return {"ok": True, "bluetooth": act, "adapters": adapters}
+
+
+_FOCUS_KEY = r"HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Notifications\Settings"
+_FOCUS_NAME = "NOC_GLOBAL_SETTING_TOASTS_ENABLED"
+
+
+def _focus_toasts_enabled() -> int | None:
+    r = run_powershell(
+        f"Get-ItemProperty -Path {_FOCUS_KEY} | Select-Object {_FOCUS_NAME} | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return None
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return 1
+    try:
+        data = json.loads(raw)
+        row = data[0] if isinstance(data, list) else data
+        if not isinstance(row, dict):
+            return 1
+        val = row.get(_FOCUS_NAME)
+        if val is None:
+            return 1
+        return 1 if int(val) else 0
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+
+def focus_control(action: str) -> dict:
+    """on / off / toggle / get — bildirim toast kapat (rahatsiz etme)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable", "dnd"}:
+        act = "on"
+    if act in {"kapat", "disable"}:
+        act = "off"
+    if act == "get":
+        toasts = _focus_toasts_enabled()
+        if toasts is None:
+            return _fail("unsupported", "Bildirim durumu okunamadi")
+        return {"ok": True, "focus": "off" if toasts else "on"}
+    if act == "toggle":
+        toasts = _focus_toasts_enabled()
+        if toasts is None:
+            return _fail("unsupported", "Bildirim durumu okunamadi")
+        act = "on" if toasts else "off"
+    if act == "on":
+        toasts = 0
+    elif act == "off":
+        toasts = 1
+    else:
+        return _fail("invalid_action", f"Gecersiz odak eylemi: {action}")
+    r = run_powershell(f"Set-ItemProperty -Path {_FOCUS_KEY} -Name {_FOCUS_NAME} -Value {toasts}")
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Rahatsiz etme ayarlanamadi",
+        )
+    return {"ok": True, "focus": "on" if toasts == 0 else "off"}
+
+
+def _gamma_ramps(blue: float, green: float):
+    import ctypes
+
+    ramp_t = (ctypes.c_ushort * 256) * 3
+    ramp = ramp_t()
+    for i in range(256):
+        v = i * 257
+        ramp[0][i] = v
+        ramp[1][i] = min(65535, int(v * green))
+        ramp[2][i] = min(65535, int(v * blue))
+    return ramp
+
+
+def _gamma_set(blue: float, green: float) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        gdi32 = getattr(getattr(ctypes, "windll", None), "gdi32", None)
+        if user32 is None or gdi32 is None:
+            return "Gece isigi yalnizca Windows"
+        hdc = user32.GetDC(0)
+        if not hdc:
+            return "Ekran baglami alinamadi"
+        try:
+            ramp = _gamma_ramps(blue, green)
+            if not gdi32.SetDeviceGammaRamp(hdc, ctypes.byref(ramp)):
+                return "Renk sicakligi ayarlanamadi"
+        finally:
+            user32.ReleaseDC(0, hdc)
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _gamma_is_night() -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        gdi32 = getattr(getattr(ctypes, "windll", None), "gdi32", None)
+        if user32 is None or gdi32 is None:
+            return None
+        hdc = user32.GetDC(0)
+        if not hdc:
+            return None
+        try:
+            ramp_t = (ctypes.c_ushort * 256) * 3
+            ramp = ramp_t()
+            if not gdi32.GetDeviceGammaRamp(hdc, ctypes.byref(ramp)):
+                return None
+            red = int(ramp[0][255])
+            blue = int(ramp[2][255])
+            if red <= 0:
+                return False
+            return blue < int(red * 0.75)
+        finally:
+            user32.ReleaseDC(0, hdc)
+    except Exception:
+        return None
+
+
+def nightlight_control(action: str) -> dict:
+    """on / off / toggle / get — ekran mavi isik azaltma (gamma)."""
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable"}:
+        act = "on"
+    if act in {"kapat", "disable"}:
+        act = "off"
+    if act == "get":
+        night = _gamma_is_night()
+        if night is None:
+            return _fail("unsupported", "Gece isigi okunamadi")
+        return {"ok": True, "nightlight": "on" if night else "off"}
+    if act == "toggle":
+        night = _gamma_is_night()
+        if night is None:
+            return _fail("unsupported", "Gece isigi okunamadi")
+        act = "off" if night else "on"
+    if act == "on":
+        err = _gamma_set(0.55, 0.82)
+    elif act == "off":
+        err = _gamma_set(1.0, 1.0)
+    else:
+        return _fail("invalid_action", f"Gecersiz gece isigi eylemi: {action}")
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "nightlight": act}
 
 
 def empty_recycle_bin() -> dict:

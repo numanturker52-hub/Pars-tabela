@@ -255,7 +255,16 @@ class TestParseDirect:
             ("open_app", {"target": "ms-settings:display"}),
         ]
         assert parse_direct("bluetooth") == [
+            ("bluetooth_control", {"action": "get"}),
+        ]
+        assert parse_direct("bluetooth ayarlari") == [
             ("open_app", {"target": "ms-settings:bluetooth"}),
+        ]
+        assert parse_direct("bluetooth ac") == [
+            ("bluetooth_control", {"action": "on"}),
+        ]
+        assert parse_direct("bluetooth kapat") == [
+            ("bluetooth_control", {"action": "off"}),
         ]
         assert parse_direct("ag ayarlari") == [
             ("open_app", {"target": "ms-settings:network"}),
@@ -264,13 +273,25 @@ class TestParseDirect:
         assert parse_direct("disk temizligi") == [("open_app", {"target": "cleanmgr"})]
         assert parse_direct("kaynak izleyici") == [("open_app", {"target": "resmon"})]
         assert parse_direct("gece isigi") == [
+            ("nightlight_control", {"action": "on"}),
+        ]
+        assert parse_direct("gece isigi kapat") == [
+            ("nightlight_control", {"action": "off"}),
+        ]
+        assert parse_direct("gece isigi durumu") == [
+            ("nightlight_control", {"action": "get"}),
+        ]
+        assert parse_direct("gece isigi ayarlari") == [
             ("open_app", {"target": "ms-settings:nightlight"}),
         ]
         assert parse_direct("odak ayarlari") == [
             ("open_app", {"target": "ms-settings:quiethours"}),
         ]
         assert parse_direct("rahatsiz etme") == [
-            ("open_app", {"target": "ms-settings:quiethours"}),
+            ("focus_control", {"action": "on"}),
+        ]
+        assert parse_direct("rahatsiz etme kapat") == [
+            ("focus_control", {"action": "off"}),
         ]
         assert parse_direct("olay goruntuleyici") == [
             ("open_app", {"target": "eventvwr"}),
@@ -451,6 +472,24 @@ class TestParseDirect:
         assert parse_direct("google") == [
             ("open_app", {"target": "https://www.google.com"}),
         ]
+        assert parse_direct("copilot") == [
+            ("open_app", {"target": "https://copilot.microsoft.com"}),
+        ]
+        assert parse_direct("gemini") == [
+            ("open_app", {"target": "https://gemini.google.com"}),
+        ]
+        assert parse_direct("canva") == [
+            ("open_app", {"target": "https://www.canva.com"}),
+        ]
+        assert parse_direct("opera") == [("open_app", {"target": "opera"})]
+        assert parse_direct("ntv") == [
+            ("open_app", {"target": "https://www.ntv.com.tr"}),
+        ]
+        assert parse_direct("google photos") == [
+            ("open_app", {"target": "https://photos.google.com"}),
+        ]
+        assert parse_direct("calistir") == [("press_keys", {"keys": "win+r"})]
+        assert parse_direct("pencere duzeni") == [("press_keys", {"keys": "win+z"})]
         assert parse_direct("guc kullanici menusu") == [
             ("press_keys", {"keys": "win+x"}),
         ]
