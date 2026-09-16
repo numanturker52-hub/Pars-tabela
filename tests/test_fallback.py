@@ -831,6 +831,24 @@ class TestParseDirect:
         assert parse_direct("kulaklik") == [
             ("playback_control", {"target": "headphone"}),
         ]
+        assert parse_direct("dokunmatik pad kapat") == [
+            ("touchpad_control", {"action": "off"}),
+        ]
+        assert parse_direct("mobil hotspot") == [
+            ("hotspot_control", {"action": "on"}),
+        ]
+        assert parse_direct("yuksek performans") == [
+            ("powerplan_control", {"plan": "high"}),
+        ]
+        assert parse_direct("guc tasarrufu plani") == [
+            ("powerplan_control", {"plan": "saver"}),
+        ]
+        assert parse_direct("seffaflik kapat") == [
+            ("appearance_control", {"target": "transparency", "action": "off"}),
+        ]
+        assert parse_direct("animasyonlari kapat") == [
+            ("appearance_control", {"target": "animation", "action": "off"}),
+        ]
         assert parse_direct("pencereyi kapat") == [("press_keys", {"keys": "alt+f4"})]
         assert parse_direct("chrome kapat") == [
             ("window_action", {"title": "chrome", "action": "close"}),

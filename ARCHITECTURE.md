@@ -105,7 +105,8 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `taskbar_control` — otomatik gizle (`SHAppBarMessage`, Win11 `StuckRects3` yedek), widget dugmesi (`TaskbarDa`), arama kutusu (`SearchboxTaskbarMode`). `widgetler` Win+W, `gorev gorunumu` Win+Tab kalir. Renk filtresi kayit + Magnification invert. `volume_control` mute/unmute Core Audio (tus toggle degil).
 - `wifi_control` — `kes` profili koparir, `kapat` NetAdapter radyoyu keser (yonetici gerekebilir).
 - `display_control` — DisplaySwitch internal/clone/extend/external. `projeksiyon` Win+P kalir.
-- `playback_control` — varsayilan oynatma hoparlor/kulaklik (MMDevices + IPolicyConfig).
+- `touchpad_control` / `hotspot_control` / `powerplan_control` / `appearance_control` — pad, hotspot (HKLM), powercfg sema, seffaflik+animasyon. `pil tasarrufu` ve `fare ayarlari` ayri kalir.
+- `parse_direct` kontrol parserlari sirali tablo (`goster` list_dir oncesi).
 
 ### Bildirim ve oturum acilisi
 

@@ -269,6 +269,24 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             else:
                 n = len(o.get("devices") or [])
                 lines.append(f"Ses çıkışı: {n} aygıt")
+        elif o.get("touchpad") in {"on", "off"}:
+            lines.append(
+                "Dokunmatik pad açık" if o.get("touchpad") == "on" else "Dokunmatik pad kapalı"
+            )
+        elif o.get("hotspot") in {"on", "off"}:
+            lines.append("Hotspot açık" if o.get("hotspot") == "on" else "Hotspot kapalı")
+        elif o.get("powerplan"):
+            names = {
+                "balanced": "Dengeli güç planı",
+                "saver": "Güç tasarrufu planı",
+                "high": "Yüksek performans",
+            }
+            lines.append(names.get(str(o.get("powerplan")), str(o.get("powerplan"))))
+        elif o.get("appearance") in {"on", "off"}:
+            names = {"transparency": "Şeffaflık", "animation": "Animasyon"}
+            name = names.get(str(o.get("target") or ""), "Görünüm")
+            state = "açık" if o.get("appearance") == "on" else "kapalı"
+            lines.append(f"{name} {state}")
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

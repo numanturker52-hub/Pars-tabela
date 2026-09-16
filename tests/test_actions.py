@@ -744,6 +744,57 @@ def test_playback_control_speaker(mock_devs, mock_set):
     mock_set.assert_called_once_with("dev1")
 
 
+@patch("agent.tools.actions.run_powershell")
+def test_touchpad_control_off(mock_ps):
+    from agent.tools.actions import touchpad_control
+
+    mock_ps.side_effect = [
+        {
+            "ok": True,
+            "stdout": '{"InstanceId": "HID\\\\TP1", "Status": "OK", "FriendlyName": "Touchpad"}',
+        },
+        {"ok": True, "stdout": ""},
+    ]
+    res = touchpad_control("off")
+    assert res["ok"] is True
+    assert res.get("touchpad") == "off"
+    assert "Disable-PnpDevice" in mock_ps.call_args_list[-1][0][0]
+
+
+@patch("agent.tools.actions.run_powershell")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_hotspot_control_on(mock_dw, mock_ps):
+    from agent.tools.actions import hotspot_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = hotspot_control("on")
+    assert res["ok"] is True
+    assert res.get("hotspot") == "on"
+
+
+@patch("agent.tools.actions._powercfg")
+def test_powerplan_control_high(mock_pc):
+    from agent.tools.actions import powerplan_control
+
+    mock_pc.return_value = {"ok": True, "stdout": ""}
+    res = powerplan_control("high")
+    assert res["ok"] is True
+    assert res.get("powerplan") == "high"
+    mock_pc.assert_called_once_with(["/setactive", "SCHEME_MAX"])
+
+
+@patch("agent.tools.actions._animation_set")
+@patch("agent.tools.actions._animation_get", return_value=True)
+def test_appearance_animation_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("animation", "off")
+    assert res["ok"] is True
+    assert res.get("appearance") == "off"
+    mock_set.assert_called_once_with(False)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

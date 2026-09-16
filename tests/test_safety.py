@@ -113,6 +113,14 @@ class TestNewCapabilityTools:
         assert d_disp.allowed is True and d_disp.needs_confirm is False
         d_pb = check_tool("playback_control", {"target": "speaker"}, {})
         assert d_pb.allowed is True and d_pb.needs_confirm is False
+        d_tp = check_tool("touchpad_control", {"action": "off"}, {})
+        assert d_tp.allowed is True and d_tp.needs_confirm is False
+        d_hs = check_tool("hotspot_control", {"action": "on"}, {})
+        assert d_hs.allowed is True and d_hs.needs_confirm is False
+        d_pp = check_tool("powerplan_control", {"plan": "balanced"}, {})
+        assert d_pp.allowed is True and d_pp.needs_confirm is False
+        d_ap = check_tool("appearance_control", {"target": "transparency", "action": "off"}, {})
+        assert d_ap.allowed is True and d_ap.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

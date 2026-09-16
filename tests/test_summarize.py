@@ -296,6 +296,10 @@ def test_summarize_toggles():
             {"ok": True, "taskbar": "on", "target": "autohide"},
             {"ok": True, "display": "extend"},
             {"ok": True, "playback": "speaker", "device": "Speakers"},
+            {"ok": True, "touchpad": "off"},
+            {"ok": True, "hotspot": "on"},
+            {"ok": True, "powerplan": "high"},
+            {"ok": True, "appearance": "off", "target": "transparency"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -312,6 +316,10 @@ def test_summarize_toggles():
     assert "Görev" in text or "Gorev" in text
     assert "genişlet" in text.lower() or "genislet" in text.lower()
     assert "Hoparlör" in text or "Hoparlor" in text
+    assert "Dokunmatik" in text
+    assert "Hotspot" in text
+    assert "performans" in text.lower()
+    assert "Şeffaflık" in text or "Seffaflik" in text or "şeffaf" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

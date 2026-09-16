@@ -848,6 +848,81 @@ def parse_playback(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_touchpad(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    pad = r"(?:dokunmatik\s+pad(?:i)?|touchpad)"
+    if re.match(rf"(?i)^{pad}\s+(?:kapat|kes|kapa)$", t):
+        return [("touchpad_control", {"action": "off"})]
+    if re.match(rf"(?i)^{pad}\s+(?:ac|aç)$", t):
+        return [("touchpad_control", {"action": "on"})]
+    if re.match(rf"(?i)^{pad}(?:\s+durumu)?$", t):
+        return [("touchpad_control", {"action": "get"})]
+    return None
+
+
+def parse_hotspot(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    hs = r"(?:mobil\s+hotspot|hotspot|internet\s+payla[sş])"
+    if re.match(rf"(?i)^{hs}\s+(?:kapat|kes|kapa)$", t):
+        return [("hotspot_control", {"action": "off"})]
+    if re.match(rf"(?i)^{hs}\s+(?:ac|aç)$", t):
+        return [("hotspot_control", {"action": "on"})]
+    if re.match(rf"(?i)^{hs}(?:\s+durumu)?$", t):
+        return [("hotspot_control", {"action": "on"})]
+    return None
+
+
+def parse_powerplan(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    if re.match(
+        r"(?i)^(?:dengeli\s+(?:guc\s+)?plan[iı]|guc\s+plani\s+dengeli|"
+        r"balanced\s+plan)$",
+        t,
+    ):
+        return [("powerplan_control", {"plan": "balanced"})]
+    if re.match(
+        r"(?i)^(?:yuksek\s+performans(?:\s+plan[iı])?|"
+        r"guc\s+plani\s+yuksek)$",
+        t,
+    ):
+        return [("powerplan_control", {"plan": "high"})]
+    if re.match(
+        r"(?i)^(?:guc\s+tasarrufu\s+plan[iı]|guc\s+plani\s+tasarruf)$",
+        t,
+    ):
+        return [("powerplan_control", {"plan": "saver"})]
+    if re.match(r"(?i)^(?:guc\s+plani(?:\s+durumu)?)$", t):
+        return [("powerplan_control", {"plan": "get"})]
+    return None
+
+
+def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    sef = r"(?:[sş]effafl[iı]k(?:[iı])?|transparency)"
+    if re.match(rf"(?i)^{sef}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "transparency", "action": "off"})]
+    if re.match(rf"(?i)^{sef}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "transparency", "action": "on"})]
+    if re.match(rf"(?i)^{sef}$", t):
+        return [("appearance_control", {"target": "transparency", "action": "on"})]
+    ani = r"(?:animasyonlar(?:[iı])?|animasyon)"
+    if re.match(rf"(?i)^{ani}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "animation", "action": "off"})]
+    if re.match(rf"(?i)^{ani}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "animation", "action": "on"})]
+    if re.match(rf"(?i)^{ani}$", t):
+        return [("appearance_control", {"target": "animation", "action": "get"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -2409,55 +2484,31 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
             ),
         ]
 
-    media = parse_media(t)
-    if media:
-        return media
-    bright = parse_brightness(t)
-    if bright:
-        return bright
-    ptr = parse_pointer(t)
-    if ptr:
-        return ptr
-    disp = parse_display(t)
-    if disp:
-        return disp
-
-    expl = parse_explorer(t)
-    if expl:
-        return expl
-    a11y = parse_a11y(t)
-    if a11y:
-        return a11y
-    tb = parse_taskbar(t)
-    if tb:
-        return tb
-    vol = parse_volume(t)
-    if vol:
-        return vol
-    pb = parse_playback(t)
-    if pb:
-        return pb
-    wifi = parse_wifi(t)
-    if wifi:
-        return wifi
-    theme = parse_theme(t)
-    if theme:
-        return theme
-    bt = parse_bluetooth(t)
-    if bt:
-        return bt
-    night = parse_nightlight(t)
-    if night:
-        return night
-    focus = parse_focus(t)
-    if focus:
-        return focus
-    priv = parse_privacy(t)
-    if priv:
-        return priv
-    energy = parse_energy(t)
-    if energy:
-        return energy
+    for fn in (
+        parse_media,
+        parse_brightness,
+        parse_pointer,
+        parse_display,
+        parse_explorer,
+        parse_a11y,
+        parse_taskbar,
+        parse_volume,
+        parse_playback,
+        parse_wifi,
+        parse_theme,
+        parse_bluetooth,
+        parse_nightlight,
+        parse_focus,
+        parse_privacy,
+        parse_energy,
+        parse_touchpad,
+        parse_hotspot,
+        parse_powerplan,
+        parse_appearance,
+    ):
+        got = fn(t)
+        if got:
+            return got
 
     show = parse_show_folder(t)
     if show:
@@ -2471,53 +2522,24 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
             )
         ]
 
-    latest = parse_latest_open(t)
-    if latest:
-        return latest
-
-    power = parse_power(t)
-    if power:
-        return power
-
-    closed = parse_close_window(t)
-    if closed:
-        return closed
-
-    win_cmd = parse_window_cmd(t)
-    if win_cmd:
-        return win_cmd
-
-    arch = parse_archive(t)
-    if arch:
-        return arch
-
-    renamed = parse_rename(t)
-    if renamed:
-        return renamed
-
-    revealed = parse_reveal(t)
-    if revealed:
-        return revealed
-
-    clip_img = parse_clipboard_image(t)
-    if clip_img:
-        return clip_img
-    opened_with = parse_open_with(t)
-    if opened_with:
-        return opened_with
-    printed = parse_print(t)
-    if printed:
-        return printed
-    info = parse_file_info(t)
-    if info:
-        return info
-
-    short = parse_shortcut(t)
-    if short:
-        return short
-    quick = parse_quick_app(t)
-    if quick:
-        return quick
+    for fn in (
+        parse_latest_open,
+        parse_power,
+        parse_close_window,
+        parse_window_cmd,
+        parse_archive,
+        parse_rename,
+        parse_reveal,
+        parse_clipboard_image,
+        parse_open_with,
+        parse_print,
+        parse_file_info,
+        parse_shortcut,
+        parse_quick_app,
+    ):
+        got = fn(t)
+        if got:
+            return got
     tmpc = parse_empty_temp(t)
     if tmpc:
         return tmpc
@@ -2908,6 +2930,7 @@ Ses
   • renk filtresi / renkleri ters cevir — yuksek kontrast degil
   • yalniz bu ekran / ekrani kopyala / ekrani genislet / ikinci ekran
   • hoparlor / kulaklik — projeksiyon Win+P kalir
+  • dokunmatik pad / mobil hotspot / yuksek performans / seffaflik
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

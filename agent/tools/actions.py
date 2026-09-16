@@ -2350,6 +2350,238 @@ def playback_control(target: str = "get") -> dict:
     return {"ok": True, "playback": tgt, "device": chosen["name"]}
 
 
+def _radio_act(action: str) -> str:
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        return "get"
+    if act in {"ac", "aç", "enable"}:
+        return "on"
+    if act in {"kapat", "disable"}:
+        return "off"
+    return act
+
+
+def _touchpad_rows() -> dict:
+    r = run_powershell(
+        "Get-PnpDevice | Where-Object FriendlyName -Match "
+        "'touch pad|Touchpad|dokunmatik' | "
+        "Select-Object InstanceId,Status,FriendlyName | ConvertTo-Json"
+    )
+    if not r.get("ok"):
+        return r
+    raw = (r.get("stdout") or "").strip()
+    rows: list[dict] = []
+    if raw and raw not in {"null", "[]"}:
+        try:
+            data = json.loads(raw)
+            items = data if isinstance(data, list) else [data]
+            for row in items:
+                if isinstance(row, dict):
+                    rows.append(row)
+        except json.JSONDecodeError:
+            return _fail("unsupported", "Dokunmatik pad okunamadi")
+    return {"ok": True, "rows": rows}
+
+
+def touchpad_control(action: str = "get") -> dict:
+    """on / off / toggle / get — HID dokunmatik pad (yonetici gerekebilir)."""
+    act = _radio_act(action)
+    listed = _touchpad_rows()
+    if not listed.get("ok"):
+        return listed
+    rows = list(listed.get("rows") or [])
+    enabled = any(str(r.get("Status") or "").lower() == "ok" for r in rows)
+    if act == "get":
+        if not rows:
+            return _fail("unsupported", "Dokunmatik pad bulunamadi")
+        return {"ok": True, "touchpad": "on" if enabled else "off"}
+    if not rows:
+        return _fail("unsupported", "Dokunmatik pad bulunamadi")
+    if act == "toggle":
+        act = "off" if enabled else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz dokunmatik eylemi: {action}")
+    cmdlet = "Enable-PnpDevice" if act == "on" else "Disable-PnpDevice"
+    for row in rows:
+        iid = _safe_adapter_name(str(row.get("InstanceId") or ""))
+        if not iid:
+            continue
+        r = run_powershell(f"{cmdlet} -InstanceId '{iid}' -Confirm:$false")
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                _admin_err(r.get("error") or r.get("stderr"), "Dokunmatik pad ayarlanamadi"),
+            )
+    return {"ok": True, "touchpad": act}
+
+
+_HOTSPOT_KEY = r"HKLM:\SYSTEM\CurrentControlSet\Services\icssvc\Settings"
+
+
+def hotspot_control(action: str = "get") -> dict:
+    """on / off / toggle / get — mobil hotspot (HKLM, yonetici gerekebilir)."""
+    act = _radio_act(action)
+    cur = _reg_dword(_HOTSPOT_KEY, "EnabledTethering")
+    on = bool(cur)
+    if act == "get":
+        return {"ok": True, "hotspot": "on" if on else "off"}
+    if act == "toggle":
+        act = "off" if on else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz hotspot eylemi: {action}")
+    created = run_powershell(f"New-Item -Path '{_HOTSPOT_KEY}' -Force")
+    if not created.get("ok"):
+        return _fail(
+            "unsupported",
+            _admin_err(created.get("error") or created.get("stderr"), "Hotspot yazilamadi"),
+        )
+    value = 1 if act == "on" else 0
+    r = run_powershell(
+        f"Set-ItemProperty -Path '{_HOTSPOT_KEY}' -Name EnabledTethering -Value {value}"
+    )
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            _admin_err(r.get("error") or r.get("stderr"), "Hotspot yazilamadi"),
+        )
+    if act == "on":
+        run_powershell("Start-Service icssvc")
+    return {"ok": True, "hotspot": act}
+
+
+_PLAN_GUIDS = {
+    "balanced": "SCHEME_BALANCED",
+    "saver": "SCHEME_MIN",
+    "high": "SCHEME_MAX",
+}
+
+
+def powerplan_control(plan: str = "get") -> dict:
+    """balanced / saver / high / get — powercfg aktif sema."""
+    raw = (plan or "get").strip().lower()
+    aliases = {
+        "dengeli": "balanced",
+        "tasarruf": "saver",
+        "yuksek": "high",
+        "performans": "high",
+        "durum": "get",
+        "status": "get",
+    }
+    tgt = aliases.get(raw, raw)
+    if tgt == "get":
+        q = _powercfg(["/getactivescheme"])
+        if not q.get("ok"):
+            return q
+        text = str(q.get("stdout") or "")
+        low = text.lower()
+        if "scheme_min" in low or "power saver" in low or "guc tasarrufu" in low:
+            name = "saver"
+        elif "scheme_max" in low or "high performance" in low or "yuksek" in low:
+            name = "high"
+        else:
+            name = "balanced"
+        return {"ok": True, "powerplan": name}
+    guid = _PLAN_GUIDS.get(tgt)
+    if guid is None:
+        return _fail("invalid_action", f"Gecersiz guc plani: {plan}")
+    r = _powercfg(["/setactive", guid])
+    if not r.get("ok"):
+        return r
+    return {"ok": True, "powerplan": tgt}
+
+
+def _animation_get() -> bool | None:
+    try:
+        import ctypes
+
+        class ANIMATIONINFO(ctypes.Structure):
+            _fields_ = [("cbSize", ctypes.c_uint), ("iMinAnimate", ctypes.c_int)]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        info = ANIMATIONINFO()
+        info.cbSize = ctypes.sizeof(info)
+        if not user32.SystemParametersInfoW(0x0048, info.cbSize, ctypes.byref(info), 0):
+            return None
+        return bool(info.iMinAnimate)
+    except Exception:
+        return None
+
+
+def _animation_set(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        class ANIMATIONINFO(ctypes.Structure):
+            _fields_ = [("cbSize", ctypes.c_uint), ("iMinAnimate", ctypes.c_int)]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Animasyon yalnizca Windows"
+        info = ANIMATIONINFO()
+        info.cbSize = ctypes.sizeof(info)
+        info.iMinAnimate = 1 if on else 0
+        if not user32.SystemParametersInfoW(0x0049, info.cbSize, ctypes.byref(info), 0x03):
+            return "Animasyon yazilamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def appearance_control(target: str, action: str = "get") -> dict:
+    """transparency / animation + on/off/toggle/get."""
+    tgt = (target or "").strip().lower()
+    if tgt in {"seffaflik", "şeffaflık", "seffaf"}:
+        tgt = "transparency"
+    if tgt in {"animasyon", "animasyonlar"}:
+        tgt = "animation"
+    act = _radio_act(action)
+    if tgt == "transparency":
+        cur = _reg_dword(_THEME_KEY, "EnableTransparency")
+        on = bool(cur) if cur is not None else True
+        if act == "get":
+            return {"ok": True, "appearance": "on" if on else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if on else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gorunum eylemi: {action}")
+        created = run_powershell(f"New-Item -Path '{_THEME_KEY}' -Force")
+        if not created.get("ok"):
+            return _fail(
+                "unsupported",
+                created.get("error") or created.get("stderr") or "Seffaflik yazilamadi",
+            )
+        value = 1 if act == "on" else 0
+        r = run_powershell(
+            f"Set-ItemProperty -Path '{_THEME_KEY}' -Name EnableTransparency -Value {value}"
+        )
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Seffaflik yazilamadi",
+            )
+        return {"ok": True, "appearance": act, "target": tgt}
+    if tgt != "animation":
+        return _fail("invalid_action", f"Gecersiz gorunum hedefi: {target}")
+    if act == "get":
+        cur = _animation_get()
+        if cur is None:
+            return _fail("unsupported", "Animasyon okunamadi")
+        return {"ok": True, "appearance": "on" if cur else "off", "target": tgt}
+    if act == "toggle":
+        cur = _animation_get()
+        if cur is None:
+            return _fail("unsupported", "Animasyon okunamadi")
+        act = "off" if cur else "on"
+    if act not in {"on", "off"}:
+        return _fail("invalid_action", f"Gecersiz gorunum eylemi: {action}")
+    err = _animation_set(act == "on")
+    if err:
+        return _fail("unsupported", err)
+    return {"ok": True, "appearance": act, "target": tgt}
+
+
 def _gamma_ramps(blue: float, green: float):
     import ctypes
 

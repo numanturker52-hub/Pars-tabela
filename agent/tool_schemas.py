@@ -308,6 +308,51 @@ class PlaybackArgs(_StrictModel):
         return s
 
 
+class PowerPlanArgs(_StrictModel):
+    plan: Literal["balanced", "saver", "high", "get"] = "get"
+
+    @field_validator("plan", mode="before")
+    @classmethod
+    def _plan(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"dengeli", "balanced", "balance"}:
+            return "balanced"
+        if s in {"tasarruf", "saver", "min"}:
+            return "saver"
+        if s in {"yuksek", "high", "max", "performans"}:
+            return "high"
+        if s in {"durum", "status", "read"}:
+            return "get"
+        return s
+
+
+class AppearanceArgs(_StrictModel):
+    target: Literal["transparency", "animation"] = "transparency"
+    action: Literal["on", "off", "toggle", "get"] = "get"
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def _target(cls, v: Any) -> str:
+        s = str(v or "transparency").strip().lower()
+        if s in {"seffaflik", "şeffaflık", "transparency", "seffaf"}:
+            return "transparency"
+        if s in {"animasyon", "animation", "animasyonlar"}:
+            return "animation"
+        return s
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read", "durum"}:
+            return "get"
+        if s in {"ac", "aç", "enable"}:
+            return "on"
+        if s in {"kapat", "disable"}:
+            return "off"
+        return s
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -759,6 +804,10 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "taskbar_control": TaskbarArgs,
     "display_control": DisplayArgs,
     "playback_control": PlaybackArgs,
+    "touchpad_control": RadioToggleArgs,
+    "hotspot_control": RadioToggleArgs,
+    "powerplan_control": PowerPlanArgs,
+    "appearance_control": AppearanceArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -866,6 +915,10 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "taskbar_control": "Gorev cubugu: autohide / widgets / search + on/off/get",
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
+    "touchpad_control": "Dokunmatik pad: on / off / toggle / get",
+    "hotspot_control": "Mobil hotspot: on / off / toggle / get (yonetici)",
+    "powerplan_control": "Guc plani: balanced / saver / high / get",
+    "appearance_control": "Seffaflik / animasyon: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -948,6 +1001,10 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "taskbar_control": ["target"],
     "display_control": ["mode"],
     "playback_control": ["target"],
+    "touchpad_control": ["action"],
+    "hotspot_control": ["action"],
+    "powerplan_control": ["plan"],
+    "appearance_control": ["target"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

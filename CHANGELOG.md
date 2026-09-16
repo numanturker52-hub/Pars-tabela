@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.54.0] — 2026-09-16
+
+Dokunmatik pad, hotspot, guc plani, seffaflik ve parse tablosu.
+
+- `ajan dokunmatik pad kapat` (yonetici gerekebilir); `fare ayarlari` sayfa
+- `ajan mobil hotspot` / `hotspot kapat`
+- `ajan yuksek performans` / `dengeli guc plani` / `guc tasarrufu plani` — `pil tasarrufu` ayri
+- `ajan seffaflik kapat` / `animasyonlari kapat`
+- parse_direct kontrol parserlari tablo
+
 ## [1.53.0] — 2026-09-16
 
 Sesle ekran duzeni ve varsayilan hoparlor/kulaklik.
