@@ -240,12 +240,20 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "contrast": "Yüksek kontrast",
                 "sticky": "Yapışkan tuşlar",
                 "filter": "Süzme tuşları",
+                "togglekeys": "Değiştirme tuşları",
+                "mousekeys": "Fare tuşları",
                 "magnifier": "Büyüteç",
                 "colorfilter": "Renk filtresi",
             }
             name = names.get(str(o.get("target") or ""), "Erişilebilirlik")
             state = "açık" if o.get("accessibility") == "on" else "kapalı"
             lines.append(f"{name} {state}")
+        elif o.get("taskbar") in {"left", "center"}:
+            lines.append(
+                "Görev çubuğu sola hizalandı"
+                if o.get("taskbar") == "left"
+                else "Görev çubuğu ortalandı"
+            )
         elif o.get("taskbar") in {"on", "off"}:
             names = {
                 "autohide": "Görev çubuğu gizleme",
@@ -289,7 +297,12 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             }
             lines.append(names.get(str(o.get("powerplan")), str(o.get("powerplan"))))
         elif o.get("appearance") in {"on", "off"}:
-            names = {"transparency": "Şeffaflık", "animation": "Animasyon"}
+            names = {
+                "transparency": "Şeffaflık",
+                "animation": "Animasyon",
+                "scrollbar": "Kaydırma çubukları",
+                "shake": "Pencere sallama",
+            }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
             lines.append(f"{name} {state}")

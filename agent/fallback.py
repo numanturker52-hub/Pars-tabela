@@ -788,6 +788,30 @@ def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
         return [("accessibility_control", {"target": "filter", "action": "get"})]
     if re.match(rf"(?i)^{filt}$", t):
         return [("accessibility_control", {"target": "filter", "action": "on"})]
+    tog = (
+        r"(?:degistirme\s+tu[sş]lar(?:[iı])?|de[gğ]i[sş]tirme\s+tu[sş]lar(?:[iı])?|"
+        r"toggle\s+keys?)"
+    )
+    if re.match(rf"(?i)^{tog}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "togglekeys", "action": "off"})]
+    if re.match(rf"(?i)^{tog}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "togglekeys", "action": "on"})]
+    if re.match(rf"(?i)^{tog}\s+durumu$", t):
+        return [("accessibility_control", {"target": "togglekeys", "action": "get"})]
+    if re.match(rf"(?i)^{tog}$", t):
+        return [("accessibility_control", {"target": "togglekeys", "action": "on"})]
+    mkey = (
+        r"(?:fare\s+tu[sş]lar(?:[iı])?|mouse\s+keys?|"
+        r"numara\s+tu[sş]lar[iı]yla\s+fare)"
+    )
+    if re.match(rf"(?i)^{mkey}\s+(?:kapat|kes|kapa)$", t):
+        return [("accessibility_control", {"target": "mousekeys", "action": "off"})]
+    if re.match(rf"(?i)^{mkey}\s+(?:ac|aç)$", t):
+        return [("accessibility_control", {"target": "mousekeys", "action": "on"})]
+    if re.match(rf"(?i)^{mkey}\s+durumu$", t):
+        return [("accessibility_control", {"target": "mousekeys", "action": "get"})]
+    if re.match(rf"(?i)^{mkey}$", t):
+        return [("accessibility_control", {"target": "mousekeys", "action": "on"})]
     mag = r"(?:b[uü]y[uü]te[cç]i(?:ni)?|magnifier(?:['’]?i)?)"
     if re.match(rf"(?i)^{mag}\s+(?:kapat|kes|kapa|durdur)$", t):
         return [("accessibility_control", {"target": "magnifier", "action": "off"})]
@@ -864,6 +888,18 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "combine", "action": "on"})]
     if re.match(rf"(?i)^{cmb}$", t):
         return [("taskbar_control", {"target": "combine", "action": "on"})]
+    aln = (
+        r"(?:g[oö]rev\s+[cç]ubu[gğ]u(?:nu)?\s+ortala|"
+        r"taskbar\s+center)"
+    )
+    if re.match(rf"(?i)^{aln}$", t):
+        return [("taskbar_control", {"target": "align", "action": "center"})]
+    left = (
+        r"(?:g[oö]rev\s+[cç]ubu[gğ]u(?:nu)?\s+sola(?:\s+(?:al|h[iı]zala))?|"
+        r"taskbar\s+left)"
+    )
+    if re.match(rf"(?i)^{left}$", t):
+        return [("taskbar_control", {"target": "align", "action": "left"})]
     return None
 
 
@@ -983,6 +1019,26 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "animation", "action": "on"})]
     if re.match(rf"(?i)^{ani}$", t):
         return [("appearance_control", {"target": "animation", "action": "get"})]
+    bar = (
+        r"(?:kayd[iı]rma\s+[cç]ubuklar[iı](?:n[iı])?|scrollbars?|"
+        r"her zaman\s+kayd[iı]rma)"
+    )
+    if re.match(rf"(?i)^{bar}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("appearance_control", {"target": "scrollbar", "action": "off"})]
+    if re.match(rf"(?i)^{bar}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("appearance_control", {"target": "scrollbar", "action": "on"})]
+    if re.match(rf"(?i)^{bar}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "scrollbar", "action": "on"})]
+    shk = (
+        r"(?:pencere\s+sallama(?:y[iı])?|aero\s+shake|"
+        r"shake\s+to\s+minimize)"
+    )
+    if re.match(rf"(?i)^{shk}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "shake", "action": "off"})]
+    if re.match(rf"(?i)^{shk}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "shake", "action": "on"})]
+    if re.match(rf"(?i)^{shk}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "shake", "action": "on"})]
     return None
 
 
@@ -3110,6 +3166,7 @@ Ekran ve masaustu:
   depolama algisi / dondurme kilidi / kompakt gorunum
   wifi kota / pencere yapistirma / saat saniyesi
   fare ivmesi / suzme tuslari / onay kutulari
+  degistirme tuslari / kaydirma cubuklari / pencere sallama
   panodaki resmi kaydet
   resimleri listele / temp ac
   kisayol rapor.txt
@@ -3258,6 +3315,7 @@ Ses
   • depolama algisi / dondurme kilidi / gorev gorunumu dugmesi / kompakt gorunum
   • wifi kota / pencere yapistirma / saat saniyesi / dokunmatik ekran / oyun kaydi
   • fare ivmesi / suzme tuslari / gorev cubugu birlestir / onay kutulari
+  • degistirme tuslari / fare tuslari / gorev cubugunu ortala / kaydirma cubuklari
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

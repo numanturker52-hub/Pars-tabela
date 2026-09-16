@@ -317,6 +317,11 @@ def test_summarize_toggles():
             {"ok": True, "accessibility": "on", "target": "filter"},
             {"ok": True, "taskbar": "off", "target": "combine"},
             {"ok": True, "explorer": "on", "target": "checkbox"},
+            {"ok": True, "accessibility": "on", "target": "togglekeys"},
+            {"ok": True, "accessibility": "off", "target": "mousekeys"},
+            {"ok": True, "taskbar": "left", "target": "align"},
+            {"ok": True, "appearance": "on", "target": "scrollbar"},
+            {"ok": True, "appearance": "off", "target": "shake"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -351,6 +356,11 @@ def test_summarize_toggles():
     assert "ivme" in text.lower()
     assert "Süzme" in text or "Suzme" in text or "süzme" in text.lower()
     assert "Onay" in text
+    assert "Değiştir" in text or "Degistir" in text
+    assert "Fare tuş" in text or "Fare tus" in text
+    assert "hizalandı" in text or "hizalandi" in text
+    assert "Kaydırma" in text or "Kaydirma" in text
+    assert "sallama" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

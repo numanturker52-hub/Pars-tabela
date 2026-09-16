@@ -222,7 +222,14 @@ class ExplorerArgs(_StrictModel):
 
 class AccessArgs(_StrictModel):
     target: Literal[
-        "narrator", "contrast", "sticky", "magnifier", "colorfilter", "filter"
+        "narrator",
+        "contrast",
+        "sticky",
+        "magnifier",
+        "colorfilter",
+        "filter",
+        "togglekeys",
+        "mousekeys",
     ] = "narrator"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -242,6 +249,10 @@ class AccessArgs(_StrictModel):
             return "colorfilter"
         if s in {"filtre", "suzme", "filterkeys", "filter"}:
             return "filter"
+        if s in {"degistir", "togglekeys", "toggle-keys", "degistirme"}:
+            return "togglekeys"
+        if s in {"mousekeys", "faretus", "fare-tuslari", "numpad"}:
+            return "mousekeys"
         return s
 
     @field_validator("action", mode="before")
@@ -258,8 +269,10 @@ class AccessArgs(_StrictModel):
 
 
 class TaskbarArgs(_StrictModel):
-    target: Literal["autohide", "widgets", "search", "taskview", "combine"] = "autohide"
-    action: Literal["on", "off", "toggle", "get"] = "get"
+    target: Literal["autohide", "widgets", "search", "taskview", "combine", "align"] = (
+        "autohide"
+    )
+    action: Literal["on", "off", "toggle", "get", "left", "center"] = "get"
 
     @field_validator("target", mode="before")
     @classmethod
@@ -275,6 +288,8 @@ class TaskbarArgs(_StrictModel):
             return "taskview"
         if s in {"combine", "birlestir", "glom"}:
             return "combine"
+        if s in {"align", "hizala", "ortalama"}:
+            return "align"
         return s
 
     @field_validator("action", mode="before")
@@ -287,6 +302,10 @@ class TaskbarArgs(_StrictModel):
             return "on"
         if s in {"kapat", "disable", "gizle", "hide"}:
             return "off"
+        if s in {"sola", "sol", "left"}:
+            return "left"
+        if s in {"orta", "ortala", "center"}:
+            return "center"
         return s
 
 
@@ -343,7 +362,7 @@ class PowerPlanArgs(_StrictModel):
 
 
 class AppearanceArgs(_StrictModel):
-    target: Literal["transparency", "animation"] = "transparency"
+    target: Literal["transparency", "animation", "scrollbar", "shake"] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
     @field_validator("target", mode="before")
@@ -354,6 +373,10 @@ class AppearanceArgs(_StrictModel):
             return "transparency"
         if s in {"animasyon", "animation", "animasyonlar"}:
             return "animation"
+        if s in {"kaydirma", "scrollbar", "scrollbars"}:
+            return "scrollbar"
+        if s in {"sallama", "shake", "aero"}:
+            return "shake"
         return s
 
     @field_validator("action", mode="before")
@@ -969,15 +992,18 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "Gezgin: hidden / extensions / desktop / clipboard / compact / preview / checkbox"
     ),
     "accessibility_control": (
-        "Erisilebilirlik: narrator/contrast/sticky/filter/magnifier/colorfilter"
+        "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
+        "mousekeys/magnifier/colorfilter"
     ),
-    "taskbar_control": "Gorev cubugu: autohide / widgets / search / taskview / combine",
+    "taskbar_control": (
+        "Gorev cubugu: autohide / widgets / search / taskview / combine / align"
+    ),
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
     "touchpad_control": "Dokunmatik pad: on / off / toggle / get",
     "hotspot_control": "Mobil hotspot: on / off / toggle / get (yonetici)",
     "powerplan_control": "Guc plani: balanced / saver / high / get",
-    "appearance_control": "Seffaflik / animasyon: on / off / toggle / get",
+    "appearance_control": "Seffaflik / animasyon / kaydirma / sallama: on/off/toggle/get",
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
     "gamemode_control": "Oyun modu: on / off / toggle / get",

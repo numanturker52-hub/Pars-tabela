@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.59.0] — 2026-09-16
+
+Degistirme tuslari, fare tuslari, gorev cubugu hizasi, kaydirma cubuklari ve pencere sallama.
+
+- `ajan degistirme tuslari` / `kapat` — `yapiskan tuslar` ve `suzme tuslari` ayri
+- `ajan fare tuslari kapat` — `fare ivmesi` ve `fare ayarlari` ayri
+- `ajan gorev cubugunu ortala` / `sola al` — `ortala` Ctrl+E, `sola` ok, `sola hizala` Win+Left
+- `ajan kaydirma cubuklari` / `gizle` — `asagi kaydir` kaydirma
+- `ajan pencere sallama kapat` — `pencereyi kapat` Alt+F4 ayri
+
 ## [1.58.0] — 2026-09-16
 
 Fare ivmesi, suzme tuslari, gorev cubugu birlestirme ve gezgin onay kutulari.

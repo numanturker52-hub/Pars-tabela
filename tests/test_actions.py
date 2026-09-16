@@ -1032,6 +1032,77 @@ def test_explorer_checkbox_on(mock_ps, mock_refresh):
     mock_refresh.assert_called_once()
 
 
+@patch("agent.tools.actions._togglekeys_set")
+@patch("agent.tools.actions._togglekeys_get", return_value=False)
+def test_accessibility_togglekeys_on(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("togglekeys", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "togglekeys"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._mousekeys_set")
+@patch("agent.tools.actions._mousekeys_get", return_value=True)
+def test_accessibility_mousekeys_off(mock_get, mock_set):
+    from agent.tools.actions import accessibility_control
+
+    mock_set.return_value = None
+    res = accessibility_control("mousekeys", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "mousekeys"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_taskbar_align_left(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = taskbar_control("align", "left")
+    assert res["ok"] is True
+    assert res.get("taskbar") == "left"
+    assert res.get("target") == "align"
+    mock_set.assert_called_once()
+    assert mock_set.call_args[0][1] == "TaskbarAl"
+    assert mock_set.call_args[0][2] == 0
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_appearance_scrollbar_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = appearance_control("scrollbar", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "scrollbar"
+    assert mock_set.call_args[0][1] == "DynamicScrollbars"
+    assert mock_set.call_args[0][2] == 0
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_appearance_shake_off(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = appearance_control("shake", "off")
+    assert res["ok"] is True
+    assert res.get("appearance") == "off"
+    assert res.get("target") == "shake"
+    assert mock_set.call_args[0][1] == "DisallowShaking"
+    assert mock_set.call_args[0][2] == 1
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

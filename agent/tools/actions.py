@@ -1746,6 +1746,10 @@ SPI_GETSTICKYKEYS = 58
 SPI_SETSTICKYKEYS = 59
 SPI_GETFILTERKEYS = 50
 SPI_SETFILTERKEYS = 51
+SPI_GETTOGGLEKEYS = 52
+SPI_SETTOGGLEKEYS = 53
+SPI_GETMOUSEKEYS = 54
+SPI_SETMOUSEKEYS = 55
 SPI_GETMOUSE = 3
 SPI_SETMOUSE = 4
 SPIF_UPDATEINIFILE = 0x01
@@ -1753,6 +1757,8 @@ SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
 SKF_STICKYKEYSON = 0x00000001
 FKF_FILTERKEYSON = 0x00000001
+TKF_TOGGLEKEYSON = 0x00000001
+MKF_MOUSEKEYSON = 0x00000001
 _A11Y_PROCS = {
     "narrator": ("Narrator", "narrator.exe"),
     "magnifier": ("Magnify", "magnify.exe"),
@@ -1939,6 +1945,137 @@ def _filter_set(on: bool) -> str | None:
         return str(e)
 
 
+def _togglekeys_get() -> bool | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class TOGGLEKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        tk = TOGGLEKEYS()
+        tk.cbSize = ctypes.sizeof(tk)
+        if not user32.SystemParametersInfoW(
+            SPI_GETTOGGLEKEYS, tk.cbSize, ctypes.byref(tk), 0
+        ):
+            return None
+        return bool(tk.dwFlags & TKF_TOGGLEKEYSON)
+    except Exception:
+        return None
+
+
+def _togglekeys_set(on: bool) -> str | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class TOGGLEKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Degistirme tuslari yalnizca Windows"
+        tk = TOGGLEKEYS()
+        tk.cbSize = ctypes.sizeof(tk)
+        user32.SystemParametersInfoW(
+            SPI_GETTOGGLEKEYS, tk.cbSize, ctypes.byref(tk), 0
+        )
+        if on:
+            tk.dwFlags |= TKF_TOGGLEKEYSON
+        else:
+            tk.dwFlags &= ~TKF_TOGGLEKEYSON
+        if not user32.SystemParametersInfoW(
+            SPI_SETTOGGLEKEYS,
+            tk.cbSize,
+            ctypes.byref(tk),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Degistirme tuslari ayarlanamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _mousekeys_get() -> bool | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class MOUSEKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+                ("iMaxSpeed", wintypes.DWORD),
+                ("iTimeToMaxSpeed", wintypes.DWORD),
+                ("iCtrlSpeed", wintypes.DWORD),
+                ("dwReserved1", wintypes.DWORD),
+                ("dwReserved2", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        mk = MOUSEKEYS()
+        mk.cbSize = ctypes.sizeof(mk)
+        if not user32.SystemParametersInfoW(
+            SPI_GETMOUSEKEYS, mk.cbSize, ctypes.byref(mk), 0
+        ):
+            return None
+        return bool(mk.dwFlags & MKF_MOUSEKEYSON)
+    except Exception:
+        return None
+
+
+def _mousekeys_set(on: bool) -> str | None:
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class MOUSEKEYS(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.UINT),
+                ("dwFlags", wintypes.DWORD),
+                ("iMaxSpeed", wintypes.DWORD),
+                ("iTimeToMaxSpeed", wintypes.DWORD),
+                ("iCtrlSpeed", wintypes.DWORD),
+                ("dwReserved1", wintypes.DWORD),
+                ("dwReserved2", wintypes.DWORD),
+            ]
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return "Fare tuslari yalnizca Windows"
+        mk = MOUSEKEYS()
+        mk.cbSize = ctypes.sizeof(mk)
+        user32.SystemParametersInfoW(SPI_GETMOUSEKEYS, mk.cbSize, ctypes.byref(mk), 0)
+        if on:
+            mk.dwFlags |= MKF_MOUSEKEYSON
+            if mk.iMaxSpeed == 0:
+                mk.iMaxSpeed = 200
+                mk.iTimeToMaxSpeed = 3000
+        else:
+            mk.dwFlags &= ~MKF_MOUSEKEYSON
+        if not user32.SystemParametersInfoW(
+            SPI_SETMOUSEKEYS,
+            mk.cbSize,
+            ctypes.byref(mk),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return "Fare tuslari ayarlanamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
 def _a11y_proc_running(name: str) -> bool | None:
     r = run_powershell(
         f"Get-Process -Name {name} -ErrorAction SilentlyContinue | "
@@ -1951,7 +2088,7 @@ def _a11y_proc_running(name: str) -> bool | None:
 
 
 def accessibility_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — anlatici, kontrast, yapiskan, suzme, buyutec, renk."""
+    """on / off / toggle / get — anlatici, kontrast, yapiskan, suzme, degistir, fare tus."""
     tgt = (target or "").strip().lower()
     aliases = {
         "anlatici": "narrator",
@@ -1963,6 +2100,10 @@ def accessibility_control(target: str, action: str = "get") -> dict:
         "invert": "colorfilter",
         "filtre": "filter",
         "suzme": "filter",
+        "degistir": "togglekeys",
+        "togglekeys": "togglekeys",
+        "mousekeys": "mousekeys",
+        "faretus": "mousekeys",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2007,6 +2148,12 @@ def accessibility_control(target: str, action: str = "get") -> dict:
     elif tgt == "filter":
         getter, setter = _filter_get, _filter_set
         label = "Suzme tuslari"
+    elif tgt == "togglekeys":
+        getter, setter = _togglekeys_get, _togglekeys_set
+        label = "Degistirme tuslari"
+    elif tgt == "mousekeys":
+        getter, setter = _mousekeys_get, _mousekeys_set
+        label = "Fare tuslari"
     elif tgt == "colorfilter":
         getter, setter = _colorfilter_get, _colorfilter_set
         label = "Renk filtresi"
@@ -2278,7 +2425,7 @@ def _taskbar_autohide_set(on: bool) -> str | None:
 
 
 def taskbar_control(target: str, action: str = "get") -> dict:
-    """on / off / toggle / get — gizle, widget, arama, gorev gorunumu, birlestir."""
+    """on / off / toggle / get — gizle, widget, arama, gorev gorunumu, birlestir, hizala."""
     tgt = (target or "").strip().lower()
     aliases = {
         "gizle": "autohide",
@@ -2289,6 +2436,8 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "taskview": "taskview",
         "combine": "combine",
         "birlestir": "combine",
+        "align": "align",
+        "hizala": "align",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2339,6 +2488,27 @@ def taskbar_control(target: str, action: str = "get") -> dict:
             return _fail(
                 "unsupported",
                 r2.get("error") or r2.get("stderr") or "Birlestirme yazilamadi",
+            )
+        _explorer_refresh()
+        return {"ok": True, "taskbar": act, "target": tgt}
+    if tgt == "align":
+        if act in {"sola", "sol", "left", "off"}:
+            act = "left"
+        elif act in {"orta", "ortala", "center", "on"}:
+            act = "center"
+        raw = _reg_dword(_ADV_KEY, "TaskbarAl")
+        aligned = "left" if raw == 0 else "center"
+        if act == "get":
+            return {"ok": True, "taskbar": aligned, "target": tgt}
+        if act == "toggle":
+            act = "left" if aligned == "center" else "center"
+        if act not in {"left", "center"}:
+            return _fail("invalid_action", f"Gecersiz gorev cubugu eylemi: {action}")
+        r = _reg_set_dword(_ADV_KEY, "TaskbarAl", 1 if act == "center" else 0)
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Hizalama yazilamadi",
             )
         _explorer_refresh()
         return {"ok": True, "taskbar": act, "target": tgt}
@@ -2712,13 +2882,24 @@ def _animation_set(on: bool) -> str | None:
         return str(e)
 
 
+_A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
+_APPEAR_REG = {
+    "scrollbar": (_A11Y_PANEL, "DynamicScrollbars", 0, 1, False),
+    "shake": (_ADV_KEY, "DisallowShaking", 0, 1, True),
+}
+
+
 def appearance_control(target: str, action: str = "get") -> dict:
-    """transparency / animation + on/off/toggle/get."""
+    """transparency / animation / scrollbar / shake + on/off/toggle/get."""
     tgt = (target or "").strip().lower()
     if tgt in {"seffaflik", "şeffaflık", "seffaf"}:
         tgt = "transparency"
     if tgt in {"animasyon", "animasyonlar"}:
         tgt = "animation"
+    if tgt in {"kaydirma", "scrollbar", "scrollbars"}:
+        tgt = "scrollbar"
+    if tgt in {"sallama", "shake", "aero"}:
+        tgt = "shake"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -2744,6 +2925,26 @@ def appearance_control(target: str, action: str = "get") -> dict:
                 "unsupported",
                 r.get("error") or r.get("stderr") or "Seffaflik yazilamadi",
             )
+        return {"ok": True, "appearance": act, "target": tgt}
+    spec = _APPEAR_REG.get(tgt)
+    if spec is not None:
+        path, name, on_val, off_val, missing_on = spec
+        raw = _reg_dword(path, name)
+        shown = missing_on if raw is None else raw == on_val
+        if act == "get":
+            return {"ok": True, "appearance": "on" if shown else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if shown else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gorunum eylemi: {action}")
+        value = on_val if act == "on" else off_val
+        r = _reg_set_dword(path, name, value)
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Gorunum yazilamadi",
+            )
+        _explorer_refresh()
         return {"ok": True, "appearance": act, "target": tgt}
     if tgt != "animation":
         return _fail("invalid_action", f"Gecersiz gorunum hedefi: {target}")

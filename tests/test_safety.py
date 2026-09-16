@@ -155,6 +155,22 @@ class TestNewCapabilityTools:
         assert d_cm.allowed is True and d_cm.needs_confirm is False
         d_cb = check_tool("explorer_control", {"target": "checkbox", "action": "on"}, {})
         assert d_cb.allowed is True and d_cb.needs_confirm is False
+        d_tk = check_tool(
+            "accessibility_control", {"target": "togglekeys", "action": "on"}, {}
+        )
+        assert d_tk.allowed is True and d_tk.needs_confirm is False
+        d_mk = check_tool(
+            "accessibility_control", {"target": "mousekeys", "action": "off"}, {}
+        )
+        assert d_mk.allowed is True and d_mk.needs_confirm is False
+        d_al = check_tool("taskbar_control", {"target": "align", "action": "left"}, {})
+        assert d_al.allowed is True and d_al.needs_confirm is False
+        d_sb = check_tool(
+            "appearance_control", {"target": "scrollbar", "action": "on"}, {}
+        )
+        assert d_sb.allowed is True and d_sb.needs_confirm is False
+        d_sk2 = check_tool("appearance_control", {"target": "shake", "action": "off"}, {})
+        assert d_sk2.allowed is True and d_sk2.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

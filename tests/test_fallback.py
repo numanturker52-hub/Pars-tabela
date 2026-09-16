@@ -955,6 +955,27 @@ class TestParseDirect:
         assert parse_direct("simgeleri birlestir") == [
             ("taskbar_control", {"target": "combine", "action": "on"}),
         ]
+        assert parse_direct("degistirme tuslari") == [
+            ("accessibility_control", {"target": "togglekeys", "action": "on"}),
+        ]
+        assert parse_direct("fare tuslari kapat") == [
+            ("accessibility_control", {"target": "mousekeys", "action": "off"}),
+        ]
+        assert parse_direct("gorev cubugunu ortala") == [
+            ("taskbar_control", {"target": "align", "action": "center"}),
+        ]
+        assert parse_direct("gorev cubugunu sola al") == [
+            ("taskbar_control", {"target": "align", "action": "left"}),
+        ]
+        assert parse_direct("kaydirma cubuklari") == [
+            ("appearance_control", {"target": "scrollbar", "action": "on"}),
+        ]
+        assert parse_direct("pencere sallama kapat") == [
+            ("appearance_control", {"target": "shake", "action": "off"}),
+        ]
+        assert parse_direct("ortala") == [("press_keys", {"keys": "ctrl+e"})]
+        assert parse_direct("sola hizala") == [("press_keys", {"keys": "win+left"})]
+        assert parse_direct("asagi kaydir") == [("mouse_scroll", {"amount": -5})]
         assert parse_direct("fare ayarlari") == [
             ("open_app", {"target": "ms-settings:mousetouchpad"}),
         ]

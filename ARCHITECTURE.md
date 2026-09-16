@@ -111,6 +111,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `storage_sense_control` / `rotation_control` — depolama algisi, dondurme kilidi. Gezgin `compact`/`preview`; gorev cubugu `taskview` dugmesi. `depolama` sayfa, `gorev gorunumu` Win+Tab kalir.
 - `metered_control` / `snap_control` / `clockseconds_control` / `touchscreen_control` / `capture_control` — kota Wi-Fi (HKLM), snap, saat saniyesi, dokunmatik ekran, Game DVR. `wifi kapat`, `pencere duzeni`, `ekran kaydi`, `dokunmatik pad` ayri kalir.
 - `mouseacc_control` — fare ivmesi (SPI). Suzme tuslari (`filter`); gorev cubugu `combine`; gezgin `checkbox`. `fare ayarlari`, `yapiskan tuslar`, `renk filtresi`, `gorev cubugunu gizle` ayri.
+- Degistirme tuslari (`togglekeys`) ve fare tuslari (`mousekeys`) SPI. Gorev cubugu `align` (TaskbarAl). Gorunum `scrollbar` / `shake`. `ortala` Ctrl+E, `sola hizala` Win+Left, `asagi kaydir` kaydirma kalir.
 
 ### Bildirim ve oturum acilisi
 
