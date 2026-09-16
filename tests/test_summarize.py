@@ -337,6 +337,11 @@ def test_summarize_toggles():
             {"ok": True, "pointerfx": "on", "target": "reverse"},
             {"ok": True, "explorer": "on", "target": "superhidden"},
             {"ok": True, "taskbar": "off", "target": "copilot"},
+            {"ok": True, "taskbar": "on", "target": "touchkb"},
+            {"ok": True, "appearance": "off", "target": "screensaver"},
+            {"ok": True, "pointerfx": "on", "target": "sonar"},
+            {"ok": True, "appearance": "on", "target": "cues"},
+            {"ok": True, "explorer": "on", "target": "menus"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -391,6 +396,10 @@ def test_summarize_toggles():
     assert "Doğal" in text or "Dogal" in text
     assert "Sistem dosya" in text
     assert "Copilot" in text
+    assert "koruyucu" in text.lower()
+    assert "sonar" in text.lower()
+    assert "çizgi" in text.lower() or "cizgi" in text.lower()
+    assert "menü" in text.lower() or "menu" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

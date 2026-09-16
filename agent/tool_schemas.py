@@ -192,6 +192,7 @@ class ExplorerArgs(_StrictModel):
         "checkbox",
         "launch",
         "superhidden",
+        "menus",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -217,6 +218,8 @@ class ExplorerArgs(_StrictModel):
             return "launch"
         if s in {"superhidden", "sistem", "korumali", "protected"}:
             return "superhidden"
+        if s in {"menus", "gezginmenu", "alwaysmenus"}:
+            return "menus"
         return s
 
     @field_validator("action", mode="before")
@@ -290,6 +293,7 @@ class TaskbarArgs(_StrictModel):
         "align",
         "endtask",
         "copilot",
+        "touchkb",
     ] = "autohide"
     action: Literal["on", "off", "toggle", "get", "left", "center"] = "get"
 
@@ -313,6 +317,8 @@ class TaskbarArgs(_StrictModel):
             return "endtask"
         if s in {"copilot", "copilotbtn", "copilot-button"}:
             return "copilot"
+        if s in {"touchkb", "touchkeyboard", "dokunmatik-klavye"}:
+            return "touchkb"
         return s
 
     @field_validator("action", mode="before")
@@ -393,6 +399,8 @@ class AppearanceArgs(_StrictModel):
         "peek",
         "accent",
         "drag",
+        "screensaver",
+        "cues",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -414,6 +422,10 @@ class AppearanceArgs(_StrictModel):
             return "accent"
         if s in {"surukle", "drag", "icerik"}:
             return "drag"
+        if s in {"koruyucu", "screensaver", "saver"}:
+            return "screensaver"
+        if s in {"cues", "altcizgi", "ipuclari"}:
+            return "cues"
         return s
 
     @field_validator("action", mode="before")
@@ -437,6 +449,7 @@ class PointerFxArgs(_StrictModel):
         "clicklock",
         "swap",
         "reverse",
+        "sonar",
     ] = "vanish"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -456,6 +469,8 @@ class PointerFxArgs(_StrictModel):
             return "swap"
         if s in {"reverse", "ters", "dogal"}:
             return "reverse"
+        if s in {"sonar", "imlecbul"}:
+            return "sonar"
         return s
 
     @field_validator("action", mode="before")
@@ -1078,7 +1093,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "mousekeys/magnifier/colorfilter"
     ),
     "taskbar_control": (
-        "Gorev cubugu: autohide/widgets/search/taskview/combine/align/endtask"
+        "Gorev cubugu: autohide/widgets/search/taskview/combine/align/"
+        "endtask/copilot/touchkb"
     ),
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
@@ -1086,7 +1102,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "hotspot_control": "Mobil hotspot: on / off / toggle / get (yonetici)",
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
-        "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / surukle"
+        "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
+        "surukle / koruyucu / alt cizgi"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
@@ -1100,7 +1117,9 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get",
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
-    "pointerfx_control": "Imlec: vanish / iz / arka kaydir / tiklama kilidi / solak / ters",
+    "pointerfx_control": (
+        "Imlec: vanish / iz / arka / tiklama / solak / ters / sonar"
+    ),
     "autoplay_control": "Otomatik oynatma: on / off / toggle / get",
     "mono_control": "Mono ses: on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",

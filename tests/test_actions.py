@@ -1314,6 +1314,74 @@ def test_taskbar_copilot_off(mock_ps, mock_refresh):
     assert any("ShowCopilotButton" in c and "0" in c for c in cmds)
 
 
+@patch("agent.tools.actions._taskbar_tray_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_taskbar_touchkb_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = taskbar_control("touchkb", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "touchkb"
+    assert mock_set.call_args[0][1] == "TipbandDesiredVisibility"
+    assert mock_set.call_args[0][2] == 1
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._screensaver_set")
+@patch("agent.tools.actions._screensaver_get", return_value=True)
+def test_appearance_screensaver_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("screensaver", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "screensaver"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._sonar_set")
+@patch("agent.tools.actions._sonar_get", return_value=False)
+def test_pointerfx_sonar_on(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("sonar", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "sonar"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._cues_set")
+@patch("agent.tools.actions._cues_get", return_value=False)
+def test_appearance_cues_on(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("cues", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "cues"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_menus_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"AlwaysShowMenus": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("menus", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "menus"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("AlwaysShowMenus" in c and "1" in c for c in cmds)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.63.0] — 2026-09-16
+
+Dokunmatik klavye dugmesi, ekran koruyucu, fare sonari, erisim alt cizgileri ve gezgin menuleri.
+
+- `ajan dokunmatik klavye dugmesi` / `kapat` — `ekran klavyesi` OSK, `dokunmatik pad` ayri
+- `ajan ekran koruyucu` / `kapat` — `ekrani kapat` ve `ekran kapanmasin` ayri
+- `ajan fare sonari` / `imleci bul` — `yazarken imleci gizle` ayri
+- `ajan erisim alt cizgileri` / `kapat` — `klavye ayarlari` sayfa
+- `ajan gezgin menuleri` / `kapat` — `baslat menusu` Win kalir
+
 ## [1.62.0] — 2026-09-16
 
 Tiklama kilidi, solak fare, dogal kaydirma, sistem dosyalari ve Copilot dugmesi.

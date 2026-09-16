@@ -1574,6 +1574,7 @@ _EXPLORER_TOGGLES = {
     "checkbox": (_ADV_KEY, "AutoCheckSelect", 1, 0),
     "launch": (_ADV_KEY, "LaunchTo", 1, 2),
     "superhidden": (_ADV_KEY, "ShowSuperHidden", 1, 0),
+    "menus": (_ADV_KEY, "AlwaysShowMenus", 1, 0),
 }
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
@@ -1619,6 +1620,8 @@ def _explorer_target(target: str) -> str | None:
         "sistem": "superhidden",
         "korumali": "superhidden",
         "protected": "superhidden",
+        "menus": "menus",
+        "gezginmenu": "menus",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview":
@@ -1769,6 +1772,12 @@ SPI_GETMOUSECLICKLOCK = 0x101E
 SPI_SETMOUSECLICKLOCK = 0x101F
 SPI_MOUSEBUTTONSWAP = 0x0021
 SM_SWAPBUTTON = 23
+SPI_GETMOUSESONAR = 0x101C
+SPI_SETMOUSESONAR = 0x101D
+SPI_GETSCREENSAVEACTIVE = 16
+SPI_SETSCREENSAVEACTIVE = 17
+SPI_GETKEYBOARDCUES = 0x100A
+SPI_SETKEYBOARDCUES = 0x100B
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -2199,6 +2208,7 @@ ABM_GETSTATE = 4
 ABM_SETSTATE = 10
 ABS_AUTOHIDE = 0x00000001
 ABS_ALWAYSONTOP = 0x00000002
+_TOUCHKB_KEY = r"HKCU:\Software\Microsoft\TabletTip\1.7"
 _TASKBAR_TOGGLES = {
     "widgets": ("TaskbarDa", 1, 0),
     "search": ("SearchboxTaskbarMode", 2, 0),
@@ -2461,6 +2471,8 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "sonlandir": "endtask",
         "copilot": "copilot",
         "copilotbtn": "copilot",
+        "touchkb": "touchkb",
+        "touchkeyboard": "touchkb",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2534,6 +2546,25 @@ def taskbar_control(target: str, action: str = "get") -> dict:
                 r.get("error") or r.get("stderr") or "Hizalama yazilamadi",
             )
         _explorer_refresh()
+        return {"ok": True, "taskbar": act, "target": tgt}
+    if tgt == "touchkb":
+        raw = _reg_dword(_TOUCHKB_KEY, "TipbandDesiredVisibility")
+        shown = raw == 1
+        if act == "get":
+            return {"ok": True, "taskbar": "on" if shown else "off", "target": tgt}
+        if act == "toggle":
+            act = "off" if shown else "on"
+        if act not in {"on", "off"}:
+            return _fail("invalid_action", f"Gecersiz gorev cubugu eylemi: {action}")
+        r = _reg_set_dword(
+            _TOUCHKB_KEY, "TipbandDesiredVisibility", 1 if act == "on" else 0
+        )
+        if not r.get("ok"):
+            return _fail(
+                "unsupported",
+                r.get("error") or r.get("stderr") or "Dokunmatik klavye yazilamadi",
+            )
+        _taskbar_tray_refresh()
         return {"ok": True, "taskbar": act, "target": tgt}
     spec = _TASKBAR_TOGGLES.get(tgt)
     if spec is None:
@@ -2905,6 +2936,64 @@ def _animation_set(on: bool) -> str | None:
         return str(e)
 
 
+def _spi_flag_get(code: int) -> bool | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        val = ctypes.c_int(0)
+        if not user32.SystemParametersInfoW(code, 0, ctypes.byref(val), 0):
+            return None
+        return bool(val.value)
+    except Exception:
+        return None
+
+
+def _spi_flag_set(code: int, on: bool, err: str) -> str | None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return err
+        if not user32.SystemParametersInfoW(
+            code,
+            1 if on else 0,
+            0,
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        ):
+            return err
+        return None
+    except Exception as e:
+        return str(e)
+
+
+def _screensaver_get() -> bool | None:
+    return _spi_flag_get(SPI_GETSCREENSAVEACTIVE)
+
+
+def _screensaver_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETSCREENSAVEACTIVE, on, "Ekran koruyucu yazilamadi")
+
+
+def _cues_get() -> bool | None:
+    return _spi_flag_get(SPI_GETKEYBOARDCUES)
+
+
+def _cues_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETKEYBOARDCUES, on, "Erisim alt cizgileri yazilamadi")
+
+
+def _sonar_get() -> bool | None:
+    return _spi_flag_get(SPI_GETMOUSESONAR)
+
+
+def _sonar_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETMOUSESONAR, on, "Fare sonari yazilamadi")
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -2933,6 +3022,10 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "accent"
     if tgt in {"surukle", "drag", "icerik"}:
         tgt = "drag"
+    if tgt in {"koruyucu", "screensaver", "saver"}:
+        tgt = "screensaver"
+    if tgt in {"cues", "altcizgi", "ipuclari"}:
+        tgt = "cues"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -2979,21 +3072,28 @@ def appearance_control(target: str, action: str = "get") -> dict:
             )
         _explorer_refresh()
         return {"ok": True, "appearance": act, "target": tgt}
-    if tgt != "animation":
+    spi_tgts = {
+        "animation": (_animation_get, _animation_set, "Animasyon"),
+        "screensaver": (_screensaver_get, _screensaver_set, "Ekran koruyucu"),
+        "cues": (_cues_get, _cues_set, "Erisim alt cizgileri"),
+    }
+    pair = spi_tgts.get(tgt)
+    if pair is None:
         return _fail("invalid_action", f"Gecersiz gorunum hedefi: {target}")
+    getter, setter, label = pair
     if act == "get":
-        cur = _animation_get()
+        cur = getter()
         if cur is None:
-            return _fail("unsupported", "Animasyon okunamadi")
+            return _fail("unsupported", f"{label} okunamadi")
         return {"ok": True, "appearance": "on" if cur else "off", "target": tgt}
     if act == "toggle":
-        cur = _animation_get()
+        cur = getter()
         if cur is None:
-            return _fail("unsupported", "Animasyon okunamadi")
+            return _fail("unsupported", f"{label} okunamadi")
         act = "off" if cur else "on"
     if act not in {"on", "off"}:
         return _fail("invalid_action", f"Gecersiz gorunum eylemi: {action}")
-    err = _animation_set(act == "on")
+    err = setter(act == "on")
     if err:
         return _fail("unsupported", err)
     return {"ok": True, "appearance": act, "target": tgt}
@@ -3606,7 +3706,7 @@ def _swap_set(on: bool) -> str | None:
 
 
 def pointerfx_control(target: str, action: str = "get") -> dict:
-    """vanish / trails / inactive / clicklock / swap / reverse. fare ivmesi ayri."""
+    """vanish / trails / inactive / clicklock / swap / reverse / sonar."""
     tgt = (target or "").strip().lower()
     if tgt in {"imlec", "vanish", "yazarken"}:
         tgt = "vanish"
@@ -3620,6 +3720,8 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         tgt = "swap"
     if tgt in {"reverse", "ters", "dogal"}:
         tgt = "reverse"
+    if tgt in {"sonar", "imlecbul"}:
+        tgt = "sonar"
     act = _radio_act(action)
     if tgt == "vanish":
         getter, setter, label = _vanish_get, _vanish_set, "Yazarken imlec"
@@ -3629,6 +3731,8 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         getter, setter, label = _clicklock_get, _clicklock_set, "Tiklama kilidi"
     elif tgt == "swap":
         getter, setter, label = _swap_get, _swap_set, "Solak fare"
+    elif tgt == "sonar":
+        getter, setter, label = _sonar_get, _sonar_set, "Fare sonari"
     elif tgt == "inactive":
         raw = _reg_dword(_SNAP_DESK, "MouseWheelRouting")
         shown = True if raw is None else raw == 2

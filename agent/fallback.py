@@ -767,6 +767,17 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "superhidden", "action": "on"})]
     if re.match(rf"(?i)^{sysf}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "superhidden", "action": "on"})]
+    menus = (
+        r"(?:gezgin\s+men[uü](?:leri(?:ni)?|[sş][uü](?:n[uü])?)|"
+        r"gezgin\s+men[uü]\s+[cç]ubu[gğ]u|"
+        r"always\s+show\s+menus)"
+    )
+    if re.match(rf"(?i)^{menus}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "menus", "action": "off"})]
+    if re.match(rf"(?i)^{menus}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "menus", "action": "on"})]
+    if re.match(rf"(?i)^{menus}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "menus", "action": "on"})]
     return None
 
 
@@ -950,6 +961,18 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "copilot", "action": "on"})]
     if re.match(rf"(?i)^{cp}(?:\s+durumu)?$", t):
         return [("taskbar_control", {"target": "copilot", "action": "on"})]
+    tk = (
+        r"(?:dokunmatik\s+klavye\s+d[uü][gğ]mesi(?:ni)?|"
+        r"dokunmatik\s+klavye\s+butonu(?:nu)?|"
+        r"g[oö]rev\s+[cç]ubu[gğ]unda\s+dokunmatik\s+klavye|"
+        r"touch\s+keyboard\s+button)"
+    )
+    if re.match(rf"(?i)^{tk}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("taskbar_control", {"target": "touchkb", "action": "off"})]
+    if re.match(rf"(?i)^{tk}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("taskbar_control", {"target": "touchkb", "action": "on"})]
+    if re.match(rf"(?i)^{tk}(?:\s+durumu)?$", t):
+        return [("taskbar_control", {"target": "touchkb", "action": "on"})]
     return None
 
 
@@ -1120,6 +1143,24 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "drag", "action": "on"})]
     if re.match(rf"(?i)^{drag}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "drag", "action": "on"})]
+    scr = r"(?:ekran\s+koruyucu(?:yu|su)?|screen\s*saver)"
+    if re.match(rf"(?i)^{scr}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "screensaver", "action": "off"})]
+    if re.match(rf"(?i)^{scr}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "screensaver", "action": "on"})]
+    if re.match(rf"(?i)^{scr}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "screensaver", "action": "on"})]
+    cues = (
+        r"(?:eri[sş]im\s+alt\s+[cç]izgileri(?:ni)?|"
+        r"klavye\s+ipu[cç]lar[iı](?:n[iı])?|"
+        r"keyboard\s+cues?)"
+    )
+    if re.match(rf"(?i)^{cues}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("appearance_control", {"target": "cues", "action": "off"})]
+    if re.match(rf"(?i)^{cues}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("appearance_control", {"target": "cues", "action": "on"})]
+    if re.match(rf"(?i)^{cues}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "cues", "action": "on"})]
     return None
 
 
@@ -1434,6 +1475,18 @@ def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
         return [("pointerfx_control", {"target": "reverse", "action": "on"})]
     if re.match(rf"(?i)^{rev}(?:\s+durumu)?$", t):
         return [("pointerfx_control", {"target": "reverse", "action": "on"})]
+    sn = (
+        r"(?:fare\s+sonar[iı](?:n[iı])?|"
+        r"imleci\s+bul|"
+        r"ctrl\s+ile\s+imle[cç]|"
+        r"mouse\s+sonar)"
+    )
+    if re.match(rf"(?i)^{sn}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "sonar", "action": "off"})]
+    if re.match(rf"(?i)^{sn}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "sonar", "action": "on"})]
+    if re.match(rf"(?i)^{sn}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "sonar", "action": "on"})]
     return None
 
 
@@ -3504,6 +3557,7 @@ Ses
   • yazarken imleci gizle / fare izi / baslik rengi / aero peek / otomatik oynatma
   • mono ses / arka pencerede kaydir / suruklerken icerik / gezgini bu pc
   • tiklama kilidi / solak fare / dogal kaydirma / sistem dosyalari / copilot dugmesi
+  • dokunmatik klavye dugmesi / ekran koruyucu / fare sonari / gezgin menuleri
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

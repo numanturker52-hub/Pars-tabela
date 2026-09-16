@@ -1031,6 +1031,33 @@ class TestParseDirect:
         assert parse_direct("fare tuslari kapat") == [
             ("accessibility_control", {"target": "mousekeys", "action": "off"}),
         ]
+        assert parse_direct("dokunmatik klavye dugmesi") == [
+            ("taskbar_control", {"target": "touchkb", "action": "on"}),
+        ]
+        assert parse_direct("ekran koruyucu kapat") == [
+            ("appearance_control", {"target": "screensaver", "action": "off"}),
+        ]
+        assert parse_direct("imleci bul") == [
+            ("pointerfx_control", {"target": "sonar", "action": "on"}),
+        ]
+        assert parse_direct("erisim alt cizgileri") == [
+            ("appearance_control", {"target": "cues", "action": "on"}),
+        ]
+        assert parse_direct("gezgin menuleri") == [
+            ("explorer_control", {"target": "menus", "action": "on"}),
+        ]
+        assert parse_direct("ekran klavyesi") == [("open_app", {"target": "osk"})]
+        assert parse_direct("dokunmatik pad kapat") == [
+            ("touchpad_control", {"action": "off"}),
+        ]
+        assert parse_direct("ekrani kapat") == [("monitor_off", {})]
+        assert parse_direct("baslat menusu") == [("press_keys", {"keys": "win"})]
+        assert parse_direct("yazarken imleci gizle") == [
+            ("pointerfx_control", {"target": "vanish", "action": "on"}),
+        ]
+        assert parse_direct("klavye ayarlari") == [
+            ("open_app", {"target": "ms-settings:keyboard"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

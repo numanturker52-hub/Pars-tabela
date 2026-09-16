@@ -232,6 +232,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "checkbox": "Onay kutuları",
                 "launch": "Gezgin Bu PC",
                 "superhidden": "Sistem dosyaları",
+                "menus": "Gezgin menüleri",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
             state = "açık" if o.get("explorer") == "on" else "kapalı"
@@ -265,6 +266,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "combine": "Görev çubuğu birleştirme",
                 "endtask": "Görev çubuğunda sonlandır",
                 "copilot": "Copilot düğmesi",
+                "touchkb": "Dokunmatik klavye düğmesi",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
@@ -309,6 +311,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "peek": "Aero Peek",
                 "accent": "Başlık rengi",
                 "drag": "Sürüklerken içerik",
+                "screensaver": "Ekran koruyucu",
+                "cues": "Erişim alt çizgileri",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
@@ -373,6 +377,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "clicklock": "Tıklama kilidi",
                 "swap": "Solak fare",
                 "reverse": "Doğal kaydırma",
+                "sonar": "Fare sonar",
             }
             name = names.get(str(o.get("target") or ""), "İmleç")
             state = "açık" if o.get("pointerfx") == "on" else "kapalı"
