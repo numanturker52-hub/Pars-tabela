@@ -369,26 +369,26 @@ def test_rename_path_rejects_existing(tmp_path):
 
 
 def test_volume_control_mute(monkeypatch):
-    import ctypes
+    from agent.tools import actions
 
-    from agent.tools.actions import volume_control
-
-    calls: list[tuple] = []
-
-    def _keybd(vk, scan, flags, extra):
-        calls.append((vk, flags))
-
-    class User32:
-        keybd_event = staticmethod(_keybd)
-
-    class Windll:
-        user32 = User32()
-
-    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
-    res = volume_control("mute")
+    monkeypatch.setattr(actions, "_mute_get", lambda: False)
+    monkeypatch.setattr(actions, "_mute_set", lambda muted: None)
+    res = actions.volume_control("mute")
     assert res["ok"] is True
     assert res.get("volume") == "mute"
-    assert calls
+
+
+def test_volume_control_unmute_idempotent(monkeypatch):
+    from agent.tools import actions
+
+    calls: list[bool] = []
+
+    monkeypatch.setattr(actions, "_mute_get", lambda: False)
+    monkeypatch.setattr(actions, "_mute_set", lambda muted: calls.append(muted))
+    res = actions.volume_control("unmute")
+    assert res["ok"] is True
+    assert res.get("volume") == "unmute"
+    assert calls == []
 
 
 def test_media_control_next(monkeypatch):

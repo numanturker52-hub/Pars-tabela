@@ -170,9 +170,12 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                     speed = f" {a.get('speed')}" if a.get("speed") else ""
                     lines.append(f"Wi-Fi: {a.get('name', '?')} {a.get('status', '')}{speed}")
         elif o.get("volume"):
-            label = {"mute": "sessiz", "up": "yükseltildi", "down": "kısildi"}.get(
-                str(o.get("volume")), str(o.get("volume"))
-            )
+            label = {
+                "mute": "sessiz",
+                "unmute": "açık",
+                "up": "yükseltildi",
+                "down": "kısildi",
+            }.get(str(o.get("volume")), str(o.get("volume")))
             extra = f" ({o['steps']} adim)" if o.get("steps") else ""
             lines.append(f"Ses {label}{extra}")
         elif o.get("media"):
@@ -191,9 +194,10 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
         elif o.get("bluetooth") in {"on", "off"}:
             lines.append("Bluetooth açıldı" if o.get("bluetooth") == "on" else "Bluetooth kapandı")
         elif o.get("nightlight") in {"on", "off"}:
-            lines.append(
-                "Gece ışığı açıldı" if o.get("nightlight") == "on" else "Gece ışığı kapandı"
-            )
+            if o.get("nightlight") == "on":
+                lines.append("Gece ışığı (gamma) açıldı")
+            else:
+                lines.append("Gece ışığı (gamma) kapandı")
         elif o.get("focus") in {"on", "off"}:
             lines.append("Rahatsız etme açık" if o.get("focus") == "on" else "Rahatsız etme kapalı")
         elif o.get("privacy") in {"on", "off"}:

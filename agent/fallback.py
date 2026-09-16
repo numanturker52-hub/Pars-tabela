@@ -377,7 +377,9 @@ def parse_volume(instruction: str) -> list[tuple[str, dict]] | None:
     if re.match(r"(?i)^(?:sesi?\s+(?:kapat|kes|sustur)|sessize?\s+al|mute)$", t):
         return [("volume_control", {"action": "mute"})]
     if re.match(r"(?i)^(?:sesi?\s+(?:ac|aç)|unmute)$", t):
-        return [("volume_control", {"action": "mute"})]
+        return [("volume_control", {"action": "unmute"})]
+    if re.match(r"(?i)^(?:ses(?:\s+durumu)?)$", t):
+        return [("volume_control", {"action": "get"})]
     if re.match(r"(?i)^(?:sesi?\s+(?:yukselt|yükselt|arttir|artır)|volume\s+up)$", t):
         return [("volume_control", {"action": "up"})]
     if re.match(r"(?i)^(?:sesi?\s+(?:kis|kıs|azalt)|volume\s+down)$", t):
@@ -2364,23 +2366,6 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     tb = parse_taskbar(t)
     if tb:
         return tb
-
-    show = parse_show_folder(t)
-    if show:
-        return [
-            (
-                "list_dir",
-                {
-                    "path": _resolve_show_folder(show),
-                    "recursive": recursive_hint,
-                },
-            )
-        ]
-
-    latest = parse_latest_open(t)
-    if latest:
-        return latest
-
     vol = parse_volume(t)
     if vol:
         return vol
@@ -2405,6 +2390,22 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     energy = parse_energy(t)
     if energy:
         return energy
+
+    show = parse_show_folder(t)
+    if show:
+        return [
+            (
+                "list_dir",
+                {
+                    "path": _resolve_show_folder(show),
+                    "recursive": recursive_hint,
+                },
+            )
+        ]
+
+    latest = parse_latest_open(t)
+    if latest:
+        return latest
 
     power = parse_power(t)
     if power:

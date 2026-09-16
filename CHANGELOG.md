@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.51.0] — 2026-09-16
+
+Gemiye binmis toggle onarimi: ses mute durumu, canli renk filtresi, Win11 gorev cubugu.
+
+- `sesi ac` artik unmute (toggle degil); `sesi kapat` mute; durum Core Audio
+- Renk filtresi kayit + ekrana invert uygular
+- Gorev cubugu gizle: SHAppBarMessage yetmezse StuckRects3 (explorer oldurmeden)
+- Gece isigi ozeti: gamma, Windows anahtari degil
+- Tum *control parse, `goster` list_dir oncesi
+
 ## [1.50.0] — 2026-09-16
 
 Sesle gorev cubugu gizle ve renk filtresi ac-kapat.

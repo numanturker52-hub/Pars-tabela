@@ -102,7 +102,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `battery_saver_control` / `nearby_share_control` / `airplane_control` — pil tasarrufu (powercfg), yakindan paylas (HKCU), ucak modu (HKLM).
 - `explorer_control` — gizli dosya / uzanti / masaustu simge / Win+V pano (HKCU Explorer+Clipboard). `pano gecmisi` ajan listesi, `masaustunu goster` Win+D kalir.
 - `accessibility_control` — anlatici/buyutec surec, yuksek kontrast, yapiskan tuslar (SPI) ve renk filtresi (HKCU ColorFiltering). `buyutec` uygulama, `yapiskan notlar` notlar kalir.
-- `taskbar_control` — otomatik gizle (`SHAppBarMessage`), widget dugmesi (`TaskbarDa`), arama kutusu (`SearchboxTaskbarMode`). `widgetler` Win+W, `gorev gorunumu` Win+Tab kalir.
+- `taskbar_control` — otomatik gizle (`SHAppBarMessage`, Win11 `StuckRects3` yedek), widget dugmesi (`TaskbarDa`), arama kutusu (`SearchboxTaskbarMode`). `widgetler` Win+W, `gorev gorunumu` Win+Tab kalir. Renk filtresi kayit + Magnification invert. `volume_control` mute/unmute Core Audio (tus toggle degil).
 
 ### Bildirim ve oturum acilisi
 

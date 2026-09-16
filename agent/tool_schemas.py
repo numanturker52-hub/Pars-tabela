@@ -50,15 +50,19 @@ class OptionalPathArgs(_StrictModel):
 
 
 class VolumeArgs(_StrictModel):
-    action: Literal["mute", "up", "down"] = "mute"
+    action: Literal["mute", "unmute", "up", "down", "toggle", "get"] = "mute"
     steps: int = Field(default=5, ge=1, le=50)
 
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
         s = str(v or "mute").strip().lower()
-        if s in {"unmute", "toggle", "off", "on"}:
+        if s in {"kapat", "kes", "sustur", "off", "sessiz"}:
             return "mute"
+        if s in {"ac", "aç", "on"}:
+            return "unmute"
+        if s in {"durum", "status", "read"}:
+            return "get"
         return s
 
     @field_validator("steps", mode="before")
@@ -803,7 +807,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "zip_path": "Dosya veya klasoru zip arsivi yap",
     "unzip_path": "Zip arsivini ac",
     "battery_status": "Dizustu pil yuzdesi",
-    "volume_control": "Ses: mute / up / down (Windows tuslari)",
+    "volume_control": "Ses: mute / unmute / up / down / get (Core Audio)",
     "media_control": "Medya: next / prev / stop / play (Windows tuslari)",
     "brightness_control": "Ekran parlakligi: up / down / set / get",
     "theme_control": "Windows temasi: dark / light / toggle / get",

@@ -642,17 +642,167 @@ def _send_vk(vk: int) -> str | None:
         return str(e)
 
 
+def _guid(d1: int, d2: int, d3: int, d4: tuple[int, ...]):
+    import ctypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = [
+            ("Data1", ctypes.c_uint32),
+            ("Data2", ctypes.c_uint16),
+            ("Data3", ctypes.c_uint16),
+            ("Data4", ctypes.c_ubyte * 8),
+        ]
+
+    g = GUID()
+    g.Data1 = d1
+    g.Data2 = d2
+    g.Data3 = d3
+    for i, b in enumerate(d4):
+        g.Data4[i] = b
+    return g
+
+
+def _com_method(this: object, index: int, restype, *argtypes):
+    import ctypes
+
+    ptr = ctypes.cast(this, ctypes.POINTER(ctypes.c_void_p))  # type: ignore[arg-type]
+    vtbl = ctypes.cast(ptr[0], ctypes.POINTER(ctypes.c_void_p))
+    return ctypes.WINFUNCTYPE(restype, ctypes.c_void_p, *argtypes)(vtbl[index])
+
+
+def _endpoint_volume():
+    """(volume_iface, release_fn) veya (None, hata)."""
+    import ctypes
+
+    ole32 = getattr(getattr(ctypes, "windll", None), "ole32", None)
+    if ole32 is None:
+        return None, "Ses yalnizca Windows"
+    clsid = _guid(0xBCDE0395, 0xE52F, 0x467C, (0x8E, 0x3D, 0xC4, 0x57, 0x92, 0x91, 0x69, 0x2E))
+    iid_enum = _guid(0xA95664D2, 0x9614, 0x4F35, (0xA7, 0x46, 0xDE, 0x8D, 0xB6, 0x36, 0x17, 0xE6))
+    iid_vol = _guid(0x5CDF2C82, 0x841E, 0x4546, (0x97, 0x22, 0x0C, 0xF7, 0x40, 0x78, 0x22, 0x9A))
+    ole32.CoInitialize(None)
+    enumerator = ctypes.c_void_p()
+    hr = ole32.CoCreateInstance(
+        ctypes.byref(clsid),
+        None,
+        1,
+        ctypes.byref(iid_enum),
+        ctypes.byref(enumerator),
+    )
+    if hr < 0 or not enumerator:
+        return None, "Ses aygiti yok"
+    device = ctypes.c_void_p()
+    get_default = _com_method(
+        enumerator,
+        4,
+        ctypes.HRESULT,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_void_p),
+    )
+    hr = get_default(enumerator, 0, 0, ctypes.byref(device))
+    if hr < 0 or not device:
+        _com_method(enumerator, 2, ctypes.c_ulong)(enumerator)
+        return None, "Varsayilan hoparlor yok"
+    volume = ctypes.c_void_p()
+    activate = _com_method(
+        device,
+        3,
+        ctypes.HRESULT,
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_void_p),
+    )
+    hr = activate(device, ctypes.byref(iid_vol), 1, None, ctypes.byref(volume))
+    _com_method(device, 2, ctypes.c_ulong)(device)
+    _com_method(enumerator, 2, ctypes.c_ulong)(enumerator)
+    if hr < 0 or not volume:
+        return None, "Ses kontrolu acilamadi"
+
+    def _release() -> None:
+        _com_method(volume, 2, ctypes.c_ulong)(volume)
+
+    return volume, _release
+
+
+def _mute_get() -> bool | None:
+    import ctypes
+
+    try:
+        volume, rel = _endpoint_volume()
+        if volume is None:
+            return None
+        try:
+            muted = ctypes.c_int()
+            get_mute = _com_method(volume, 15, ctypes.HRESULT, ctypes.POINTER(ctypes.c_int))
+            hr = get_mute(volume, ctypes.byref(muted))
+            if hr < 0:
+                return None
+            return bool(muted.value)
+        finally:
+            if callable(rel):
+                rel()
+    except Exception:
+        return None
+
+
+def _mute_set(muted: bool) -> str | None:
+    import ctypes
+
+    try:
+        volume, rel = _endpoint_volume()
+        if volume is None:
+            return str(rel) if isinstance(rel, str) else "Ses aygiti yok"
+        try:
+            set_mute = _com_method(
+                volume,
+                14,
+                ctypes.HRESULT,
+                ctypes.c_int,
+                ctypes.c_void_p,
+            )
+            hr = set_mute(volume, 1 if muted else 0, None)
+            if hr < 0:
+                return "Ses kilitlenemedi"
+            return None
+        finally:
+            if callable(rel):
+                rel()
+    except Exception as e:
+        return str(e)
+
+
 def volume_control(action: str, steps: int = 5) -> dict:
-    """mute (toggle), up, down — Windows ses tuslari."""
+    """mute / unmute / toggle / get / up / down — mute Core Audio, seviye tus."""
     act = (action or "mute").strip().lower()
-    if act in {"unmute", "toggle"}:
+    if act in {"kapat", "kes", "sustur", "off", "sessiz"}:
         act = "mute"
+    if act in {"ac", "aç", "on"}:
+        act = "unmute"
+    if act in {"status", "read", "durum"}:
+        act = "get"
     steps_n = clamp_int(steps, default=5, lo=1, hi=50)
-    if act == "mute":
-        err = _send_vk(_VK_VOLUME_MUTE)
-        if err:
-            return _fail("unsupported", err)
-        return {"ok": True, "volume": "mute"}
+    if act == "get":
+        cur = _mute_get()
+        if cur is None:
+            return _fail("unsupported", "Ses durumu okunamadi")
+        return {"ok": True, "volume": "mute" if cur else "unmute"}
+    if act == "toggle":
+        cur = _mute_get()
+        if cur is None:
+            return _fail("unsupported", "Ses durumu okunamadi")
+        act = "unmute" if cur else "mute"
+    if act in {"mute", "unmute"}:
+        want = act == "mute"
+        cur = _mute_get()
+        if cur is None:
+            return _fail("unsupported", "Ses durumu okunamadi")
+        if cur != want:
+            err = _mute_set(want)
+            if err:
+                return _fail("unsupported", err)
+        return {"ok": True, "volume": act}
     vk = {"up": _VK_VOLUME_UP, "down": _VK_VOLUME_DOWN}.get(act)
     if vk is None:
         return _fail("invalid_action", f"Gecersiz ses eylemi: {action}")
@@ -1686,6 +1836,88 @@ def _colorfilter_get() -> bool | None:
     return bool(val)
 
 
+def _colorfilter_apply(on: bool) -> str | None:
+    try:
+        import ctypes
+
+        mag = ctypes.WinDLL("Magnification")
+        mag.MagInitialize.restype = ctypes.c_bool
+        mag.MagUninitialize.restype = ctypes.c_bool
+
+        class MAGCOLOREFFECT(ctypes.Structure):
+            _fields_ = [("transform", ctypes.c_float * 25)]
+
+        mag.MagSetFullscreenColorEffect.argtypes = [ctypes.POINTER(MAGCOLOREFFECT)]
+        mag.MagSetFullscreenColorEffect.restype = ctypes.c_bool
+        mag.MagInitialize()
+        effect = MAGCOLOREFFECT()
+        if on:
+            vals = (
+                -1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                -1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                -1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                1.0,
+                1.0,
+                1.0,
+                0.0,
+                1.0,
+            )
+        else:
+            vals = (
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                1.0,
+            )
+        effect.transform[:] = vals
+        ok = bool(mag.MagSetFullscreenColorEffect(ctypes.byref(effect)))
+        if not on:
+            mag.MagUninitialize()
+        if not ok:
+            return "Renk filtresi ekrana uygulanamadi"
+        return None
+    except Exception as e:
+        return str(e)
+
+
 def _colorfilter_set(on: bool) -> str | None:
     created = run_powershell(f"New-Item -Path '{_COLOR_KEY}' -Force")
     if not created.get("ok"):
@@ -1695,25 +1927,33 @@ def _colorfilter_set(on: bool) -> str | None:
         r = run_powershell(f"Set-ItemProperty -Path '{_COLOR_KEY}' -Name {name} -Value {val}")
         if not r.get("ok"):
             return r.get("error") or r.get("stderr") or "Renk filtresi yazilamadi"
-    return None
+    return _colorfilter_apply(on)
 
 
-def _taskbar_autohide_get() -> bool | None:
+_STUCK_SUBKEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3"
+
+
+def _appbar_pair():
+    import ctypes
+    from ctypes import wintypes
+
+    class APPBARDATA(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("hWnd", wintypes.HWND),
+            ("uCallbackMessage", wintypes.UINT),
+            ("uEdge", wintypes.UINT),
+            ("rc", wintypes.RECT),
+            ("lParam", wintypes.LPARAM),
+        ]
+
+    shell32 = getattr(getattr(ctypes, "windll", None), "shell32", None)
+    return ctypes, APPBARDATA, shell32
+
+
+def _appbar_autohide_get() -> bool | None:
     try:
-        import ctypes
-        from ctypes import wintypes
-
-        class APPBARDATA(ctypes.Structure):
-            _fields_ = [
-                ("cbSize", wintypes.DWORD),
-                ("hWnd", wintypes.HWND),
-                ("uCallbackMessage", wintypes.UINT),
-                ("uEdge", wintypes.UINT),
-                ("rc", wintypes.RECT),
-                ("lParam", wintypes.LPARAM),
-            ]
-
-        shell32 = getattr(getattr(ctypes, "windll", None), "shell32", None)
+        ctypes, APPBARDATA, shell32 = _appbar_pair()
         if shell32 is None:
             return None
         shell32.SHAppBarMessage.restype = ctypes.c_size_t
@@ -1725,22 +1965,9 @@ def _taskbar_autohide_get() -> bool | None:
         return None
 
 
-def _taskbar_autohide_set(on: bool) -> str | None:
+def _appbar_autohide_set(on: bool) -> str | None:
     try:
-        import ctypes
-        from ctypes import wintypes
-
-        class APPBARDATA(ctypes.Structure):
-            _fields_ = [
-                ("cbSize", wintypes.DWORD),
-                ("hWnd", wintypes.HWND),
-                ("uCallbackMessage", wintypes.UINT),
-                ("uEdge", wintypes.UINT),
-                ("rc", wintypes.RECT),
-                ("lParam", wintypes.LPARAM),
-            ]
-
-        shell32 = getattr(getattr(ctypes, "windll", None), "shell32", None)
+        ctypes, APPBARDATA, shell32 = _appbar_pair()
         if shell32 is None:
             return "Gorev cubugu yalnizca Windows"
         shell32.SHAppBarMessage.restype = ctypes.c_size_t
@@ -1755,6 +1982,86 @@ def _taskbar_autohide_set(on: bool) -> str | None:
         return None
     except Exception as e:
         return str(e)
+
+
+def _stuckrects_autohide_get() -> bool | None:
+    try:
+        import winreg
+
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, _STUCK_SUBKEY)
+        try:
+            raw, _typ = winreg.QueryValueEx(key, "Settings")
+        finally:
+            key.Close()
+        data = bytes(raw)
+        if len(data) <= 8:
+            return None
+        return bool(data[8] & 0x01)
+    except OSError:
+        return None
+
+
+def _stuckrects_autohide_set(on: bool) -> str | None:
+    try:
+        import winreg
+
+        key = winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            _STUCK_SUBKEY,
+            0,
+            winreg.KEY_READ | winreg.KEY_WRITE,
+        )
+        try:
+            raw, typ = winreg.QueryValueEx(key, "Settings")
+            data = bytearray(raw)
+            if len(data) <= 8:
+                return "Gorev cubugu kaydi kisa"
+            if on:
+                data[8] |= 0x01
+            else:
+                data[8] = (data[8] & ~0x01) | 0x02
+            winreg.SetValueEx(key, "Settings", 0, typ, bytes(data))
+        finally:
+            key.Close()
+        return None
+    except OSError as e:
+        return str(e)
+
+
+def _taskbar_tray_refresh() -> None:
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is not None:
+            hwnd = user32.FindWindowW("Shell_TrayWnd", None)
+            if hwnd:
+                user32.SendNotifyMessageW(hwnd, 0x001A, 0, 0)
+        _explorer_refresh()
+    except Exception:
+        return
+
+
+def _taskbar_autohide_get() -> bool | None:
+    appbar = _appbar_autohide_get()
+    if appbar:
+        return True
+    stuck = _stuckrects_autohide_get()
+    if stuck is not None:
+        return stuck
+    return appbar
+
+
+def _taskbar_autohide_set(on: bool) -> str | None:
+    err = _appbar_autohide_set(on)
+    cur = _appbar_autohide_get()
+    if cur is not None and cur == on:
+        return None
+    stuck_err = _stuckrects_autohide_set(on)
+    _taskbar_tray_refresh()
+    if stuck_err and err:
+        return err
+    return None
 
 
 def taskbar_control(target: str, action: str = "get") -> dict:

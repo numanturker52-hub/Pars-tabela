@@ -167,6 +167,7 @@ class TestParseDirect:
         assert unzip_cmd is not None
         assert unzip_cmd[0][0] == "unzip_path"
         assert parse_direct("sesi kapat") == [("volume_control", {"action": "mute"})]
+        assert parse_direct("sesi ac") == [("volume_control", {"action": "unmute"})]
         assert parse_direct("sesi yukselt") == [("volume_control", {"action": "up"})]
         assert parse_direct("sesi kis") == [("volume_control", {"action": "down"})]
         assert parse_direct("wifi durumu") == [("wifi_status", {})]
