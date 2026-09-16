@@ -940,6 +940,72 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:n11)(?:\s+(?:ac|aç|open))?$",
         "https://www.n11.com",
     ),
+    (
+        r"(?i)^(?:dil\s+ayarlar[iı]|b[oö]lge\s+ayarlar[iı]|"
+        r"dil\s+ve\s+b[oö]lge)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:regionlanguage",
+    ),
+    (
+        r"(?i)^(?:gizlilik(?:\s+ayarlar[iı])?)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:privacy",
+    ),
+    (
+        r"(?i)^(?:hesap\s+ayarlar[iı]|windows\s+hesaplar[iı]|hesaplar)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:accounts",
+    ),
+    (
+        r"(?i)^(?:yaz[iı]c[iı]lar(?:\s+ayarlar[iı])?|"
+        r"yaz[iı]c[iı]\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:printers",
+    ),
+    (
+        r"(?i)^(?:baslang[iı][cç]\s+uygulamalar[iı]|startup\s+apps?)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:startupapps",
+    ),
+    (
+        r"(?i)^(?:performans\s+izleyici|perfmon)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "perfmon",
+    ),
+    (
+        r"(?i)^(?:sistem\s+yap[iı]land[iı]rmas[iı]|msconfig)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "msconfig",
+    ),
+    (
+        r"(?i)^(?:firefox)(?:\s+(?:ac|aç|open))?$",
+        "firefox",
+    ),
+    (
+        r"(?i)^(?:skype)(?:\s+(?:ac|aç|open))?$",
+        "skype:",
+    ),
+    (
+        r"(?i)^(?:steam)(?:\s+(?:ac|aç|open))?$",
+        "steam",
+    ),
+    (
+        r"(?i)^(?:vlc)(?:\s+(?:ac|aç|open))?$",
+        "vlc",
+    ),
+    (
+        r"(?i)^(?:linkedin|linked\s*in)(?:\s+(?:ac|aç|open))?$",
+        "https://www.linkedin.com",
+    ),
+    (
+        r"(?i)^(?:amazon(?:\s+tr)?)(?:\s+(?:ac|aç|open))?$",
+        "https://www.amazon.com.tr",
+    ),
+    (
+        r"(?i)^(?:yemeksepeti|yemek\s+sepeti)(?:\s+(?:ac|aç|open))?$",
+        "https://www.yemeksepeti.com",
+    ),
+    (
+        r"(?i)^(?:reddit)(?:\s+(?:ac|aç|open))?$",
+        "https://www.reddit.com",
+    ),
 )
 
 
@@ -2213,6 +2279,10 @@ Program ve sistem
   • depolama / varsayilan uygulamalar / hakkinda / disk yonetimi
   • powerpoint / zoom / outlook
   • facebook / tiktok / wikipedia / n11
+  • dil ayarlari / gizlilik / hesap ayarlari / yazicilar
+  • baslangic uygulamalari / performans izleyici / msconfig
+  • firefox / skype / steam / vlc
+  • linkedin / amazon / yemeksepeti / reddit
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2264,6 +2334,7 @@ Ses
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • gece isigi / odak ayarlari / rahatsiz etme
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
+  • dil ayarlari / gizlilik / yazicilar / baslangic uygulamalari
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir

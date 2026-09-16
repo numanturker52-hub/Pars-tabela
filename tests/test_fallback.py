@@ -356,6 +356,56 @@ class TestParseDirect:
         assert parse_direct("n11") == [
             ("open_app", {"target": "https://www.n11.com"}),
         ]
+        assert parse_direct("dil ayarlari") == [
+            ("open_app", {"target": "ms-settings:regionlanguage"}),
+        ]
+        assert parse_direct("gizlilik") == [
+            ("open_app", {"target": "ms-settings:privacy"}),
+        ]
+        assert parse_direct("hesap ayarlari") == [
+            ("open_app", {"target": "ms-settings:accounts"}),
+        ]
+        assert parse_direct("hesaplar") == [
+            ("open_app", {"target": "ms-settings:accounts"}),
+        ]
+        assert parse_direct("hesap makinesi") == [("open_app", {"target": "calc"})]
+        assert parse_direct("yazicilar") == [
+            ("open_app", {"target": "ms-settings:printers"}),
+        ]
+        assert parse_direct("yazdir") == [("press_keys", {"keys": "ctrl+p"})]
+        assert parse_direct("baslangic uygulamalari") == [
+            ("open_app", {"target": "ms-settings:startupapps"}),
+        ]
+        assert parse_direct("baslangica ekle") == [
+            ("enable_startup", {"mode": "ui"}),
+        ]
+        assert parse_direct("baslangic durumu") == [("startup_status", {})]
+        assert parse_direct("performans izleyici") == [("open_app", {"target": "perfmon"})]
+        assert parse_direct("kaynak izleyici") == [("open_app", {"target": "resmon"})]
+        assert parse_direct("msconfig") == [("open_app", {"target": "msconfig"})]
+        assert parse_direct("sistem yapilandirmasi") == [
+            ("open_app", {"target": "msconfig"}),
+        ]
+        assert parse_direct("sistem bilgisi") == [("system_info", {})]
+        assert parse_direct("firefox") == [("open_app", {"target": "firefox"})]
+        assert parse_direct("skype") == [("open_app", {"target": "skype:"})]
+        assert parse_direct("steam") == [("open_app", {"target": "steam"})]
+        assert parse_direct("vlc") == [("open_app", {"target": "vlc"})]
+        assert parse_direct("linkedin") == [
+            ("open_app", {"target": "https://www.linkedin.com"}),
+        ]
+        assert parse_direct("amazon") == [
+            ("open_app", {"target": "https://www.amazon.com.tr"}),
+        ]
+        assert parse_direct("amazon nedir") == [
+            ("web_research", {"query": "amazon"}),
+        ]
+        assert parse_direct("yemeksepeti") == [
+            ("open_app", {"target": "https://www.yemeksepeti.com"}),
+        ]
+        assert parse_direct("reddit") == [
+            ("open_app", {"target": "https://www.reddit.com"}),
+        ]
         assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
         assert parse_direct("ayarlar") == [("open_app", {"target": "ms-settings:"})]
         assert parse_direct("harita nedir") == [

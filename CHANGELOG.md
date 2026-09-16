@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.42.0] — 2026-09-16
+
+Sesle dil/gizlilik/yazici ayarlari, firefox ve amazon.
+
+- `ajan dil ayarlari` / `gizlilik` / `hesap ayarlari` / `yazicilar`
+- `ajan baslangic uygulamalari` / `performans izleyici` / `msconfig`
+- `ajan firefox` / `skype` / `steam` / `vlc`
+- `ajan linkedin` / `amazon` / `yemeksepeti` / `reddit`
+
 ## [1.41.0] — 2026-09-16
 
 Sesle klavye/fare/guc ayarlari, powerpoint ve facebook.
