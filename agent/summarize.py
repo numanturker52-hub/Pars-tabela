@@ -267,6 +267,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "endtask": "Görev çubuğunda sonlandır",
                 "copilot": "Copilot düğmesi",
                 "touchkb": "Dokunmatik klavye düğmesi",
+                "pen": "Kalem düğmesi",
+                "chat": "Sohbet düğmesi",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
             state = "açık" if o.get("taskbar") == "on" else "kapalı"
@@ -313,6 +315,8 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "drag": "Sürüklerken içerik",
                 "screensaver": "Ekran koruyucu",
                 "cues": "Erişim alt çizgileri",
+                "beep": "Sistem bip",
+                "cleartype": "ClearType",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
             state = "açık" if o.get("appearance") == "on" else "kapalı"
@@ -378,6 +382,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "swap": "Solak fare",
                 "reverse": "Doğal kaydırma",
                 "sonar": "Fare sonar",
+                "hover": "Fare ile odak",
             }
             name = names.get(str(o.get("target") or ""), "İmleç")
             state = "açık" if o.get("pointerfx") == "on" else "kapalı"

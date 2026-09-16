@@ -973,6 +973,31 @@ def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
         return [("taskbar_control", {"target": "touchkb", "action": "on"})]
     if re.match(rf"(?i)^{tk}(?:\s+durumu)?$", t):
         return [("taskbar_control", {"target": "touchkb", "action": "on"})]
+    pen = (
+        r"(?:kalem\s+d[uü][gğ]mesi(?:ni)?|"
+        r"kalem\s+butonu(?:nu)?|"
+        r"windows\s+ink\s+d[uü][gğ]mesi(?:ni)?|"
+        r"pen\s+button)"
+    )
+    if re.match(rf"(?i)^{pen}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("taskbar_control", {"target": "pen", "action": "off"})]
+    if re.match(rf"(?i)^{pen}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("taskbar_control", {"target": "pen", "action": "on"})]
+    if re.match(rf"(?i)^{pen}(?:\s+durumu)?$", t):
+        return [("taskbar_control", {"target": "pen", "action": "on"})]
+    chat = (
+        r"(?:sohbet\s+d[uü][gğ]mesi(?:ni)?|"
+        r"chat\s+d[uü][gğ]mesi(?:ni)?|"
+        r"teams\s+d[uü][gğ]mesi(?:ni)?|"
+        r"g[oö]rev\s+[cç]ubu[gğ]u\s+sohbet|"
+        r"taskbar\s+chat)"
+    )
+    if re.match(rf"(?i)^{chat}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("taskbar_control", {"target": "chat", "action": "off"})]
+    if re.match(rf"(?i)^{chat}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("taskbar_control", {"target": "chat", "action": "on"})]
+    if re.match(rf"(?i)^{chat}(?:\s+durumu)?$", t):
+        return [("taskbar_control", {"target": "chat", "action": "on"})]
     return None
 
 
@@ -1161,6 +1186,25 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "cues", "action": "on"})]
     if re.match(rf"(?i)^{cues}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "cues", "action": "on"})]
+    bp = r"(?:sistem\s+bip(?:i)?|bip\s+sesi(?:ni)?|system\s+beep)"
+    if re.match(rf"(?i)^{bp}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "beep", "action": "off"})]
+    if re.match(rf"(?i)^{bp}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "beep", "action": "on"})]
+    if re.match(rf"(?i)^{bp}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "beep", "action": "on"})]
+    ct = (
+        r"(?:cleartype|"
+        r"yaz[iı]\s+yumusatma(?:y[iı])?|"
+        r"yaz[iı]\s+tipi\s+yumusatma|"
+        r"font\s+smoothing)"
+    )
+    if re.match(rf"(?i)^{ct}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "cleartype", "action": "off"})]
+    if re.match(rf"(?i)^{ct}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "cleartype", "action": "on"})]
+    if re.match(rf"(?i)^{ct}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "cleartype", "action": "on"})]
     return None
 
 
@@ -1487,6 +1531,19 @@ def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
         return [("pointerfx_control", {"target": "sonar", "action": "on"})]
     if re.match(rf"(?i)^{sn}(?:\s+durumu)?$", t):
         return [("pointerfx_control", {"target": "sonar", "action": "on"})]
+    hv = (
+        r"(?:[uü]zerine\s+gelince\s+odakla|"
+        r"fare\s+ile\s+odak|"
+        r"pencere\s+[uü]zerine\s+odak|"
+        r"active\s+window\s+tracking|"
+        r"x[\s-]?mouse)"
+    )
+    if re.match(rf"(?i)^{hv}\s+(?:kapat|kes|kapa)$", t):
+        return [("pointerfx_control", {"target": "hover", "action": "off"})]
+    if re.match(rf"(?i)^{hv}\s+(?:ac|aç)$", t):
+        return [("pointerfx_control", {"target": "hover", "action": "on"})]
+    if re.match(rf"(?i)^{hv}(?:\s+durumu)?$", t):
+        return [("pointerfx_control", {"target": "hover", "action": "on"})]
     return None
 
 
@@ -3558,6 +3615,7 @@ Ses
   • mono ses / arka pencerede kaydir / suruklerken icerik / gezgini bu pc
   • tiklama kilidi / solak fare / dogal kaydirma / sistem dosyalari / copilot dugmesi
   • dokunmatik klavye dugmesi / ekran koruyucu / fare sonari / gezgin menuleri
+  • kalem dugmesi / sohbet dugmesi / sistem bip / cleartype / uzerine gelince odakla
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

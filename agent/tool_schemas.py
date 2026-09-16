@@ -294,6 +294,8 @@ class TaskbarArgs(_StrictModel):
         "endtask",
         "copilot",
         "touchkb",
+        "pen",
+        "chat",
     ] = "autohide"
     action: Literal["on", "off", "toggle", "get", "left", "center"] = "get"
 
@@ -319,6 +321,10 @@ class TaskbarArgs(_StrictModel):
             return "copilot"
         if s in {"touchkb", "touchkeyboard", "dokunmatik-klavye"}:
             return "touchkb"
+        if s in {"pen", "kalem", "ink"}:
+            return "pen"
+        if s in {"chat", "sohbet", "chatbtn"}:
+            return "chat"
         return s
 
     @field_validator("action", mode="before")
@@ -401,6 +407,8 @@ class AppearanceArgs(_StrictModel):
         "drag",
         "screensaver",
         "cues",
+        "beep",
+        "cleartype",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -426,6 +434,10 @@ class AppearanceArgs(_StrictModel):
             return "screensaver"
         if s in {"cues", "altcizgi", "ipuclari"}:
             return "cues"
+        if s in {"beep", "bip"}:
+            return "beep"
+        if s in {"cleartype", "yumusatma", "font"}:
+            return "cleartype"
         return s
 
     @field_validator("action", mode="before")
@@ -450,6 +462,7 @@ class PointerFxArgs(_StrictModel):
         "swap",
         "reverse",
         "sonar",
+        "hover",
     ] = "vanish"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -471,6 +484,8 @@ class PointerFxArgs(_StrictModel):
             return "reverse"
         if s in {"sonar", "imlecbul"}:
             return "sonar"
+        if s in {"hover", "odak", "xmouse"}:
+            return "hover"
         return s
 
     @field_validator("action", mode="before")
@@ -1094,7 +1109,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     ),
     "taskbar_control": (
         "Gorev cubugu: autohide/widgets/search/taskview/combine/align/"
-        "endtask/copilot/touchkb"
+        "endtask/copilot/touchkb/pen/chat"
     ),
     "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
@@ -1103,7 +1118,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
-        "surukle / koruyucu / alt cizgi"
+        "surukle / koruyucu / alt cizgi / bip / cleartype"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",
@@ -1118,7 +1133,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
     "pointerfx_control": (
-        "Imlec: vanish / iz / arka / tiklama / solak / ters / sonar"
+        "Imlec: vanish / iz / arka / tiklama / solak / ters / sonar / odak"
     ),
     "autoplay_control": "Otomatik oynatma: on / off / toggle / get",
     "mono_control": "Mono ses: on / off / toggle / get",

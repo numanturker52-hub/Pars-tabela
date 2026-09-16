@@ -1382,6 +1382,74 @@ def test_explorer_menus_on(mock_ps, mock_refresh):
     assert any("AlwaysShowMenus" in c and "1" in c for c in cmds)
 
 
+@patch("agent.tools.actions._taskbar_tray_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_taskbar_pen_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = taskbar_control("pen", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "pen"
+    assert mock_set.call_args[0][1] == "PenWorkspaceButtonDesiredVisibility"
+    assert mock_set.call_args[0][2] == 1
+    mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_taskbar_chat_off(mock_ps, mock_refresh):
+    from agent.tools.actions import taskbar_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"TaskbarMn": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = taskbar_control("chat", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "chat"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("TaskbarMn" in c and "0" in c for c in cmds)
+
+
+@patch("agent.tools.actions._beep_set")
+@patch("agent.tools.actions._beep_get", return_value=False)
+def test_appearance_beep_on(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("beep", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "beep"
+    mock_set.assert_called_once_with(True)
+
+
+@patch("agent.tools.actions._cleartype_set")
+@patch("agent.tools.actions._cleartype_get", return_value=True)
+def test_appearance_cleartype_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("cleartype", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "cleartype"
+    mock_set.assert_called_once_with(False)
+
+
+@patch("agent.tools.actions._hover_set")
+@patch("agent.tools.actions._hover_get", return_value=False)
+def test_pointerfx_hover_on(mock_get, mock_set):
+    from agent.tools.actions import pointerfx_control
+
+    mock_set.return_value = None
+    res = pointerfx_control("hover", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "hover"
+    mock_set.assert_called_once_with(True)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -227,6 +227,18 @@ class TestNewCapabilityTools:
         assert d_cu.allowed is True and d_cu.needs_confirm is False
         d_mn = check_tool("explorer_control", {"target": "menus", "action": "on"}, {})
         assert d_mn.allowed is True and d_mn.needs_confirm is False
+        d_pen = check_tool("taskbar_control", {"target": "pen", "action": "on"}, {})
+        assert d_pen.allowed is True and d_pen.needs_confirm is False
+        d_ch = check_tool("taskbar_control", {"target": "chat", "action": "off"}, {})
+        assert d_ch.allowed is True and d_ch.needs_confirm is False
+        d_bp = check_tool("appearance_control", {"target": "beep", "action": "on"}, {})
+        assert d_bp.allowed is True and d_bp.needs_confirm is False
+        d_ct = check_tool(
+            "appearance_control", {"target": "cleartype", "action": "off"}, {}
+        )
+        assert d_ct.allowed is True and d_ct.needs_confirm is False
+        d_hv = check_tool("pointerfx_control", {"target": "hover", "action": "on"}, {})
+        assert d_hv.allowed is True and d_hv.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

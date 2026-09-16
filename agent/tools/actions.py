@@ -1778,6 +1778,14 @@ SPI_GETSCREENSAVEACTIVE = 16
 SPI_SETSCREENSAVEACTIVE = 17
 SPI_GETKEYBOARDCUES = 0x100A
 SPI_SETKEYBOARDCUES = 0x100B
+SPI_GETBEEP = 1
+SPI_SETBEEP = 2
+SPI_GETFONTSMOOTHING = 74
+SPI_SETFONTSMOOTHING = 75
+SPI_SETFONTSMOOTHINGTYPE = 0x200B
+FE_FONTSMOOTHINGCLEARTYPE = 2
+SPI_GETACTIVEWINDOWTRACKING = 0x1000
+SPI_SETACTIVEWINDOWTRACKING = 0x1001
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -2209,12 +2217,26 @@ ABM_SETSTATE = 10
 ABS_AUTOHIDE = 0x00000001
 ABS_ALWAYSONTOP = 0x00000002
 _TOUCHKB_KEY = r"HKCU:\Software\Microsoft\TabletTip\1.7"
+_PEN_KEY = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\PenWorkspace"
 _TASKBAR_TOGGLES = {
     "widgets": ("TaskbarDa", 1, 0),
     "search": ("SearchboxTaskbarMode", 2, 0),
     "taskview": ("ShowTaskViewButton", 1, 0),
     "endtask": ("TaskbarDeveloperSettings", 1, 0),
     "copilot": ("ShowCopilotButton", 1, 0),
+    "chat": ("TaskbarMn", 1, 0),
+}
+_TASKBAR_EXTRA = {
+    "touchkb": (
+        _TOUCHKB_KEY,
+        "TipbandDesiredVisibility",
+        "Dokunmatik klavye yazilamadi",
+    ),
+    "pen": (
+        _PEN_KEY,
+        "PenWorkspaceButtonDesiredVisibility",
+        "Kalem dugmesi yazilamadi",
+    ),
 }
 
 
@@ -2473,6 +2495,10 @@ def taskbar_control(target: str, action: str = "get") -> dict:
         "copilotbtn": "copilot",
         "touchkb": "touchkb",
         "touchkeyboard": "touchkb",
+        "pen": "pen",
+        "kalem": "pen",
+        "chat": "chat",
+        "sohbet": "chat",
     }
     tgt = aliases.get(tgt, tgt)
     act = (action or "get").strip().lower()
@@ -2547,8 +2573,10 @@ def taskbar_control(target: str, action: str = "get") -> dict:
             )
         _explorer_refresh()
         return {"ok": True, "taskbar": act, "target": tgt}
-    if tgt == "touchkb":
-        raw = _reg_dword(_TOUCHKB_KEY, "TipbandDesiredVisibility")
+    extra = _TASKBAR_EXTRA.get(tgt)
+    if extra is not None:
+        path, name, err = extra
+        raw = _reg_dword(path, name)
         shown = raw == 1
         if act == "get":
             return {"ok": True, "taskbar": "on" if shown else "off", "target": tgt}
@@ -2556,13 +2584,11 @@ def taskbar_control(target: str, action: str = "get") -> dict:
             act = "off" if shown else "on"
         if act not in {"on", "off"}:
             return _fail("invalid_action", f"Gecersiz gorev cubugu eylemi: {action}")
-        r = _reg_set_dword(
-            _TOUCHKB_KEY, "TipbandDesiredVisibility", 1 if act == "on" else 0
-        )
+        r = _reg_set_dword(path, name, 1 if act == "on" else 0)
         if not r.get("ok"):
             return _fail(
                 "unsupported",
-                r.get("error") or r.get("stderr") or "Dokunmatik klavye yazilamadi",
+                r.get("error") or r.get("stderr") or err,
             )
         _taskbar_tray_refresh()
         return {"ok": True, "taskbar": act, "target": tgt}
@@ -2994,6 +3020,50 @@ def _sonar_set(on: bool) -> str | None:
     return _spi_flag_set(SPI_SETMOUSESONAR, on, "Fare sonari yazilamadi")
 
 
+def _beep_get() -> bool | None:
+    return _spi_flag_get(SPI_GETBEEP)
+
+
+def _beep_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETBEEP, on, "Sistem bip yazilamadi")
+
+
+def _cleartype_get() -> bool | None:
+    return _spi_flag_get(SPI_GETFONTSMOOTHING)
+
+
+def _cleartype_set(on: bool) -> str | None:
+    err = _spi_flag_set(SPI_SETFONTSMOOTHING, on, "ClearType yazilamadi")
+    if err or not on:
+        return err
+    try:
+        import ctypes
+
+        user32 = getattr(getattr(ctypes, "windll", None), "user32", None)
+        if user32 is None:
+            return None
+        kind = ctypes.c_uint(FE_FONTSMOOTHINGCLEARTYPE)
+        user32.SystemParametersInfoW(
+            SPI_SETFONTSMOOTHINGTYPE,
+            0,
+            ctypes.byref(kind),
+            SPIF_UPDATEINIFILE | SPIF_SENDCHANGE,
+        )
+    except Exception:
+        return None
+    return None
+
+
+def _hover_get() -> bool | None:
+    return _spi_flag_get(SPI_GETACTIVEWINDOWTRACKING)
+
+
+def _hover_set(on: bool) -> str | None:
+    return _spi_flag_set(
+        SPI_SETACTIVEWINDOWTRACKING, on, "Fare ile odak yazilamadi"
+    )
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3026,6 +3096,10 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "screensaver"
     if tgt in {"cues", "altcizgi", "ipuclari"}:
         tgt = "cues"
+    if tgt in {"beep", "bip"}:
+        tgt = "beep"
+    if tgt in {"cleartype", "yumusatma", "font"}:
+        tgt = "cleartype"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3076,6 +3150,8 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "animation": (_animation_get, _animation_set, "Animasyon"),
         "screensaver": (_screensaver_get, _screensaver_set, "Ekran koruyucu"),
         "cues": (_cues_get, _cues_set, "Erisim alt cizgileri"),
+        "beep": (_beep_get, _beep_set, "Sistem bip"),
+        "cleartype": (_cleartype_get, _cleartype_set, "ClearType"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:
@@ -3722,6 +3798,8 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         tgt = "reverse"
     if tgt in {"sonar", "imlecbul"}:
         tgt = "sonar"
+    if tgt in {"hover", "odak", "xmouse"}:
+        tgt = "hover"
     act = _radio_act(action)
     if tgt == "vanish":
         getter, setter, label = _vanish_get, _vanish_set, "Yazarken imlec"
@@ -3733,6 +3811,8 @@ def pointerfx_control(target: str, action: str = "get") -> dict:
         getter, setter, label = _swap_get, _swap_set, "Solak fare"
     elif tgt == "sonar":
         getter, setter, label = _sonar_get, _sonar_set, "Fare sonari"
+    elif tgt == "hover":
+        getter, setter, label = _hover_get, _hover_set, "Fare ile odak"
     elif tgt == "inactive":
         raw = _reg_dword(_SNAP_DESK, "MouseWheelRouting")
         shown = True if raw is None else raw == 2

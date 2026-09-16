@@ -1058,6 +1058,25 @@ class TestParseDirect:
         assert parse_direct("klavye ayarlari") == [
             ("open_app", {"target": "ms-settings:keyboard"}),
         ]
+        assert parse_direct("kalem dugmesi") == [
+            ("taskbar_control", {"target": "pen", "action": "on"}),
+        ]
+        assert parse_direct("sohbet dugmesi kapat") == [
+            ("taskbar_control", {"target": "chat", "action": "off"}),
+        ]
+        assert parse_direct("sistem bip") == [
+            ("appearance_control", {"target": "beep", "action": "on"}),
+        ]
+        assert parse_direct("cleartype") == [
+            ("appearance_control", {"target": "cleartype", "action": "on"}),
+        ]
+        assert parse_direct("uzerine gelince odakla") == [
+            ("pointerfx_control", {"target": "hover", "action": "on"}),
+        ]
+        assert parse_direct("teams") == [("open_app", {"target": "msteams:"})]
+        assert parse_direct("one getir Chrome") == [
+            ("activate_window", {"title": "Chrome"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]

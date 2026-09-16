@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.64.0] — 2026-09-16
+
+Kalem dugmesi, sohbet dugmesi, sistem bip, ClearType ve fare ile odak.
+
+- `ajan kalem dugmesi` / `kapat` — `dokunmatik klavye dugmesi` ayri
+- `ajan sohbet dugmesi kapat` — `teams` uygulama kalir
+- `ajan sistem bip` / `kapat` — `sesi kapat` mute, `mono ses` ayri
+- `ajan cleartype` / `yazi yumusatma kapat`
+- `ajan uzerine gelince odakla` / `kapat` — `one getir` pencere kalir
+
 ## [1.63.0] — 2026-09-16
 
 Dokunmatik klavye dugmesi, ekran koruyucu, fare sonari, erisim alt cizgileri ve gezgin menuleri.

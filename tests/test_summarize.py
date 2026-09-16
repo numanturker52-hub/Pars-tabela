@@ -342,6 +342,11 @@ def test_summarize_toggles():
             {"ok": True, "pointerfx": "on", "target": "sonar"},
             {"ok": True, "appearance": "on", "target": "cues"},
             {"ok": True, "explorer": "on", "target": "menus"},
+            {"ok": True, "taskbar": "on", "target": "pen"},
+            {"ok": True, "taskbar": "off", "target": "chat"},
+            {"ok": True, "appearance": "on", "target": "beep"},
+            {"ok": True, "appearance": "off", "target": "cleartype"},
+            {"ok": True, "pointerfx": "on", "target": "hover"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -400,6 +405,11 @@ def test_summarize_toggles():
     assert "sonar" in text.lower()
     assert "çizgi" in text.lower() or "cizgi" in text.lower()
     assert "menü" in text.lower() or "menu" in text.lower()
+    assert "Kalem" in text
+    assert "Sohbet" in text
+    assert "bip" in text.lower()
+    assert "ClearType" in text
+    assert "odak" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 
