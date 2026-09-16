@@ -144,6 +144,35 @@ class RadioToggleArgs(_StrictModel):
         return s
 
 
+class PrivacyArgs(_StrictModel):
+    target: Literal["camera", "microphone", "location"] = "camera"
+    action: Literal["on", "off", "toggle", "get"] = "get"
+
+    @field_validator("target", mode="before")
+    @classmethod
+    def _target(cls, v: Any) -> str:
+        s = str(v or "camera").strip().lower()
+        if s in {"kamera", "webcam", "cam"}:
+            return "camera"
+        if s in {"mikrofon", "mic"}:
+            return "microphone"
+        if s in {"konum", "gps"}:
+            return "location"
+        return s
+
+    @field_validator("action", mode="before")
+    @classmethod
+    def _action(cls, v: Any) -> str:
+        s = str(v or "get").strip().lower()
+        if s in {"status", "read", "durum"}:
+            return "get"
+        if s in {"ac", "enable", "allow", "izin"}:
+            return "on"
+        if s in {"kapat", "disable", "deny", "kes"}:
+            return "off"
+        return s
+
+
 class DeletePathArgs(_StrictModel):
     path: str
     permanent: bool = False
@@ -586,6 +615,7 @@ TOOL_ARG_MODELS: dict[str, type[BaseModel]] = {
     "bluetooth_control": RadioToggleArgs,
     "nightlight_control": RadioToggleArgs,
     "focus_control": RadioToggleArgs,
+    "privacy_control": PrivacyArgs,
     "rename_path": RenameArgs,
     "duplicate_path": PathArgs,
     "reveal_in_explorer": PathArgs,
@@ -683,6 +713,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "bluetooth_control": "Bluetooth: on / off / toggle / get",
     "nightlight_control": "Gece isigi: on / off / toggle / get",
     "focus_control": "Rahatsiz etme (toast kapat): on / off / toggle / get",
+    "privacy_control": "Kamera/mikrofon/konum izni: target + on / off / toggle / get",
     "rename_path": "Dosya veya klasor adini degistir",
     "duplicate_path": "Ayni klasorde kopya olustur",
     "reveal_in_explorer": "Explorer'da dosyayi goster",
@@ -755,6 +786,7 @@ TOOL_REQUIRED: dict[str, list[str]] = {
     "bluetooth_control": ["action"],
     "nightlight_control": ["action"],
     "focus_control": ["action"],
+    "privacy_control": ["target"],
     "rename_path": ["path", "new_name"],
     "duplicate_path": ["path"],
     "reveal_in_explorer": ["path"],

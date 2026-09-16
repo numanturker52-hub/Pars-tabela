@@ -285,6 +285,7 @@ def test_summarize_toggles():
             {"ok": True, "bluetooth": "off"},
             {"ok": True, "nightlight": "on"},
             {"ok": True, "focus": "on"},
+            {"ok": True, "privacy": "off", "target": "camera"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -292,6 +293,7 @@ def test_summarize_toggles():
     assert "Bluetooth" in text
     assert "Gece" in text
     assert "Rahatsız" in text or "Rahatsiz" in text
+    assert "Kamera" in text
     assert "Çalıştır" in text or "Calistir" in text
 
 

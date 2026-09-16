@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.46.0] — 2026-09-16
+
+Sesle kamera / mikrofon / konum izni ac-kapat (sayfa degil).
+
+- `ajan kamerayi kapat` izni keser, `kameraya izin ver` acar; `kamera` uygulama, `kamera ayarlari` sayfa
+- `ajan mikrofonu kapat` / `mikrofon ac` / `mikrofon` (durum); `mikrofon ayarlari` sayfa
+- `ajan konumu kapat` / `konumu ac`; `konum ayarlari` sayfa
+- `gizlilik` genel gizlilik sayfasi kalir
+
 ## [1.45.0] — 2026-09-16
 
 Tepsi ikonu ve global kisayol (Ctrl+Alt+A).

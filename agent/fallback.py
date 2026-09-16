@@ -561,6 +561,47 @@ def parse_focus(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_privacy(instruction: str) -> list[tuple[str, dict]] | None:
+    t = instruction.strip().rstrip("?.!")
+    if not t or re.search(r"(?i)ayarlar[iı]?", t):
+        return None
+    specs = (
+        ("camera", r"(?:kamera(?:y[iı]|ya|n[iı]n)?|camera)"),
+        ("microphone", r"(?:mikrofon(?:u|un)?|microphone|mic)"),
+        ("location", r"(?:konum(?:u|un)?|gps|location)"),
+    )
+    for target, noun in specs:
+        if re.match(
+            rf"(?i)^{noun}\s+(?:kapat|kes|kapa|deny|"
+            rf"(?:erisim(?:ini|i)?|izn(?:i|ini))\s+(?:kapat|kes|kapa))$",
+            t,
+        ):
+            return [("privacy_control", {"target": target, "action": "off"})]
+        if re.match(
+            rf"(?i)^{noun}\s+(?:izin\s+ver|izn(?:i|ini)\s+(?:ac|aç)|"
+            rf"erisim(?:ini|i)?\s+(?:ac|aç))$",
+            t,
+        ):
+            return [("privacy_control", {"target": target, "action": "on"})]
+        if re.match(rf"(?i)^{noun}\s+(?:durumu|izni)$", t):
+            return [("privacy_control", {"target": target, "action": "get"})]
+    if re.match(
+        r"(?i)^(?:mikrofon(?:u|un)?|microphone|mic)\s+(?:ac|aç|allow)$",
+        t,
+    ):
+        return [("privacy_control", {"target": "microphone", "action": "on"})]
+    if re.match(
+        r"(?i)^(?:konum(?:u|un)?|gps|location)\s+(?:ac|aç|allow)$",
+        t,
+    ):
+        return [("privacy_control", {"target": "location", "action": "on"})]
+    if re.match(r"(?i)^(?:mikrofon(?:u)?|microphone|mic)$", t):
+        return [("privacy_control", {"target": "microphone", "action": "get"})]
+    if re.match(r"(?i)^(?:konum(?:u)?|gps)$", t):
+        return [("privacy_control", {"target": "location", "action": "get"})]
+    return None
+
+
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t:
@@ -1031,6 +1072,18 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
     (
         r"(?i)^(?:gizlilik(?:\s+ayarlar[iı])?)(?:\s+(?:ac|aç|open))?$",
         "ms-settings:privacy",
+    ),
+    (
+        r"(?i)^(?:kamera\s+ayarlar[iı]|kamera\s+gizliligi)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:privacy-webcam",
+    ),
+    (
+        r"(?i)^(?:mikrofon\s+ayarlar[iı]|mikrofon\s+gizliligi)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:privacy-microphone",
+    ),
+    (
+        r"(?i)^(?:konum\s+ayarlar[iı]|konum\s+gizliligi)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:privacy-location",
     ),
     (
         r"(?i)^(?:hesap\s+ayarlar[iı]|windows\s+hesaplar[iı]|hesaplar)"
@@ -2097,6 +2150,9 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     focus = parse_focus(t)
     if focus:
         return focus
+    priv = parse_privacy(t)
+    if priv:
+        return priv
 
     power = parse_power(t)
     if power:
@@ -2521,6 +2577,8 @@ Ses
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • gece isigi ac/kapat / bluetooth ac/kapat / rahatsiz etme
+  • kamerayi kapat / mikrofonu kapat / konumu kapat (izin)
+  • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
   • dil ayarlari / gizlilik / yazicilar / baslangic uygulamalari

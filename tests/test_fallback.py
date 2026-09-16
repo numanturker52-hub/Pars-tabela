@@ -199,6 +199,9 @@ class TestParseDirect:
         assert parse_direct("kamera") == [
             ("open_app", {"target": "microsoft.windows.camera:"}),
         ]
+        assert parse_direct("kamerayi ac") == [
+            ("open_app", {"target": "microsoft.windows.camera:"}),
+        ]
         assert parse_direct("takvim ac") == [("open_app", {"target": "outlookcal:"})]
         assert parse_direct("not defteri") == [("open_app", {"target": "notepad"})]
         assert parse_direct("paint") == [("open_app", {"target": "mspaint"})]
@@ -292,6 +295,39 @@ class TestParseDirect:
         ]
         assert parse_direct("rahatsiz etme kapat") == [
             ("focus_control", {"action": "off"}),
+        ]
+        assert parse_direct("kamerayi kapat") == [
+            ("privacy_control", {"target": "camera", "action": "off"}),
+        ]
+        assert parse_direct("kameraya izin ver") == [
+            ("privacy_control", {"target": "camera", "action": "on"}),
+        ]
+        assert parse_direct("kamera izni") == [
+            ("privacy_control", {"target": "camera", "action": "get"}),
+        ]
+        assert parse_direct("kamera ayarlari") == [
+            ("open_app", {"target": "ms-settings:privacy-webcam"}),
+        ]
+        assert parse_direct("mikrofonu kapat") == [
+            ("privacy_control", {"target": "microphone", "action": "off"}),
+        ]
+        assert parse_direct("mikrofon ac") == [
+            ("privacy_control", {"target": "microphone", "action": "on"}),
+        ]
+        assert parse_direct("mikrofon") == [
+            ("privacy_control", {"target": "microphone", "action": "get"}),
+        ]
+        assert parse_direct("mikrofon ayarlari") == [
+            ("open_app", {"target": "ms-settings:privacy-microphone"}),
+        ]
+        assert parse_direct("konumu kapat") == [
+            ("privacy_control", {"target": "location", "action": "off"}),
+        ]
+        assert parse_direct("konumu ac") == [
+            ("privacy_control", {"target": "location", "action": "on"}),
+        ]
+        assert parse_direct("konum ayarlari") == [
+            ("open_app", {"target": "ms-settings:privacy-location"}),
         ]
         assert parse_direct("olay goruntuleyici") == [
             ("open_app", {"target": "eventvwr"}),

@@ -62,6 +62,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "bluetooth_control": actions.bluetooth_control,
     "nightlight_control": actions.nightlight_control,
     "focus_control": actions.focus_control,
+    "privacy_control": actions.privacy_control,
     "rename_path": actions.rename_path,
     "duplicate_path": actions.duplicate_path,
     "reveal_in_explorer": actions.reveal_in_explorer,

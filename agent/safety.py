@@ -217,6 +217,7 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "bluetooth_control",
         "nightlight_control",
         "focus_control",
+        "privacy_control",
         "volume_control",
         "media_control",
         "brightness_control",

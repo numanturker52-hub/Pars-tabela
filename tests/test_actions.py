@@ -547,6 +547,31 @@ def test_focus_control_on(mock_ps):
     assert ";" not in cmd
 
 
+@patch("agent.tools.actions.run_powershell")
+def test_privacy_control_camera_off(mock_ps):
+    from agent.tools.actions import privacy_control
+
+    mock_ps.return_value = {"ok": True, "stdout": ""}
+    res = privacy_control("camera", "off")
+    assert res["ok"] is True
+    assert res.get("privacy") == "off"
+    assert res.get("target") == "camera"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("Set-ItemProperty" in c and "Deny" in c and "webcam" in c for c in cmds)
+    assert all(";" not in c for c in cmds)
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_privacy_control_mic_get(mock_ps):
+    from agent.tools.actions import privacy_control
+
+    mock_ps.return_value = {"ok": True, "stdout": '{"Value": "Deny"}'}
+    res = privacy_control("mikrofon", "get")
+    assert res["ok"] is True
+    assert res.get("privacy") == "off"
+    assert res.get("target") == "microphone"
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

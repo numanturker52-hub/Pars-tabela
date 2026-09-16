@@ -47,7 +47,7 @@ def test_star_keeps_unrestricted(tmp_path, monkeypatch):
 
 
 def test_version():
-    assert __version__ == "1.45.0"
+    assert __version__ == "1.46.0"
 
 
 def test_relative_code_project_is_absolute(tmp_path, monkeypatch):

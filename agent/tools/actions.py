@@ -1041,6 +1041,111 @@ def focus_control(action: str) -> dict:
     return {"ok": True, "focus": "on" if toasts == 0 else "off"}
 
 
+_PRIVACY_STORES = {
+    "camera": "webcam",
+    "microphone": "microphone",
+    "location": "location",
+}
+_CONSENT_ROOT = (
+    r"HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore"
+)
+
+
+def _privacy_target(target: str) -> str | None:
+    t = (target or "").strip().lower()
+    aliases = {
+        "kamera": "camera",
+        "webcam": "camera",
+        "cam": "camera",
+        "mikrofon": "microphone",
+        "mic": "microphone",
+        "konum": "location",
+        "gps": "location",
+    }
+    t = aliases.get(t, t)
+    if t not in _PRIVACY_STORES:
+        return None
+    return t
+
+
+def _privacy_paths(store: str) -> list[str]:
+    root = f"{_CONSENT_ROOT}\\{store}"
+    return [root, f"{root}\\NonPackaged"]
+
+
+def _privacy_read(store: str) -> str | None:
+    path = f"{_CONSENT_ROOT}\\{store}"
+    r = run_powershell(f"Get-ItemProperty -Path '{path}' | Select-Object Value | ConvertTo-Json")
+    if not r.get("ok"):
+        return "Allow"
+    raw = (r.get("stdout") or "").strip()
+    if not raw or raw in {"null", "[]"}:
+        return "Allow"
+    try:
+        data = json.loads(raw)
+        row = data[0] if isinstance(data, list) else data
+        if not isinstance(row, dict):
+            return "Allow"
+        val = row.get("Value")
+        if val is None:
+            return "Allow"
+        s = str(val).strip().lower()
+        if s in {"deny", "0"}:
+            return "Deny"
+        return "Allow"
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return "Allow"
+
+
+def _privacy_write(store: str, value: str) -> dict:
+    for path in _privacy_paths(store):
+        created = run_powershell(f"New-Item -Path '{path}' -Force")
+        if not created.get("ok"):
+            return created
+        r = run_powershell(f"Set-ItemProperty -Path '{path}' -Name Value -Value '{value}'")
+        if not r.get("ok"):
+            return r
+    return {"ok": True}
+
+
+def privacy_control(target: str, action: str = "get") -> dict:
+    """on / off / toggle / get — kamera, mikrofon, konum izni (ConsentStore)."""
+    tgt = _privacy_target(target)
+    if tgt is None:
+        return _fail("invalid_action", f"Gecersiz gizlilik hedefi: {target}")
+    store = _PRIVACY_STORES[tgt]
+    act = (action or "get").strip().lower()
+    if act in {"status", "read", "durum"}:
+        act = "get"
+    if act in {"ac", "enable", "allow", "izin"}:
+        act = "on"
+    if act in {"kapat", "disable", "deny", "kes"}:
+        act = "off"
+    if act == "get":
+        cur = _privacy_read(store)
+        if cur is None:
+            return _fail("unsupported", "Gizlilik izni okunamadi")
+        return {"ok": True, "privacy": "off" if cur == "Deny" else "on", "target": tgt}
+    if act == "toggle":
+        cur = _privacy_read(store)
+        if cur is None:
+            return _fail("unsupported", "Gizlilik izni okunamadi")
+        act = "on" if cur == "Deny" else "off"
+    if act == "on":
+        value = "Allow"
+    elif act == "off":
+        value = "Deny"
+    else:
+        return _fail("invalid_action", f"Gecersiz gizlilik eylemi: {action}")
+    r = _privacy_write(store, value)
+    if not r.get("ok"):
+        return _fail(
+            "unsupported",
+            r.get("error") or r.get("stderr") or "Gizlilik izni ayarlanamadi",
+        )
+    return {"ok": True, "privacy": act, "target": tgt}
+
+
 def _gamma_ramps(blue: float, green: float):
     import ctypes
 

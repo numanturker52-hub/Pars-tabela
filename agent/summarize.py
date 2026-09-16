@@ -196,6 +196,15 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             )
         elif o.get("focus") in {"on", "off"}:
             lines.append("Rahatsız etme açık" if o.get("focus") == "on" else "Rahatsız etme kapalı")
+        elif o.get("privacy") in {"on", "off"}:
+            names = {
+                "camera": "Kamera",
+                "microphone": "Mikrofon",
+                "location": "Konum",
+            }
+            name = names.get(str(o.get("target") or ""), "Gizlilik")
+            state = "açık" if o.get("privacy") == "on" else "kapalı"
+            lines.append(f"{name} izni {state}")
         elif o.get("wifi") in {"disconnect", "connect"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")

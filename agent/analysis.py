@@ -94,6 +94,7 @@ ANALYSIS_BLOCKED_TOOLS = frozenset(
         "bluetooth_control",
         "nightlight_control",
         "focus_control",
+        "privacy_control",
         "open_with",
         "print_path",
         "save_clipboard_image",
