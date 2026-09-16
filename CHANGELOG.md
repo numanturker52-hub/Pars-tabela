@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.41.0] — 2026-09-16
+
+Sesle klavye/fare/guc ayarlari, powerpoint ve facebook.
+
+- `ajan klavye ayarlari` / `fare ayarlari` / `guc ayarlari` / `saat ayarlari`
+- `ajan depolama` / `varsayilan uygulamalar` / `hakkinda` / `disk yonetimi`
+- `ajan powerpoint` / `zoom` / `outlook`
+- `ajan facebook` / `tiktok` / `wikipedia` / `n11`
+
 ## [1.40.0] — 2026-09-16
 
 Sesle gece isigi, odak ayarlari, olay goruntuleyici ve trendyol.

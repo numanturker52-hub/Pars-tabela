@@ -132,6 +132,7 @@ def _latest_kind(word: str) -> str:
         return "resim"
     return w
 
+
 _WEEKDAYS_TR = (
     "Pazartesi",
     "Salı",
@@ -560,9 +561,7 @@ def parse_reveal(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
-_APP_RE = (
-    r"(notepad|not\s*defteri|paint|word|excel|chrome|edge|vscode|code)"
-)
+_APP_RE = r"(notepad|not\s*defteri|paint|word|excel|chrome|edge|vscode|code)"
 
 
 def parse_open_with(instruction: str) -> list[tuple[str, dict]] | None:
@@ -874,6 +873,73 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         r"(?i)^(?:sahibinden)(?:\s+(?:ac|aç|open))?$",
         "https://www.sahibinden.com",
     ),
+    (
+        r"(?i)^(?:klavye\s+ayarlar[iı])(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:keyboard",
+    ),
+    (
+        r"(?i)^(?:fare\s+ayarlar[iı]|mouse\s+ayarlar[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:mousetouchpad",
+    ),
+    (
+        r"(?i)^(?:g[uü][cç]\s+ayarlar[iı]|pil\s+ayarlar[iı]|"
+        r"g[uü][cç]\s+ve\s+uyku)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:powersleep",
+    ),
+    (
+        r"(?i)^(?:saat\s+ayarlar[iı]|tarih\s+(?:ve\s+)?saat"
+        r"(?:\s+ayarlar[iı])?)(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:dateandtime",
+    ),
+    (
+        r"(?i)^(?:depolama(?:\s+ayarlar[iı])?|depolama\s+alg[iı]s[iı])"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:storagesense",
+    ),
+    (
+        r"(?i)^(?:varsay[iı]lan\s+uygulamalar|varsay[iı]lanlar)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:defaultapps",
+    ),
+    (
+        r"(?i)^(?:(?:sistem\s+|pc\s+|bilgisayar\s+)?hakk[iı]nda)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "ms-settings:about",
+    ),
+    (
+        r"(?i)^(?:disk\s+y[oö]netimi|diskmgmt)(?:\s+(?:ac|aç|open))?$",
+        "diskmgmt.msc",
+    ),
+    (
+        r"(?i)^(?:(?:microsoft\s+)?powerpoint|power\s*point)"
+        r"(?:\s+(?:ac|aç|open))?$",
+        "powerpnt",
+    ),
+    (
+        r"(?i)^(?:zoom)(?:\s+(?:ac|aç|open))?$",
+        "zoom",
+    ),
+    (
+        r"(?i)^(?:outlook)(?:\s+(?:ac|aç|open))?$",
+        "outlookmail:",
+    ),
+    (
+        r"(?i)^(?:facebook)(?:\s+(?:ac|aç|open))?$",
+        "https://www.facebook.com",
+    ),
+    (
+        r"(?i)^(?:tiktok|tik\s+tok)(?:\s+(?:ac|aç|open))?$",
+        "https://www.tiktok.com",
+    ),
+    (
+        r"(?i)^(?:wikipedia|vikipedi)(?:\s+(?:ac|aç|open))?$",
+        "https://tr.wikipedia.org",
+    ),
+    (
+        r"(?i)^(?:n11)(?:\s+(?:ac|aç|open))?$",
+        "https://www.n11.com",
+    ),
 )
 
 
@@ -892,7 +958,7 @@ def parse_empty_temp(instruction: str) -> list[tuple[str, dict]] | None:
     if re.search(
         r"(?i)(?:gecici|geçici|temp)\s+(?:dosyalar[iı](?:n[iı])?\s+)?(?:sil|temizle|bosalt|boşalt)",
         t,
-    )     or re.match(r"(?i)^(?:temp\s+temizle|temp\s+sil)$", t):
+    ) or re.match(r"(?i)^(?:temp\s+temizle|temp\s+sil)$", t):
         return [("empty_temp", {})]
     return None
 
@@ -1048,12 +1114,20 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
     if m:
         return [("type_text", {"text": m.group(1).strip()})]
     key_map = (
-        (r"(?i)^(?:masaustun[uü]\s+goster|masaüstünü\s+göster|show\s+desktop|"
-         r"masaustune\s+gec|masaüstüne\s+geç)$", "win+d"),
-        (r"(?i)^(?:gorev\s+gorunumu|görev\s+görünümü|"
-         r"gorev\s+gorunumunu\s+ac|görev\s+görünümünü\s+aç|task\s+view)$", "win+tab"),
-        (r"(?i)^(?:sonraki\s+masa[uü]st[uü]|diger\s+masa[uü]st[uü]|diğer\s+masaüstü)$",
-         "win+ctrl+right"),
+        (
+            r"(?i)^(?:masaustun[uü]\s+goster|masaüstünü\s+göster|show\s+desktop|"
+            r"masaustune\s+gec|masaüstüne\s+geç)$",
+            "win+d",
+        ),
+        (
+            r"(?i)^(?:gorev\s+gorunumu|görev\s+görünümü|"
+            r"gorev\s+gorunumunu\s+ac|görev\s+görünümünü\s+aç|task\s+view)$",
+            "win+tab",
+        ),
+        (
+            r"(?i)^(?:sonraki\s+masa[uü]st[uü]|diger\s+masa[uü]st[uü]|diğer\s+masaüstü)$",
+            "win+ctrl+right",
+        ),
         (r"(?i)^(?:onceki\s+masa[uü]st[uü]|önceki\s+masaüstü)$", "win+ctrl+left"),
         (r"(?i)^(?:yeni\s+masa[uü]st[uü])$", "win+ctrl+d"),
         (r"(?i)^(?:sanal\s+masa[uü]st[uü]n[uü]\s+kapat)$", "win+ctrl+f4"),
@@ -1061,50 +1135,86 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:widget(?:ler)?|ogeler|öğeler)$", "win+w"),
         (r"(?i)^(?:hizli\s+ayarlar|hızlı\s+ayarlar|eylem\s+merkezi)$", "win+a"),
         (r"(?i)^(?:emoji(?:\s+paneli)?|ifade\s+paneli)$", "win+."),
-        (r"(?i)^(?:kesit\s+al|ekran\s+kesiti|kirpma\s+araci|kırpma\s+aracı|"
-         r"snip(?:ping)?)$", "win+shift+s"),
-        (r"(?i)^(?:ekran\s+kaydi|ekran\s+kaydı|kayit\s+baslat|kayıt\s+başlat|"
-         r"kaydi\s+durdur|kaydı\s+durdur)$", "win+alt+r"),
-        (r"(?i)^(?:oyun\s+cubugu|oyun\s+çubuğu|game\s+bar|xbox\s+cubugu|"
-         r"xbox\s+çubuğu)$", "win+g"),
+        (
+            r"(?i)^(?:kesit\s+al|ekran\s+kesiti|kirpma\s+araci|kırpma\s+aracı|"
+            r"snip(?:ping)?)$",
+            "win+shift+s",
+        ),
+        (
+            r"(?i)^(?:ekran\s+kaydi|ekran\s+kaydı|kayit\s+baslat|kayıt\s+başlat|"
+            r"kaydi\s+durdur|kaydı\s+durdur)$",
+            "win+alt+r",
+        ),
+        (
+            r"(?i)^(?:oyun\s+cubugu|oyun\s+çubuğu|game\s+bar|xbox\s+cubugu|"
+            r"xbox\s+çubuğu)$",
+            "win+g",
+        ),
         (r"(?i)^(?:dosya\s+gezgini|gezgini\s+ac|gezgini\s+aç)$", "win+e"),
         (r"(?i)^(?:yinele|ileri\s+al|ctrl\s*\+?\s*y)$", "ctrl+y"),
-        (r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
-         "ctrl+shift+t"),
+        (
+            r"(?i)^(?:sekmeyi\s+geri\s+ac|sekmeyi\s+geri\s+aç|kapanan\s+sekmeyi\s+ac)$",
+            "ctrl+shift+t",
+        ),
         (r"(?i)^(?:yeni\s+pencere)$", "ctrl+n"),
         (r"(?i)^(?:gizli\s+(?:pencere|sekme)|incognito)$", "ctrl+shift+n"),
         (r"(?i)^(?:yer\s+imleri|favoriler)$", "ctrl+shift+o"),
-        (r"(?i)^(?:yer\s+imi\s+cubugu|yer\s+imi\s+çubuğu|favori\s+cubugu|"
-         r"favori\s+çubuğu)$", "ctrl+shift+b"),
-        (r"(?i)^(?:sayfa\s+gecmisi|sayfa\s+geçmişi|tarayici\s+gecmisi|"
-         r"tarayıcı\s+geçmişi)$", "ctrl+h"),
+        (
+            r"(?i)^(?:yer\s+imi\s+cubugu|yer\s+imi\s+çubuğu|favori\s+cubugu|"
+            r"favori\s+çubuğu)$",
+            "ctrl+shift+b",
+        ),
+        (
+            r"(?i)^(?:sayfa\s+gecmisi|sayfa\s+geçmişi|tarayici\s+gecmisi|"
+            r"tarayıcı\s+geçmişi)$",
+            "ctrl+h",
+        ),
         (r"(?i)^(?:favorilere\s+ekle)$", "ctrl+d"),
-        (r"(?i)^(?:indirme\s+listesi|tarayici\s+indirmeleri|tarayıcı\s+indirmeleri)$",
-         "ctrl+j"),
+        (r"(?i)^(?:indirme\s+listesi|tarayici\s+indirmeleri|tarayıcı\s+indirmeleri)$", "ctrl+j"),
         (r"(?i)^(?:sola\s+yasla|pencereyi\s+sola|sola\s+hizala|yarim\s+sola)$", "win+left"),
-        (r"(?i)^(?:saga\s+yasla|sağa\s+yasla|pencereyi\s+saga|pencereyi\s+sağa|"
-         r"saga\s+hizala|sağa\s+hizala|yarim\s+saga|yarim\s+sağa)$", "win+right"),
+        (
+            r"(?i)^(?:saga\s+yasla|sağa\s+yasla|pencereyi\s+saga|pencereyi\s+sağa|"
+            r"saga\s+hizala|sağa\s+hizala|yarim\s+saga|yarim\s+sağa)$",
+            "win+right",
+        ),
         (r"(?i)^(?:pencereyi\s+(?:kapla|buyut|büyüt)|ekran[iı]\s+kapla)$", "win+up"),
-        (r"(?i)^(?:pencereyi\s+(?:kucult|küçült)|eski\s+haline(?:\s+getir)?|"
-         r"pencereyi\s+geri\s+yukle|pencereyi\s+geri\s+yükle)$", "win+down"),
-        (r"(?i)^(?:diger\s+ekrana|diğer\s+ekrana|diger\s+monitore|diğer\s+monitöre|"
-         r"sonraki\s+ekran)$", "win+shift+right"),
+        (
+            r"(?i)^(?:pencereyi\s+(?:kucult|küçült)|eski\s+haline(?:\s+getir)?|"
+            r"pencereyi\s+geri\s+yukle|pencereyi\s+geri\s+yükle)$",
+            "win+down",
+        ),
+        (
+            r"(?i)^(?:diger\s+ekrana|diğer\s+ekrana|diger\s+monitore|diğer\s+monitöre|"
+            r"sonraki\s+ekran)$",
+            "win+shift+right",
+        ),
         (r"(?i)^(?:onceki\s+ekran|önceki\s+ekran)$", "win+shift+left"),
         (r"(?i)^(?:projeksiyon|yansit|yansıt|win\s*\+?\s*p)$", "win+p"),
-        (r"(?i)^(?:kablosuz\s+ekran|ekrana\s+baglan|ekrana\s+bağlan|miracast)$",
-         "win+k"),
+        (r"(?i)^(?:kablosuz\s+ekran|ekrana\s+baglan|ekrana\s+bağlan|miracast)$", "win+k"),
         (r"(?i)^(?:pencereyi\s+kapat|aktif\s+pencereyi\s+kapat|alt\s*\+?\s*f4)$", "alt+f4"),
-        (r"(?i)^(?:ust\s+klas(?:o|ö)r|üst\s+klasör|ust\s+dizine(?:\s+cik)?|"
-         r"üst\s+dizine(?:\s+çık)?|bir\s+ust(?:\s+klas(?:o|ö)r)?|"
-         r"bir\s+üst(?:\s+klasör)?)$", "alt+up"),
-        (r"(?i)^(?:(?:seciliyi\s+|seçiliyi\s+)?ozellikler(?:i)?|"
-         r"(?:seciliyi\s+|seçiliyi\s+)?özellikler(?:i)?|"
-         r"ozellikleri\s+goster|özellikleri\s+göster)$", "alt+enter"),
-        (r"(?i)^(?:seciliyi\s+(?:yeniden\s+)?adland[iı]r|"
-         r"seçiliyi\s+(?:yeniden\s+)?adlandır|adi\s+duzenle|adı\s+düzenle|"
-         r"f2)$", "f2"),
-        (r"(?i)^(?:seciliyi\s+sil|seçiliyi\s+sil|seciliyi\s+cop\s+at|"
-         r"seçiliyi\s+çöp\s+at)$", "delete"),
+        (
+            r"(?i)^(?:ust\s+klas(?:o|ö)r|üst\s+klasör|ust\s+dizine(?:\s+cik)?|"
+            r"üst\s+dizine(?:\s+çık)?|bir\s+ust(?:\s+klas(?:o|ö)r)?|"
+            r"bir\s+üst(?:\s+klasör)?)$",
+            "alt+up",
+        ),
+        (
+            r"(?i)^(?:(?:seciliyi\s+|seçiliyi\s+)?ozellikler(?:i)?|"
+            r"(?:seciliyi\s+|seçiliyi\s+)?özellikler(?:i)?|"
+            r"ozellikleri\s+goster|özellikleri\s+göster)$",
+            "alt+enter",
+        ),
+        (
+            r"(?i)^(?:seciliyi\s+(?:yeniden\s+)?adland[iı]r|"
+            r"seçiliyi\s+(?:yeniden\s+)?adlandır|adi\s+duzenle|adı\s+düzenle|"
+            r"f2)$",
+            "f2",
+        ),
+        (
+            r"(?i)^(?:seciliyi\s+sil|seçiliyi\s+sil|seciliyi\s+cop\s+at|"
+            r"seçiliyi\s+çöp\s+at)$",
+            "delete",
+        ),
         (r"(?i)^(?:satir\s+basi|satır\s+başı|basa\s+git|başa\s+git)$", "home"),
         (r"(?i)^(?:satir\s+sonu|satır\s+sonu)$", "end"),
         (r"(?i)^(?:kopyala)$", "ctrl+c"),
@@ -1126,8 +1236,7 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:yeni\s+sekme|sekme\s+ac|sekme\s+aç)$", "ctrl+t"),
         (r"(?i)^(?:sonraki\s+sekme|sekme\s+ileri)$", "ctrl+tab"),
         (r"(?i)^(?:onceki\s+sekme|önceki\s+sekme)$", "ctrl+shift+tab"),
-        (r"(?i)^(?:t[uü]m\s+sekmeleri\s+kapat|sekmelerin\s+hepsini\s+kapat)$",
-         "ctrl+shift+w"),
+        (r"(?i)^(?:t[uü]m\s+sekmeleri\s+kapat|sekmelerin\s+hepsini\s+kapat)$", "ctrl+shift+w"),
         (r"(?i)^(?:sekmeyi\s+kapat|sekme\s+kapat)$", "ctrl+w"),
         (r"(?i)^(?:adres\s+cubugu|adres\s+çubuğu|adresi\s+sec|adresi\s+seç)$", "ctrl+l"),
         (r"(?i)^(?:zorla\s+yenile|sert\s+yenile|hard\s+refresh)$", "ctrl+f5"),
@@ -1138,19 +1247,24 @@ def parse_pointer(instruction: str) -> list[tuple[str, dict]] | None:
         (r"(?i)^(?:kaydet|dosyayi\s+kaydet|dosyayı\s+kaydet|ctrl\s*\+?\s*s)$", "ctrl+s"),
         (r"(?i)^(?:kalin\s+yap|kalın\s+yap|yazi\s+kalin|yazı\s+kalın|bold)$", "ctrl+b"),
         (r"(?i)^(?:italik(?:\s+yap)?|italic)$", "ctrl+i"),
-        (r"(?i)^(?:alti\s+ciz|altı\s+çiz|altini\s+ciz|altını\s+çiz|underline)$",
-         "ctrl+u"),
+        (r"(?i)^(?:alti\s+ciz|altı\s+çiz|altini\s+ciz|altını\s+çiz|underline)$", "ctrl+u"),
         (r"(?i)^(?:yaziyi\s+ortala|yazıyı\s+ortala|ortala)$", "ctrl+e"),
         (r"(?i)^(?:tumunu\s+sec|tümünü\s+seç|hepsini\s+sec)$", "ctrl+a"),
         (r"(?i)^(?:sayfada\s+bul|ctrl\s*\+?\s*f)$", "ctrl+f"),
         (r"(?i)^(?:kes|ctrl\s*\+?\s*x)$", "ctrl+x"),
-        (r"(?i)^(?:yakinlastirmayi\s+sifirla|yakınlaştırmayı\s+sıfırla|"
-         r"zoom\s+sifirla|zoom\s+sıfırla)$", "ctrl+0"),
+        (
+            r"(?i)^(?:yakinlastirmayi\s+sifirla|yakınlaştırmayı\s+sıfırla|"
+            r"zoom\s+sifirla|zoom\s+sıfırla)$",
+            "ctrl+0",
+        ),
         (r"(?i)^(?:yakinlastir|yakınlaştır)$", "ctrl+="),
         (r"(?i)^(?:uzaklastir|uzaklaştır)$", "ctrl+-"),
         (r"(?i)^(?:yeni\s+satir|yeni\s+satır)$", "enter"),
-        (r"(?i)^(?:baslat\s+menusu|başlat\s+menüsü|baslat\s+menusunu\s+ac|"
-         r"windows\s+tusu|windows\s+tuşu)$", "win"),
+        (
+            r"(?i)^(?:baslat\s+menusu|başlat\s+menüsü|baslat\s+menusunu\s+ac|"
+            r"windows\s+tusu|windows\s+tuşu)$",
+            "win",
+        ),
     )
     for pat, keys in key_map:
         if re.match(pat, t):
@@ -1310,18 +1424,22 @@ def parse_followup(
         if not last_path:
             return None
         verb = m.group(1)
-        if verb.lower() in {
-            "sil",
-            "delete",
-            "oku",
-            "read",
-            "kopyala",
-            "yedekle",
-            "yazdir",
-            "yazdır",
-            "kisayol",
-            "kısayol",
-        } and items:
+        if (
+            verb.lower()
+            in {
+                "sil",
+                "delete",
+                "oku",
+                "read",
+                "kopyala",
+                "yedekle",
+                "yazdir",
+                "yazdır",
+                "kisayol",
+                "kısayol",
+            }
+            and items
+        ):
             p = Path(last_path)
             if not p.suffix:
                 return None
@@ -2091,6 +2209,10 @@ Program ve sistem
   • gece isigi / odak ayarlari / olay goruntuleyici
   • windows hizmetleri / gorev zamanlayicisi
   • google / trendyol / hepsiburada / sahibinden
+  • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
+  • depolama / varsayilan uygulamalar / hakkinda / disk yonetimi
+  • powerpoint / zoom / outlook
+  • facebook / tiktok / wikipedia / n11
   • ses karisimi / buyutec
   • windows ara <program> / program ara <ad>
   • Sistem bilgisi, surec listesi, pano okuma/yazma
@@ -2141,6 +2263,7 @@ Ses
   • sonraki sarki / parlakligi arttir / yazdir
   • karanlik mod / aydinlik mod / wifi kes / wifi baglan
   • gece isigi / odak ayarlari / rahatsiz etme
+  • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari
   • asagi/yukari, sayfa asagi, oynat, yeni sekme, geri git
   • baslat menusu / tam ekran / yenile
   • klavyeden yaz, enter'a bas, yapistir

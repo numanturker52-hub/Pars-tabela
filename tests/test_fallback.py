@@ -119,12 +119,8 @@ class TestParseDirect:
         )
         assert parse_direct("son indirdigimi ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("son pdf'i ac") == [("open_app", {"target": str(target)})]
-        assert parse_direct("son masaustu dosyasini ac") == [
-            ("open_app", {"target": str(target)})
-        ]
-        assert parse_direct("son ekran goruntusunu ac") == [
-            ("open_app", {"target": str(target)})
-        ]
+        assert parse_direct("son masaustu dosyasini ac") == [("open_app", {"target": str(target)})]
+        assert parse_direct("son ekran goruntusunu ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("son belgeyi ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("son videoyu ac") == [("open_app", {"target": str(target)})]
         assert parse_direct("son resmi ac") == [("open_app", {"target": str(target)})]
@@ -300,6 +296,65 @@ class TestParseDirect:
         ]
         assert parse_direct("sahibinden") == [
             ("open_app", {"target": "https://www.sahibinden.com"}),
+        ]
+        assert parse_direct("klavye ayarlari") == [
+            ("open_app", {"target": "ms-settings:keyboard"}),
+        ]
+        assert parse_direct("fare ayarlari") == [
+            ("open_app", {"target": "ms-settings:mousetouchpad"}),
+        ]
+        assert parse_direct("guc ayarlari") == [
+            ("open_app", {"target": "ms-settings:powersleep"}),
+        ]
+        assert parse_direct("pil ayarlari") == [
+            ("open_app", {"target": "ms-settings:powersleep"}),
+        ]
+        assert parse_direct("pil durumu") == [("battery_status", {})]
+        assert parse_direct("saat ayarlari") == [
+            ("open_app", {"target": "ms-settings:dateandtime"}),
+        ]
+        assert parse_direct("saat uygulamasi") == [
+            ("open_app", {"target": "ms-clock:"}),
+        ]
+        assert parse_direct("depolama") == [
+            ("open_app", {"target": "ms-settings:storagesense"}),
+        ]
+        assert parse_direct("varsayilan uygulamalar") == [
+            ("open_app", {"target": "ms-settings:defaultapps"}),
+        ]
+        assert parse_direct("hakkinda") == [
+            ("open_app", {"target": "ms-settings:about"}),
+        ]
+        assert parse_direct("sistem hakkinda") == [
+            ("open_app", {"target": "ms-settings:about"}),
+        ]
+        assert parse_direct("caravella hakkinda") == [
+            ("web_research", {"query": "caravella"}),
+        ]
+        assert parse_direct("disk yonetimi") == [
+            ("open_app", {"target": "diskmgmt.msc"}),
+        ]
+        assert parse_direct("disk durumu") == [("disk_usage", {})]
+        assert parse_direct("disk temizligi") == [("open_app", {"target": "cleanmgr"})]
+        assert parse_direct("powerpoint") == [("open_app", {"target": "powerpnt"})]
+        assert parse_direct("zoom") == [("open_app", {"target": "zoom"})]
+        assert parse_direct("zoom sifirla") == [("press_keys", {"keys": "ctrl+0"})]
+        assert parse_direct("outlook") == [("open_app", {"target": "outlookmail:"})]
+        assert parse_direct("posta") == [("open_app", {"target": "outlookmail:"})]
+        assert parse_direct("facebook") == [
+            ("open_app", {"target": "https://www.facebook.com"}),
+        ]
+        assert parse_direct("facebook nedir") == [
+            ("web_research", {"query": "facebook"}),
+        ]
+        assert parse_direct("tiktok") == [
+            ("open_app", {"target": "https://www.tiktok.com"}),
+        ]
+        assert parse_direct("wikipedia") == [
+            ("open_app", {"target": "https://tr.wikipedia.org"}),
+        ]
+        assert parse_direct("n11") == [
+            ("open_app", {"target": "https://www.n11.com"}),
         ]
         assert parse_direct("ses karisimi") == [("open_app", {"target": "sndvol"})]
         assert parse_direct("ayarlar") == [("open_app", {"target": "ms-settings:"})]
