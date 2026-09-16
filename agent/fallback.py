@@ -844,6 +844,48 @@ def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
         return [("explorer_control", {"target": "recent", "action": "on"})]
     if re.match(rf"(?i)^{rec}(?:\s+durumu)?$", t):
         return [("explorer_control", {"target": "recent", "action": "on"})]
+    freq = (
+        r"(?:s[iı]k\s+kullan[iı]lan\s+klas[oö]rler(?:[iı])?(?:\s+goster)?|"
+        r"s[iı]k\s+kullan[iı]lanlar[iı]\s+goster|"
+        r"frequently\s+used\s+folders?)"
+    )
+    if re.match(rf"(?i)^{freq}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "frequent", "action": "off"})]
+    if re.match(rf"(?i)^{freq}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "frequent", "action": "on"})]
+    if re.match(rf"(?i)^{freq}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "frequent", "action": "on"})]
+    navx = (
+        r"(?:gezginde\s+a[cç][iı]k\s+klas[oö]r[uü]\s+geni[sş]let|"
+        r"gezgin\s+a[gğ]ac[iı]\s+geni[sş]let|"
+        r"expand\s+to\s+current\s+folder)"
+    )
+    if re.match(rf"(?i)^{navx}\s+(?:kapat|kes|kapa)$", t):
+        return [("explorer_control", {"target": "navexpand", "action": "off"})]
+    if re.match(rf"(?i)^{navx}\s+(?:ac|aç)$", t):
+        return [("explorer_control", {"target": "navexpand", "action": "on"})]
+    if re.match(rf"(?i)^{navx}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "navexpand", "action": "on"})]
+    allf = (
+        r"(?:gezginde\s+t[uü]m\s+klas[oö]rler|"
+        r"gezgin\s+a[gğ]ac[iı]nda\s+t[uü]m\s+klas[oö]rler|"
+        r"show\s+all\s+folders)"
+    )
+    if re.match(rf"(?i)^{allf}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "allfolders", "action": "off"})]
+    if re.match(rf"(?i)^{allf}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "allfolders", "action": "on"})]
+    if re.match(rf"(?i)^{allf}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "allfolders", "action": "on"})]
+    empty = r"(?:bo[sş]\s+s[uü]r[uü]c[uü]ler(?:[iı])?|empty\s+drives?)"
+    if re.match(r"(?i)^hide\s+empty\s+drives$", t):
+        return [("explorer_control", {"target": "emptydrives", "action": "off"})]
+    if re.match(rf"(?i)^{empty}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
+        return [("explorer_control", {"target": "emptydrives", "action": "off"})]
+    if re.match(rf"(?i)^{empty}\s+(?:ac|aç|goster|göster|show)$", t):
+        return [("explorer_control", {"target": "emptydrives", "action": "on"})]
+    if re.match(rf"(?i)^{empty}(?:\s+durumu)?$", t):
+        return [("explorer_control", {"target": "emptydrives", "action": "on"})]
     return None
 
 
@@ -1305,6 +1347,16 @@ def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
         return [("appearance_control", {"target": "hottrack", "action": "on"})]
     if re.match(rf"(?i)^{ht}(?:\s+durumu)?$", t):
         return [("appearance_control", {"target": "hottrack", "action": "on"})]
+    ma = (
+        r"(?:men[uü]\s+animasyonu(?:nu)?|"
+        r"menu\s+animation)"
+    )
+    if re.match(rf"(?i)^{ma}\s+(?:kapat|kes|kapa)$", t):
+        return [("appearance_control", {"target": "menuanim", "action": "off"})]
+    if re.match(rf"(?i)^{ma}\s+(?:ac|aç)$", t):
+        return [("appearance_control", {"target": "menuanim", "action": "on"})]
+    if re.match(rf"(?i)^{ma}(?:\s+durumu)?$", t):
+        return [("appearance_control", {"target": "menuanim", "action": "on"})]
     return None
 
 
@@ -3728,6 +3780,7 @@ Ses
   • kalem dugmesi / sohbet dugmesi / sistem bip / cleartype / uzerine gelince odakla
   • pencere golgesi / tam satir sec / silme onayi / numlock acilista / klasor ipuclari
   • gezgin ayri surec / sikistirilmis renk / uzerine gelince altini ciz / imlec golgesi
+  • sik kullanilan klasorler / gezgin agaci genislet / bos suruculeri gizle / menu animasyonu
   • kamera / gizlilik / kamera ayarlari
   • calistir / pencere duzeni
   • klavye ayarlari / fare ayarlari / guc ayarlari / saat ayarlari

@@ -114,6 +114,7 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - Degistirme tuslari (`togglekeys`) ve fare tuslari (`mousekeys`) SPI. Gorev cubugu `align` (TaskbarAl). Gorunum `scrollbar` / `shake`. `ortala` Ctrl+E, `sola hizala` Win+Left, `asagi kaydir` kaydirma kalir.
 - `pointerfx_control` — yazarken imlec (`vanish`) ve fare izi (`trails`). Gorunum `accent` (DWM ColorPrevalence) / `peek` (EnableAeroPeek). `autoplay_control`. `oynat`, `onizleme paneli`, `renk filtresi`, `fare ivmesi` ayri.
 - `mono_control` — gezgin `separate` / `compcolor` / `recent`; gorunum `hottrack`; pointerfx `cursorshadow`. `renk filtresi`, `uzerine gelince odakla`, `pencere golgesi`, `gezgini hizli erisim` ayri.
+- Gezgin `frequent` / `navexpand` / `allfolders` / `emptydrives`; gorunum `menuanim`. `son dosyalar`, `ekrani genislet`, `gizli dosyalar`, `animasyonlari kapat`, `gezgin menuleri` ayri.
 
 ### Bildirim ve oturum acilisi
 

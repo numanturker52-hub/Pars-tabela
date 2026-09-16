@@ -1594,6 +1594,83 @@ def test_explorer_recent_on(mock_dw, mock_set, mock_refresh):
     assert mock_set.call_args[0][2] == 1
 
 
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_explorer_frequent_on(mock_dw, mock_set, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_set.return_value = {"ok": True, "stdout": ""}
+    res = explorer_control("frequent", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "frequent"
+    assert mock_set.call_args[0][1] == "ShowFrequent"
+    assert mock_set.call_args[0][2] == 1
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_navexpand_on(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"NavPaneExpandToCurrentFolder": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("navexpand", "on")
+    assert res["ok"] is True
+    assert res.get("target") == "navexpand"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("NavPaneExpandToCurrentFolder" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_allfolders_off(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"NavPaneShowAllFolders": 1}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("allfolders", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "allfolders"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("NavPaneShowAllFolders" in c and "0" in c for c in cmds)
+
+
+@patch("agent.tools.actions._explorer_refresh")
+@patch("agent.tools.actions.run_powershell")
+def test_explorer_emptydrives_hide(mock_ps, mock_refresh):
+    from agent.tools.actions import explorer_control
+
+    mock_ps.side_effect = [
+        {"ok": True, "stdout": '{"HideDrivesWithNoMedia": 0}'},
+        {"ok": True, "stdout": ""},
+        {"ok": True, "stdout": ""},
+    ]
+    res = explorer_control("emptydrives", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "emptydrives"
+    cmds = [c[0][0] for c in mock_ps.call_args_list]
+    assert any("HideDrivesWithNoMedia" in c and "1" in c for c in cmds)
+
+
+@patch("agent.tools.actions._menuanim_set")
+@patch("agent.tools.actions._menuanim_get", return_value=True)
+def test_appearance_menuanim_off(mock_get, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = None
+    res = appearance_control("menuanim", "off")
+    assert res["ok"] is True
+    assert res.get("target") == "menuanim"
+    mock_set.assert_called_once_with(False)
+
+
 def test_duplicate_path(tmp_path):
     from pathlib import Path
 

@@ -199,6 +199,10 @@ class ExplorerArgs(_StrictModel):
         "separate",
         "compcolor",
         "recent",
+        "frequent",
+        "navexpand",
+        "allfolders",
+        "emptydrives",
     ] = "hidden"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -238,6 +242,14 @@ class ExplorerArgs(_StrictModel):
             return "compcolor"
         if s in {"recent", "sondosya", "showrecent"}:
             return "recent"
+        if s in {"frequent", "sikkullan", "showfrequent"}:
+            return "frequent"
+        if s in {"navexpand", "agac", "expandfolder"}:
+            return "navexpand"
+        if s in {"allfolders", "tumklasor", "showallfolders"}:
+            return "allfolders"
+        if s in {"emptydrives", "bossurucu"}:
+            return "emptydrives"
         return s
 
     @field_validator("action", mode="before")
@@ -432,6 +444,7 @@ class AppearanceArgs(_StrictModel):
         "cleartype",
         "shadow",
         "hottrack",
+        "menuanim",
     ] = "transparency"
     action: Literal["on", "off", "toggle", "get"] = "get"
 
@@ -465,6 +478,8 @@ class AppearanceArgs(_StrictModel):
             return "shadow"
         if s in {"hottrack", "vurgu"}:
             return "hottrack"
+        if s in {"menuanim", "menuanimation"}:
+            return "menuanim"
         return s
 
     @field_validator("action", mode="before")
@@ -1131,7 +1146,8 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
     "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
     "explorer_control": (
-        "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/checkbox/launch"
+        "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/"
+        "checkbox/launch/frequent/navexpand/allfolders/emptydrives"
     ),
     "accessibility_control": (
         "Erisilebilirlik: narrator/contrast/sticky/filter/togglekeys/"
@@ -1148,7 +1164,7 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
-        "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu"
+        "surukle / koruyucu / alt cizgi / bip / cleartype / golge / vurgu / menu anim"
     ),
     "notification_control": "Windows bildirim toast: on / off / toggle / get",
     "idle_control": "Ekran/uyku zaman asimi: never / default / get",

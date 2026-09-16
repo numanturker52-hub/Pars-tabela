@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.67.0] — 2026-09-16
+
+Sik kullanilan klasorler, gezgin agaci, bos suruculer ve menu animasyonu.
+
+- `ajan sik kullanilan klasorler` / `kapat` — `son dosyalar` ve `sikistirilmis renk` ayri
+- `ajan gezginde acik klasoru genislet` / `kapat` — `ekrani genislet` ayri
+- `ajan gezginde tum klasorler` / `kapat` — `gizli dosyalar` ayri
+- `ajan bos suruculeri gizle` / `goster` — HideDrivesWithNoMedia
+- `ajan menu animasyonu kapat` — `animasyonlari kapat` ve `gezgin menuleri` ayri
+
 ## [1.66.0] — 2026-09-16
 
 Gezgin ayri surec, sikistirilmis renk, hot tracking, imlec golgesi ve son dosyalar.

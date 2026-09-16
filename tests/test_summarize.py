@@ -357,6 +357,11 @@ def test_summarize_toggles():
             {"ok": True, "appearance": "on", "target": "hottrack"},
             {"ok": True, "pointerfx": "off", "target": "cursorshadow"},
             {"ok": True, "explorer": "on", "target": "recent"},
+            {"ok": True, "explorer": "on", "target": "frequent"},
+            {"ok": True, "explorer": "on", "target": "navexpand"},
+            {"ok": True, "explorer": "off", "target": "allfolders"},
+            {"ok": True, "explorer": "off", "target": "emptydrives"},
+            {"ok": True, "appearance": "off", "target": "menuanim"},
             {"ok": True, "enabled": False, "adapters": []},
             {"ok": True, "keys": "win+r"},
         ],
@@ -430,6 +435,11 @@ def test_summarize_toggles():
     assert "vurgu" in text.lower()
     assert "İmleç gölge" in text or "Imlec golge" in text or "imleç gölge" in text.lower()
     assert "Son dosya" in text
+    assert "Sık kullan" in text or "Sik kullan" in text or "sık kullan" in text.lower()
+    assert "Açık klasör" in text or "Acik klasor" in text or "açık klasör" in text.lower()
+    assert "tüm klasör" in text.lower() or "tum klasor" in text.lower()
+    assert "Boş sürü" in text or "Bos suru" in text or "boş sürü" in text.lower()
+    assert "Menü anim" in text or "Menu anim" in text or "menü anim" in text.lower()
     assert "Çalıştır" in text or "Calistir" in text
 
 

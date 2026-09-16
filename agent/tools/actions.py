@@ -1579,6 +1579,9 @@ _EXPLORER_TOGGLES = {
     "tips": (_ADV_KEY, "ShowInfoTip", 1, 0),
     "separate": (_ADV_KEY, "SeparateProcess", 1, 0),
     "compcolor": (_ADV_KEY, "ShowCompColor", 1, 0),
+    "navexpand": (_ADV_KEY, "NavPaneExpandToCurrentFolder", 1, 0),
+    "allfolders": (_ADV_KEY, "NavPaneShowAllFolders", 1, 0),
+    "emptydrives": (_ADV_KEY, "HideDrivesWithNoMedia", 0, 1),
 }
 _CONFIRM_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer"
@@ -1587,6 +1590,7 @@ _EXPL_ROOT = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer"
 _EXPLORER_OTHER = {
     "confirm": (_CONFIRM_KEY, "ConfirmFileDelete", "Silme onayi yazilamadi"),
     "recent": (_EXPL_ROOT, "ShowRecent", "Son dosyalar yazilamadi"),
+    "frequent": (_EXPL_ROOT, "ShowFrequent", "Sik kullanilanlar yazilamadi"),
 }
 _PREVIEW_KEY = (
     r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Modules"
@@ -1648,6 +1652,14 @@ def _explorer_target(target: str) -> str | None:
         "sikistirilmis": "compcolor",
         "recent": "recent",
         "sondosya": "recent",
+        "frequent": "frequent",
+        "sikkullan": "frequent",
+        "navexpand": "navexpand",
+        "agac": "navexpand",
+        "allfolders": "allfolders",
+        "tumklasor": "allfolders",
+        "emptydrives": "emptydrives",
+        "bossurucu": "emptydrives",
     }
     t = aliases.get(t, t)
     if t not in _EXPLORER_TOGGLES and t != "preview" and t not in _EXPLORER_OTHER:
@@ -1837,6 +1849,8 @@ SPI_GETHOTTRACKING = 0x100E
 SPI_SETHOTTRACKING = 0x100F
 SPI_GETCURSORSHADOW = 0x101A
 SPI_SETCURSORSHADOW = 0x101B
+SPI_GETMENUANIMATION = 0x1002
+SPI_SETMENUANIMATION = 0x1003
 SPIF_UPDATEINIFILE = 0x01
 SPIF_SENDCHANGE = 0x02
 HCF_HIGHCONTRASTON = 0x00000001
@@ -3168,6 +3182,14 @@ def _cursorshadow_set(on: bool) -> str | None:
     return _spi_flag_set(SPI_SETCURSORSHADOW, on, "Imlec golgesi yazilamadi")
 
 
+def _menuanim_get() -> bool | None:
+    return _spi_flag_get(SPI_GETMENUANIMATION)
+
+
+def _menuanim_set(on: bool) -> str | None:
+    return _spi_flag_set(SPI_SETMENUANIMATION, on, "Menu animasyonu yazilamadi")
+
+
 _A11Y_PANEL = r"HKCU:\Control Panel\Accessibility"
 _DWM_KEY = r"HKCU:\Software\Microsoft\Windows\DWM"
 _APPEAR_REG = {
@@ -3208,6 +3230,8 @@ def appearance_control(target: str, action: str = "get") -> dict:
         tgt = "shadow"
     if tgt in {"hottrack", "vurgu"}:
         tgt = "hottrack"
+    if tgt in {"menuanim", "menuanimation"}:
+        tgt = "menuanim"
     act = _radio_act(action)
     if tgt == "transparency":
         cur = _reg_dword(_THEME_KEY, "EnableTransparency")
@@ -3262,6 +3286,7 @@ def appearance_control(target: str, action: str = "get") -> dict:
         "cleartype": (_cleartype_get, _cleartype_set, "ClearType"),
         "shadow": (_shadow_get, _shadow_set, "Pencere golgesi"),
         "hottrack": (_hottrack_get, _hottrack_set, "Gezgin vurgu"),
+        "menuanim": (_menuanim_get, _menuanim_set, "Menu animasyonu"),
     }
     pair = spi_tgts.get(tgt)
     if pair is None:

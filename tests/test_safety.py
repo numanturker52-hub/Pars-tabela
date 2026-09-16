@@ -271,6 +271,26 @@ class TestNewCapabilityTools:
         assert d_cs.allowed is True and d_cs.needs_confirm is False
         d_rc = check_tool("explorer_control", {"target": "recent", "action": "on"}, {})
         assert d_rc.allowed is True and d_rc.needs_confirm is False
+        d_fq = check_tool(
+            "explorer_control", {"target": "frequent", "action": "on"}, {}
+        )
+        assert d_fq.allowed is True and d_fq.needs_confirm is False
+        d_nx = check_tool(
+            "explorer_control", {"target": "navexpand", "action": "on"}, {}
+        )
+        assert d_nx.allowed is True and d_nx.needs_confirm is False
+        d_af = check_tool(
+            "explorer_control", {"target": "allfolders", "action": "off"}, {}
+        )
+        assert d_af.allowed is True and d_af.needs_confirm is False
+        d_ed = check_tool(
+            "explorer_control", {"target": "emptydrives", "action": "off"}, {}
+        )
+        assert d_ed.allowed is True and d_ed.needs_confirm is False
+        d_ma = check_tool(
+            "appearance_control", {"target": "menuanim", "action": "off"}, {}
+        )
+        assert d_ma.allowed is True and d_ma.needs_confirm is False
         d_ren = check_tool("rename_path", {"path": r"C:\t\a.txt", "new_name": "b.txt"}, {})
         assert d_ren.allowed is True and d_ren.needs_confirm is True
         d_dup = check_tool("duplicate_path", {"path": r"C:\t\a.txt"}, {})

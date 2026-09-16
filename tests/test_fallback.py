@@ -1132,6 +1132,39 @@ class TestParseDirect:
         assert parse_direct("yazarken imleci gizle") == [
             ("pointerfx_control", {"target": "vanish", "action": "on"}),
         ]
+        assert parse_direct("sik kullanilan klasorler") == [
+            ("explorer_control", {"target": "frequent", "action": "on"}),
+        ]
+        assert parse_direct("gezginde acik klasoru genislet") == [
+            ("explorer_control", {"target": "navexpand", "action": "on"}),
+        ]
+        assert parse_direct("gezginde tum klasorler") == [
+            ("explorer_control", {"target": "allfolders", "action": "on"}),
+        ]
+        assert parse_direct("bos suruculeri gizle") == [
+            ("explorer_control", {"target": "emptydrives", "action": "off"}),
+        ]
+        assert parse_direct("menu animasyonu kapat") == [
+            ("appearance_control", {"target": "menuanim", "action": "off"}),
+        ]
+        assert parse_direct("son dosyalari goster") == [
+            ("explorer_control", {"target": "recent", "action": "on"}),
+        ]
+        assert parse_direct("sikistirilmis renk") == [
+            ("explorer_control", {"target": "compcolor", "action": "on"}),
+        ]
+        assert parse_direct("ekrani genislet") == [
+            ("display_control", {"mode": "extend"}),
+        ]
+        assert parse_direct("gizli dosyalar") == [
+            ("explorer_control", {"target": "hidden", "action": "on"}),
+        ]
+        assert parse_direct("animasyonlari kapat") == [
+            ("appearance_control", {"target": "animation", "action": "off"}),
+        ]
+        assert parse_direct("gezgin menuleri") == [
+            ("explorer_control", {"target": "menus", "action": "on"}),
+        ]
         assert parse_direct("sesi kapat") == [
             ("volume_control", {"action": "mute"}),
         ]
