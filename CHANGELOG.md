@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.72.0] — 2026-11-30
+
+Ayar araclari tek kaynaktan turetilir.
+
+- Onay listesi `TOOL_MAP` icinde adi `_control` ile biten araclar. Elle `SETTING_TOOLS` listesi kalkti.
+- Modeli yazilmamis bir ayar araci `RadioToggleArgs` semasi alir.
+- Kural tablosu ayrisiticilari `_from_rules` ile baglanir.
+- `voice_reply` ve `hands_free` urun varsayilani kodda durur. `config.json` bu makinede yerel tercih olarak kalir.
+
 ## [1.71.0] — 2026-09-16
 
 Gorsel ses, otomatik duzeltme, yazi onerileri, cift bosluk nokta ve pencere ici animasyon.

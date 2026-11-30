@@ -11,6 +11,7 @@ from agent.tools.actions import (
     list_dir,
     move_path,
     open_app,
+    resolve_open_target,
     read_file,
     run_powershell,
     search_files,
@@ -197,11 +198,31 @@ def test_open_app_existing_file(mock_start, tmp_path):
     mock_start.assert_called_once()
 
 
-@patch("agent.tools.actions.popen_hidden")
-def test_open_app_missing_uses_start(mock_popen):
+@patch("agent.tools.actions.os.startfile")
+@patch("agent.tools.actions.locate_app_executable", return_value=r"C:\Windows\notepad.exe")
+def test_open_app_missing_uses_start(mock_loc, mock_start):
     r = open_app("notepad.exe")
     assert r["ok"] is True
-    mock_popen.assert_called_once()
+    mock_start.assert_called_once()
+
+
+def test_resolve_open_target_strips_clock_and_chrome():
+    assert resolve_open_target("13:15 te  Google Chrome") == "chrome.exe"
+    assert resolve_open_target("google chrome") == "chrome.exe"
+    assert resolve_open_target("chrome") == "chrome.exe"
+    assert resolve_open_target("chorme") == "chrome.exe"
+
+
+@patch("agent.tools.actions.os.startfile")
+@patch(
+    "agent.tools.actions.locate_app_executable",
+    return_value=r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+)
+def test_open_app_resolves_clock_prefixed_chrome(mock_loc, mock_start):
+    r = open_app("13:15 te Google Chrome")
+    assert r["ok"] is True
+    assert "chrome.exe" in r["opened"].lower()
+    mock_start.assert_called_once()
 
 
 @patch("agent.tools.actions._run_powershell_proc")
@@ -378,6 +399,14 @@ def test_volume_control_mute(monkeypatch):
     assert res.get("volume") == "mute"
 
 
+def test_volume_control_get(monkeypatch):
+    from agent.tools import actions
+
+    monkeypatch.setattr(actions, "_mute_get", lambda: True)
+    res = actions.volume_control("get")
+    assert res == {"ok": True, "volume": "mute", "read": True}
+
+
 def test_volume_control_unmute_idempotent(monkeypatch):
     from agent.tools import actions
 
@@ -389,6 +418,30 @@ def test_volume_control_unmute_idempotent(monkeypatch):
     assert res["ok"] is True
     assert res.get("volume") == "unmute"
     assert calls == []
+
+
+def test_volume_control_up(monkeypatch):
+    import ctypes
+
+    from agent.tools.actions import volume_control
+
+    taps: list[int] = []
+
+    def _keybd(vk, scan, flags, extra):
+        taps.append(vk)
+
+    class User32:
+        keybd_event = staticmethod(_keybd)
+
+    class Windll:
+        user32 = User32()
+
+    monkeypatch.setattr(ctypes, "windll", Windll, raising=False)
+    res = volume_control("up", 3)
+    assert res["ok"] is True
+    assert res.get("volume") == "up"
+    assert res.get("steps") == 3
+    assert taps == [0xAF, 0xAF, 0xAF, 0xAF, 0xAF, 0xAF]
 
 
 def test_media_control_next(monkeypatch):
@@ -433,8 +486,21 @@ def test_brightness_control_get(mock_ps):
 
     mock_ps.return_value = {"ok": True, "stdout": '{"CurrentBrightness": 70}'}
     res = brightness_control("get")
+    assert res == {"ok": True, "brightness": 70, "read": True}
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_brightness_control_up_unread_starts_at_50(mock_ps):
+    from agent.tools.actions import brightness_control
+
+    mock_ps.side_effect = [
+        {"ok": False, "error": "no wmi"},
+        {"ok": True, "stdout": ""},
+    ]
+    res = brightness_control("up")
     assert res["ok"] is True
-    assert res.get("brightness") == 70
+    assert res.get("brightness") == 60
+    assert "WmiSetBrightness(1,60)" in mock_ps.call_args_list[-1][0][0]
 
 
 @patch("agent.tools.actions.run_powershell")
@@ -464,6 +530,15 @@ def test_theme_control_dark(mock_ps):
     assert "Set-ItemProperty" in cmd
     assert ";" not in cmd
     assert "AppsUseLightTheme" in cmd
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_theme_control_get(mock_ps):
+    from agent.tools.actions import theme_control
+
+    mock_ps.return_value = {"ok": True, "stdout": '{"AppsUseLightTheme": 0}'}
+    res = theme_control("get")
+    assert res == {"ok": True, "theme": "dark", "read": True}
 
 
 @patch("agent.tools.actions.run_hidden")
@@ -539,15 +614,34 @@ def test_bluetooth_control_off(mock_ps):
     assert ";" not in cmd
 
 
+_NIGHT_OFF = bytes.fromhex("434201000a0201002a2a000000")
+
+
+@patch("agent.tools.actions._nightlight_blob", return_value=_NIGHT_OFF)
 @patch("agent.tools.actions._gamma_set")
-def test_nightlight_control_on(mock_set):
+def test_nightlight_control_on(mock_set, _blob):
     from agent.tools.actions import nightlight_control
 
     mock_set.return_value = None
     res = nightlight_control("on")
     assert res["ok"] is True
     assert res.get("nightlight") == "on"
+    assert res.get("gamma") is True
     mock_set.assert_called_once_with(0.55, 0.82)
+
+
+@patch("agent.tools.actions._nightlight_write", return_value=None)
+@patch("agent.tools.actions._gamma_set")
+def test_nightlight_control_writes_record(mock_gamma, mock_write):
+    from agent.tools.actions import nightlight_control
+
+    blob = bytearray(24)
+    blob[18] = 0x13
+    with patch("agent.tools.actions._nightlight_blob", return_value=bytes(blob)):
+        res = nightlight_control("on")
+    assert res == {"ok": True, "nightlight": "on"}
+    mock_write.assert_called_once_with(True)
+    mock_gamma.assert_not_called()
 
 
 @patch("agent.tools.actions.run_powershell")
@@ -562,6 +656,18 @@ def test_focus_control_on(mock_ps):
     assert "Set-ItemProperty" in cmd
     assert "NOC_GLOBAL_SETTING_TOASTS_ENABLED" in cmd
     assert ";" not in cmd
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_focus_control_get(mock_ps):
+    from agent.tools.actions import focus_control
+
+    mock_ps.return_value = {
+        "ok": True,
+        "stdout": '{"NOC_GLOBAL_SETTING_TOASTS_ENABLED": 0}',
+    }
+    res = focus_control("get")
+    assert res == {"ok": True, "focus": "on", "read": True}
 
 
 @patch("agent.tools.actions.run_powershell")
@@ -584,9 +690,12 @@ def test_privacy_control_mic_get(mock_ps):
 
     mock_ps.return_value = {"ok": True, "stdout": '{"Value": "Deny"}'}
     res = privacy_control("mikrofon", "get")
-    assert res["ok"] is True
-    assert res.get("privacy") == "off"
-    assert res.get("target") == "microphone"
+    assert res == {
+        "ok": True,
+        "privacy": "off",
+        "target": "microphone",
+        "read": True,
+    }
 
 
 @patch("agent.tools.actions.run_hidden")
@@ -597,10 +706,28 @@ def test_battery_saver_on(mock_hidden):
     res = battery_saver_control("on")
     assert res["ok"] is True
     assert res.get("battery_saver") == "on"
+    assert res.get("threshold") == 100
     cmds = [" ".join(c[0][0]) for c in mock_hidden.call_args_list]
     assert any("setdcvalueindex" in c.lower() and "100" in c for c in cmds)
     assert any("setactive" in c.lower() for c in cmds)
     assert all(";" not in c for c in cmds)
+
+
+@patch("agent.tools.actions.run_hidden")
+def test_battery_saver_get(mock_hidden):
+    from agent.tools.actions import battery_saver_control
+
+    mock_hidden.return_value = type(
+        "P",
+        (),
+        {
+            "returncode": 0,
+            "stdout": b"Current DC Power Setting Index: 0x00000064\n",
+            "stderr": b"",
+        },
+    )()
+    res = battery_saver_control("get")
+    assert res == {"ok": True, "battery_saver": "on", "threshold": 100, "read": True}
 
 
 @patch("agent.tools.actions.run_powershell")
@@ -617,6 +744,18 @@ def test_nearby_share_off(mock_ps):
 
 
 @patch("agent.tools.actions.run_powershell")
+def test_nearby_share_get(mock_ps):
+    from agent.tools.actions import nearby_share_control
+
+    mock_ps.return_value = {
+        "ok": True,
+        "stdout": '{"CdpSessionUserAuthzPolicy": 1, "NearShareChannelUserAuthZPolicy": 0}',
+    }
+    res = nearby_share_control("get")
+    assert res == {"ok": True, "nearby_share": "on", "read": True}
+
+
+@patch("agent.tools.actions.run_powershell")
 def test_airplane_on(mock_ps):
     from agent.tools.actions import airplane_control
 
@@ -628,6 +767,92 @@ def test_airplane_on(mock_ps):
     assert "SystemRadioState" in cmd
     assert "1" in cmd
     assert ";" not in cmd
+
+
+def test_admin_writes_are_a_fixed_list():
+    from agent.tools.actions import ADMIN_MESSAGE, ADMIN_WRITES, _fail_admin
+
+    denied = _fail_admin("Access is denied", "Yazilamadi")
+    assert denied["ok"] is False
+    assert denied["error_code"] == "admin_required"
+    assert denied["error"] == ADMIN_MESSAGE
+    other = _fail_admin("disk dolu", "Yazilamadi")
+    assert other["error_code"] == "unsupported"
+    assert other["error"] == "disk dolu"
+    blank = _fail_admin("  ", "Yazilamadi")
+    assert blank["error"] == "Yazilamadi"
+    names = [name for name, when in ADMIN_WRITES]
+    assert names == [
+        "wifi_control",
+        "bluetooth_control",
+        "airplane_control",
+        "touchpad_control",
+        "touchscreen_control",
+        "hotspot_control",
+        "metered_control",
+    ]
+    assert all("get" not in when for _, when in ADMIN_WRITES)
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_airplane_get_does_not_ask_admin(mock_ps):
+    from agent.tools.actions import airplane_control
+
+    mock_ps.return_value = {"ok": False, "error": "Access is denied"}
+    res = airplane_control("get")
+    assert res["ok"] is False
+    assert res.get("error_code") == "unsupported"
+    assert res.get("error") == "Ucak modu okunamadi"
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_airplane_get(mock_ps):
+    from agent.tools.actions import airplane_control
+
+    mock_ps.return_value = {"ok": True, "stdout": '{"(default)": 1}'}
+    res = airplane_control("get")
+    assert res == {"ok": True, "airplane": "on", "read": True}
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_airplane_write_admin_required(mock_ps):
+    from agent.tools.actions import ADMIN_MESSAGE, airplane_control
+
+    mock_ps.return_value = {"ok": False, "error": "Requested registry access is not allowed."}
+    res = airplane_control("off")
+    assert res["ok"] is False
+    assert res.get("error_code") == "admin_required"
+    assert res.get("error") == ADMIN_MESSAGE
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_hotspot_write_admin_required(mock_dw, mock_set):
+    from agent.tools.actions import ADMIN_MESSAGE, hotspot_control
+
+    mock_set.return_value = {"ok": False, "stderr": "Erişim engellendi"}
+    res = hotspot_control("on")
+    assert res["ok"] is False
+    assert res.get("error_code") == "admin_required"
+    assert res.get("error") == ADMIN_MESSAGE
+    mock_dw.assert_called()
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_touchpad_write_admin_required(mock_ps):
+    from agent.tools.actions import ADMIN_MESSAGE, touchpad_control
+
+    mock_ps.side_effect = [
+        {
+            "ok": True,
+            "stdout": '{"InstanceId": "HID\\\\TP1", "Status": "OK", "FriendlyName": "Touchpad"}',
+        },
+        {"ok": False, "error": "Access is denied"},
+    ]
+    res = touchpad_control("off")
+    assert res["ok"] is False
+    assert res.get("error_code") == "admin_required"
+    assert res.get("error") == ADMIN_MESSAGE
 
 
 @patch("agent.tools.actions.run_powershell")
@@ -643,9 +868,49 @@ def test_explorer_control_hidden_on(mock_ps):
     assert res["ok"] is True
     assert res.get("explorer") == "on"
     assert res.get("target") == "hidden"
+    assert res.get("read") is not True
     cmds = [c[0][0] for c in mock_ps.call_args_list]
     assert any("Set-ItemProperty" in c and "Hidden" in c and "1" in c for c in cmds)
     assert all(";" not in c for c in cmds)
+
+
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_explorer_hidden_get(mock_dw):
+    from agent.tools.actions import explorer_control
+
+    res = explorer_control("hidden", "get")
+    assert res == {"ok": True, "explorer": "on", "target": "hidden", "read": True}
+    mock_dw.assert_called()
+
+
+@patch("agent.tools.actions._contrast_get", return_value=True)
+def test_accessibility_contrast_get(mock_get):
+    from agent.tools.actions import accessibility_control
+
+    res = accessibility_control("contrast", "get")
+    assert res == {"ok": True, "accessibility": "on", "target": "contrast", "read": True}
+    mock_get.assert_called_once()
+
+
+@patch("agent.tools.actions.run_powershell")
+def test_touchpad_control_get(mock_ps):
+    from agent.tools.actions import touchpad_control
+
+    mock_ps.return_value = {
+        "ok": True,
+        "stdout": '{"InstanceId": "HID\\\\TP1", "Status": "OK", "FriendlyName": "Touchpad"}',
+    }
+    res = touchpad_control("get")
+    assert res == {"ok": True, "touchpad": "on", "read": True}
+
+
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_hotspot_control_get(mock_dw):
+    from agent.tools.actions import hotspot_control
+
+    res = hotspot_control("get")
+    assert res == {"ok": True, "hotspot": "on", "read": True}
+    mock_dw.assert_called()
 
 
 @patch("agent.tools.actions._contrast_set")
@@ -718,6 +983,93 @@ def test_taskbar_widgets_off(mock_ps, mock_refresh):
     mock_refresh.assert_called_once()
 
 
+def test_nightlight_blob_states():
+    from agent.tools.actions import _nightlight_from_blob
+
+    off = bytes.fromhex("434201000a0201002a2a000000")
+    assert _nightlight_from_blob(off) is False
+    long_off = bytearray(24)
+    long_off[18] = 0x13
+    assert _nightlight_from_blob(bytes(long_off)) is False
+    long_on = bytearray(24)
+    long_on[18] = 0x15
+    assert _nightlight_from_blob(bytes(long_on)) is True
+    assert _nightlight_from_blob(b"\x00" * 30) is None
+    assert _nightlight_from_blob(b"") is None
+
+
+def test_nightlight_apply_known_layout():
+    from agent.tools.actions import _nightlight_apply, _nightlight_from_blob
+
+    off = bytearray(24)
+    off[18] = 0x13
+    turned = _nightlight_apply(bytes(off), True)
+    assert turned is not None
+    assert _nightlight_from_blob(turned) is True
+    back = _nightlight_apply(turned, False)
+    assert back is not None
+    assert _nightlight_from_blob(back) is False
+    factory = bytes.fromhex("434201000a0201002a2a000000")
+    assert _nightlight_apply(factory, True) is None
+
+
+@patch("agent.tools.actions._nightlight_enabled", return_value=False)
+def test_nightlight_get_reads_record(mock_state):
+    from agent.tools.actions import nightlight_control
+
+    res = nightlight_control("get")
+    assert res["ok"] is True
+    assert res.get("nightlight") == "off"
+    assert res.get("record") is True
+    mock_state.assert_called_once()
+
+
+@patch("agent.tools.actions._nightlight_enabled", return_value=None)
+def test_nightlight_get_unknown_layout(mock_state):
+    from agent.tools.actions import nightlight_control
+
+    res = nightlight_control("durum")
+    assert res["ok"] is False
+    assert res.get("error_code") == "unsupported"
+    mock_state.assert_called_once()
+
+
+@patch("agent.tools.actions._display_topology", return_value="internal")
+def test_display_get_reads_topology(mock_topo):
+    from agent.tool_schemas import DisplayArgs
+    from agent.tools.actions import display_control
+
+    assert DisplayArgs(mode="durum").mode == "get"
+    res = display_control("get")
+    assert res == {"ok": True, "display": "internal", "read": True}
+    mock_topo.assert_called_once()
+
+
+@patch("agent.tools.actions._display_topology", return_value=None)
+def test_display_get_unreadable(mock_topo):
+    from agent.tools.actions import display_control
+
+    res = display_control("status")
+    assert res["ok"] is False
+    assert res.get("error_code") == "unsupported"
+    mock_topo.assert_called_once()
+
+
+def test_playback_marks_default_only():
+    from agent.tools.actions import _playback_stamp_default
+
+    rows = [
+        {"id": "{0.0.0.00000000}.{AAA}", "name": "Speakers"},
+        {"id": "{0.0.0.00000000}.{BBB}", "name": "Headphones"},
+    ]
+    _playback_stamp_default(rows, "{0.0.0.00000000}.{bbb}")
+    assert "default" not in rows[0]
+    assert rows[1]["default"] is True
+    fresh = [{"id": "{0.0.0.00000000}.{AAA}", "name": "Speakers"}]
+    _playback_stamp_default(fresh, None)
+    assert "default" not in fresh[0]
+
+
 @patch("agent.tools.actions.popen_hidden")
 def test_display_control_extend(mock_popen):
     from agent.tools.actions import display_control
@@ -741,6 +1093,7 @@ def test_playback_control_speaker(mock_devs, mock_set):
     res = playback_control("speaker")
     assert res["ok"] is True
     assert res.get("playback") == "speaker"
+    assert res.get("device") == "Speakers (Realtek)"
     mock_set.assert_called_once_with("dev1")
 
 
@@ -770,6 +1123,9 @@ def test_hotspot_control_on(mock_dw, mock_ps):
     res = hotspot_control("on")
     assert res["ok"] is True
     assert res.get("hotspot") == "on"
+    cmds = [c.args[0] for c in mock_ps.call_args_list]
+    assert any("EnabledTethering" in c and "-Value 1" in c for c in cmds)
+    assert any("Start-Service icssvc" in c for c in cmds)
 
 
 @patch("agent.tools.actions._powercfg")
@@ -781,6 +1137,45 @@ def test_powerplan_control_high(mock_pc):
     assert res["ok"] is True
     assert res.get("powerplan") == "high"
     mock_pc.assert_called_once_with(["/setactive", "SCHEME_MAX"])
+
+
+@patch("agent.tools.actions._powercfg")
+def test_powerplan_control_get(mock_pc):
+    from agent.tools.actions import powerplan_control
+
+    mock_pc.return_value = {"ok": True, "stdout": "Power Scheme GUID: xx (High performance)"}
+    res = powerplan_control("get")
+    assert res == {"ok": True, "powerplan": "high", "read": True}
+    mock_pc.assert_called_once_with(["/getactivescheme"])
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=None)
+def test_appearance_transparency_missing_is_on(mock_dw, mock_set):
+    from agent.tools.actions import appearance_control
+
+    res = appearance_control("transparency", "get")
+    assert res == {
+        "ok": True,
+        "appearance": "on",
+        "target": "transparency",
+        "read": True,
+    }
+    mock_set.assert_not_called()
+
+
+@patch("agent.tools.actions._reg_set_dword")
+@patch("agent.tools.actions._reg_dword", return_value=1)
+def test_appearance_transparency_off(mock_dw, mock_set):
+    from agent.tools.actions import appearance_control
+
+    mock_set.return_value = {"ok": True}
+    res = appearance_control("seffaflik", "off")
+    assert res["ok"] is True
+    assert res.get("appearance") == "off"
+    assert res.get("target") == "transparency"
+    assert mock_set.call_args[0][1] == "EnableTransparency"
+    assert mock_set.call_args[0][2] == 0
 
 
 @patch("agent.tools.actions._animation_set")
@@ -819,7 +1214,28 @@ def test_idle_control_never(mock_apply):
     res = idle_control("display", "never")
     assert res["ok"] is True
     assert res.get("idle") == "never"
+    assert res.get("target") == "display"
+    assert res.get("seconds") == 0
     mock_apply.assert_called_once_with("SUB_VIDEO", "VIDEOIDLE", 0)
+
+
+@patch("agent.tools.actions._powercfg")
+def test_idle_control_get(mock_pc):
+    from agent.tools.actions import idle_control
+
+    mock_pc.return_value = {
+        "ok": True,
+        "stdout": "Current AC Power Setting Index: 0x00000000",
+    }
+    res = idle_control("display", "get")
+    assert res == {
+        "ok": True,
+        "idle": "never",
+        "target": "display",
+        "seconds": 0,
+        "read": True,
+    }
+    mock_pc.assert_called_once()
 
 
 @patch("agent.tools.actions._reg_set_dword")
@@ -831,6 +1247,10 @@ def test_gamemode_control_on(mock_dw, mock_set):
     res = gamemode_control("on")
     assert res["ok"] is True
     assert res.get("gamemode") == "on"
+    assert [c.args[1] for c in mock_set.call_args_list] == [
+        "AllowAutoGameMode",
+        "AutoGameModeEnabled",
+    ]
 
 
 @patch("agent.tools.actions._reg_set_dword")
@@ -969,6 +1389,10 @@ def test_capture_control_off(mock_dw, mock_set):
     res = capture_control("off")
     assert res["ok"] is True
     assert res.get("capture") == "off"
+    assert [c.args[1] for c in mock_set.call_args_list] == [
+        "AppCaptureEnabled",
+        "GameDVR_Enabled",
+    ]
 
 
 @patch("agent.tools.actions._mouseacc_set")
@@ -1007,9 +1431,10 @@ def test_taskbar_combine_off(mock_dw, mock_set, mock_refresh):
     assert res["ok"] is True
     assert res.get("taskbar") == "off"
     assert res.get("target") == "combine"
-    names = [c[0][1] for c in mock_set.call_args_list]
-    assert "TaskbarGlomLevel" in names
-    assert "TaskbarGlomming" in names
+    assert [(c[0][1], c[0][2]) for c in mock_set.call_args_list] == [
+        ("TaskbarGlomLevel", 2),
+        ("TaskbarGlomming", 0),
+    ]
     mock_refresh.assert_called_once()
 
 
@@ -1071,6 +1496,15 @@ def test_taskbar_align_left(mock_dw, mock_set, mock_refresh):
     assert mock_set.call_args[0][1] == "TaskbarAl"
     assert mock_set.call_args[0][2] == 0
     mock_refresh.assert_called_once()
+
+
+@patch("agent.tools.actions._reg_dword", return_value=0)
+def test_taskbar_align_get(mock_dw):
+    from agent.tools.actions import taskbar_control
+
+    res = taskbar_control("align", "get")
+    assert res == {"ok": True, "taskbar": "left", "target": "align", "read": True}
+    mock_dw.assert_called()
 
 
 @patch("agent.tools.actions._explorer_refresh")
@@ -2199,6 +2633,75 @@ def test_copy_text_clipboard_binary(tmp_path):
     res = copy_text_clipboard(str(fp))
     assert res["ok"] is False
     assert res.get("error_code") == "not_text"
+
+
+@pytest.mark.parametrize(
+    ("word", "result"),
+    [
+        ("", "mute"),
+        ("sessiz", "mute"),
+        ("ac", "unmute"),
+        ("aç", "unmute"),
+        ("enable", "enable"),
+        ("durum", "get"),
+    ],
+)
+def test_volume_words(word, result):
+    from agent.tools.actions import _VOLUME_ACT, _act
+
+    assert _act(word, _VOLUME_ACT, default="mute") == result
+
+
+@pytest.mark.parametrize(
+    ("word", "bright", "theme"),
+    [
+        ("status", "get", "get"),
+        ("read", "get", "get"),
+        ("durum", "durum", None),
+        ("dark", "dark", "off"),
+        ("on", "on", None),
+        ("", "get", "get"),
+    ],
+)
+def test_theme_and_brightness_words(word, bright, theme):
+    from agent.tools.actions import _BRIGHT_ACT, _THEME_ACT, _THEME_ALLOW, _act
+
+    assert _act(word, _BRIGHT_ACT, default="get") == bright
+    assert _act(word, _THEME_ACT, default="get", allow=_THEME_ALLOW) == theme
+
+
+def test_radio_caret_is_optional():
+    from agent.tools.actions import _radio_act
+
+    assert _radio_act("aç") == "on"
+    assert _radio_act("aç", on={"ac", "enable"}) == "aç"
+    assert _radio_act("ac", on={"ac", "enable"}) == "on"
+    assert _radio_act("durum", on={"ac"}) == "get"
+
+
+def test_schema_uses_shared_words():
+    from agent.tool_schemas import RadioToggleArgs, VolumeArgs, WifiControlArgs
+
+    assert WifiControlArgs(action="baglan").action == "connect"
+    assert RadioToggleArgs(action="baglan").action == "on"
+    assert VolumeArgs(action="sessiz").action == "mute"
+    assert VolumeArgs(action="aç").action == "unmute"
+
+
+def test_theme_rejects_bare_on():
+    from agent.tools.actions import theme_control
+
+    res = theme_control("on")
+    assert res["ok"] is False
+    assert res.get("error_code") == "invalid_action"
+
+
+def test_brightness_durum_rejected():
+    from agent.tools.actions import brightness_control
+
+    res = brightness_control("durum")
+    assert res["ok"] is False
+    assert res.get("error_code") == "invalid_action"
 
 
 def test_shutdown_workstation_mocked(monkeypatch):

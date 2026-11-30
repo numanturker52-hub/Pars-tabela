@@ -8,14 +8,15 @@ from collections.abc import Callable
 from logging.handlers import RotatingFileHandler
 
 from agent.analysis import (
-    ANALYSIS_BLOCKED_TOOLS,
+    analysis_tool_allowed,
     extract_analysis_roots,
     is_analysis_readonly_mode,
     is_strict_analysis_mode,
     sanitize_strict_analysis_output,
 )
 from agent.audit import AuditLog, safe_args
-from agent.brain import Brain, ollama_available, ollama_status_report
+from agent.brain import Brain, model_identity_reply, ollama_available, ollama_status_report
+from agent.language import is_model_question
 from agent.coding import CodeMode
 from agent.db.database import Database
 from agent.fallback import (
@@ -24,6 +25,8 @@ from agent.fallback import (
     instant_reply,
     is_followup_phrase,
     is_retry_instruction,
+    is_why_last_failed,
+    normalize_instruction,
     parse_direct,
     parse_followup,
     parse_intent,
@@ -36,6 +39,7 @@ from agent.path_guard import validate_paths_in_args
 from agent.safety import check_tool, confirm_action
 from agent.schedule_parser import (
     build_reminder,
+    complete_pending_schedule,
     is_notify_instruction,
     parse_schedule_instruction,
 )
@@ -43,17 +47,28 @@ from agent.scheduler import TaskScheduler
 from agent.startup import disable_startup, enable_startup, startup_status
 from agent.summarize import clean_llm_answer, summarize_tool_outputs
 from agent.tool_schemas import validate_tool_args
-from agent.tools.actions import clipboard_write
+from agent.tools.actions import clipboard_write, resolve_open_target
 from agent.tools.registry import TOOL_MAP
 from agent.tools.screen import screen_capture
 from agent.ui_helpers import action_preamble, schedule_created_hint
 from agent.voice import voice_status
 from agent.watcher import WatchManager
 
+_BENIGN_OPEN_RE = re.compile(
+    r"(?i)(chrome|msedge|firefox|notepad|calc|spotify|"
+    r"https?://|ms-settings:|outlookmail:|microsoft-edge:)"
+)
+
+
+def _benign_scheduled_open(target: str | None) -> bool:
+    raw = str(target or "")
+    if _BENIGN_OPEN_RE.search(raw):
+        return True
+    resolved = resolve_open_target(raw)
+    return bool(resolved and _BENIGN_OPEN_RE.search(resolved))
+
 
 class AgentOrchestrator:
-    _ANALYSIS_BLOCKED_TOOLS = ANALYSIS_BLOCKED_TOOLS
-
     def __init__(self, cfg: dict, auto_yes: bool = False, enable_scheduler: bool = False):
         self.cfg = cfg
         self.auto_yes = auto_yes
@@ -71,9 +86,11 @@ class AgentOrchestrator:
         self._last_items: list[dict] = []
         self._last_path: str | None = None
         self._last_user_instruction = ""
+        self._last_action: dict | None = None
         self._analysis_readonly = False
         self._current_tools: list[tuple[str, dict]] = []
         self._current_source = "manual"
+        self._pending_schedule: dict | None = None
         self.on_tool: Callable[[str, dict], None] | None = None
         self.scheduler = TaskScheduler(
             self.db,
@@ -81,6 +98,7 @@ class AgentOrchestrator:
             poll_seconds=int(cfg.get("scheduler_poll_seconds", 15)),
             scheduled_auto_confirm=bool(cfg.get("scheduled_auto_confirm", False)),
             on_complete=self._notify_task_done,
+            wake_pc=bool(cfg.get("wake_pc_for_tasks", True)),
         )
         self.watcher = WatchManager(self.db, self.run_internal, on_fire=self._notify_watch_fired)
         self.indexer = Indexer(
@@ -149,7 +167,7 @@ class AgentOrchestrator:
             return {"ok": False, "error": verr}
         args = validated or {}
 
-        if self._analysis_readonly and name in self._ANALYSIS_BLOCKED_TOOLS:
+        if self._analysis_readonly and not analysis_tool_allowed(name):
             self._tool_errors = True
             return {
                 "ok": False,
@@ -183,15 +201,24 @@ class AgentOrchestrator:
             return {"ok": True, "tasks": tasks, "count": len(tasks)}
 
         if name == "cancel_scheduled_task":
-            ok = self.db.delete_task(int(args["task_id"]))
-            return {"ok": ok, "deleted": int(args["task_id"])}
+            tid = int(args["task_id"])
+            ok = self.db.delete_task(tid)
+            if ok:
+                self.scheduler.sync_windows_wake(tid, deleted=True)
+            return {"ok": ok, "deleted": tid}
 
         if name == "enable_scheduled_task":
-            ok = self.db.set_task_enabled(int(args["task_id"]), True)
+            tid = int(args["task_id"])
+            ok = self.db.set_task_enabled(tid, True)
+            if ok:
+                self.scheduler.sync_windows_wake(tid)
             return {"ok": ok}
 
         if name == "disable_scheduled_task":
-            ok = self.db.set_task_enabled(int(args["task_id"]), False)
+            tid = int(args["task_id"])
+            ok = self.db.set_task_enabled(tid, False)
+            if ok:
+                self.scheduler.sync_windows_wake(tid)
             return {"ok": ok}
 
         if name == "watch_folder":
@@ -354,6 +381,8 @@ class AgentOrchestrator:
             auto_ok = self.auto_yes or self.cfg.get("_scheduled_auto_confirm")
             if auto_ok:
                 pass
+            elif silent and name == "open_app" and _benign_scheduled_open(args.get("target")):
+                pass
             elif silent:
                 self._tool_errors = True
                 return {
@@ -415,7 +444,7 @@ class AgentOrchestrator:
         return self.run_internal(instruction, auto_confirm=self.auto_yes, source="manual")
 
     def _run_core(self, instruction: str, source: str = "manual", silent: bool = False) -> str:
-        instruction = instruction.strip()
+        instruction = normalize_instruction(instruction)
         strict_mode = self._is_strict_analysis_mode(instruction)
         self._analysis_readonly = strict_mode or self._is_analysis_readonly_mode(instruction)
         self._current_tools = []
@@ -448,6 +477,14 @@ class AgentOrchestrator:
             if instruction.lower() in ("help", "yardim", "?"):
                 return HELP_TEXT.strip()
 
+            if re.search(
+                r"(?i)kar[sş][iı]lama.{0,24}(tekrar|takrar|yeniden|[cç]al[iı][sş]t[iı]r)",
+                instruction,
+            ):
+                result = CAPABILITIES_TEXT.strip()
+                self.db.add_history(instruction, result, source=source)
+                return result
+
             clock = instant_reply(instruction)
             if clock is not None:
                 self.db.add_history(instruction, clock, source=source)
@@ -459,6 +496,15 @@ class AgentOrchestrator:
                 instruction,
             ):
                 result = CAPABILITIES_TEXT.strip()
+                self.db.add_history(instruction, result, source=source)
+                return result
+
+            if is_model_question(instruction):
+                result = model_identity_reply(
+                    self.cfg["ollama_url"],
+                    self.cfg["model"],
+                    str(self.cfg.get("vision_model") or ""),
+                )
                 self.db.add_history(instruction, result, source=source)
                 return result
 
@@ -489,7 +535,28 @@ class AgentOrchestrator:
 
             self.logger.info("INSTRUCTION [%s]: %s", source, instruction)
 
+            interactive = source == "manual" and not silent
+            if interactive and self._pending_schedule:
+                if re.match(
+                    r"(?i)^(iptal|vazge[cç]|bosver|boşver)\s*\.?$",
+                    instruction,
+                ):
+                    self._pending_schedule = None
+                    result = "Zamanlama iptal edildi."
+                    self.db.add_history(instruction, result, source=source)
+                    return result
+
             sched = parse_schedule_instruction(instruction)
+            if (
+                interactive
+                and self._pending_schedule
+                and not (sched and (sched.get("action") or sched.get("instruction")))
+            ):
+                attached = complete_pending_schedule(self._pending_schedule, instruction)
+                if attached:
+                    sched = attached
+                    self._pending_schedule = None
+
             if sched:
                 if sched.get("action") == "list_tasks":
                     tasks = self.db.list_tasks()
@@ -508,23 +575,74 @@ class AgentOrchestrator:
 
                 if sched.get("action") == "cancel_task":
                     ok = self.db.delete_task(sched["task_id"])
+                    if ok:
+                        self.scheduler.sync_windows_wake(sched["task_id"], deleted=True)
                     result = f"Gorev #{sched['task_id']} silindi." if ok else "Gorev bulunamadi."
                     self.db.add_history(instruction, result, source=source)
                     return result
 
                 if sched.get("action") == "disable_task":
                     ok = self.db.set_task_enabled(sched["task_id"], False)
+                    if ok:
+                        self.scheduler.sync_windows_wake(sched["task_id"])
                     result = f"Gorev #{sched['task_id']} durduruldu." if ok else "Gorev bulunamadi."
                     self.db.add_history(instruction, result, source=source)
                     return result
 
                 if sched.get("action") == "enable_task":
                     ok = self.db.set_task_enabled(sched["task_id"], True)
+                    if ok:
+                        self.scheduler.sync_windows_wake(sched["task_id"])
                     result = f"Gorev #{sched['task_id']} aktif." if ok else "Gorev bulunamadi."
                     self.db.add_history(instruction, result, source=source)
                     return result
 
+                if sched.get("action") == "ask_schedule_body":
+                    hour = sched.get("hour")
+                    if hour is not None:
+                        pending = {
+                            "hour": int(hour),
+                            "minute": int(sched.get("minute") or 0),
+                            "repeat": sched.get("repeat") or "once",
+                        }
+                        self._pending_schedule = pending
+                        kind = "her gun " if pending["repeat"] == "daily" else ""
+                        result = (
+                            f"Saati anladim ({kind}{pending['hour']:02d}:{pending['minute']:02d}). "
+                            "Gorevin ne olsun?\n"
+                            "Ornek: PAS klasorunu ac"
+                        )
+                    else:
+                        result = (
+                            "Saati anladim. Gorevin ne olsun?\n"
+                            "Ornek: saat 10:00 da PAS klasorunu ac"
+                        )
+                    self.db.add_history(instruction, result, source=source)
+                    return result
+
+                if sched.get("action") == "explain_schedule":
+                    tasks = self.db.list_tasks()
+                    if not tasks:
+                        result = (
+                            "Zamanlanmis gorev yok. "
+                            "'saat 10:00 bir gorev verecegim' tek basina yetmez.\n"
+                            "Ornek: saat 10:00 da PAS klasorunu ac"
+                        )
+                    else:
+                        lines = ["Zamanlanmis gorevler:"]
+                        for t in tasks:
+                            st = "AKTIF" if t["enabled"] else "PASIF"
+                            lines.append(
+                                f"  #{t['id']} [{st}] {t['schedule_type']} "
+                                f"{t['schedule_value']} -> {t['instruction'][:80]}"
+                            )
+                        result = "\n".join(lines)
+                    self.db.add_history(instruction, result, source=source)
+                    return result
+
                 if "instruction" in sched:
+                    if interactive:
+                        self._pending_schedule = None
                     res = self.scheduler.schedule_from_parsed(
                         sched, name=str(sched.get("name") or "")
                     )
@@ -561,6 +679,11 @@ class AgentOrchestrator:
 
             def tool_fn(name: str, args: dict) -> dict:
                 return self._execute_tool(name, args, silent=silent)
+
+            if is_why_last_failed(instruction):
+                result = self._explain_or_retry_last()
+                self.db.add_history(instruction, result, source=source)
+                return result
 
             follow = parse_followup(instruction, self._last_items, self._last_path)
             if follow is not None:
@@ -635,6 +758,13 @@ class AgentOrchestrator:
                     self._last_run_success,
                     last_error=self._last_tool_error,
                 )
+            if self._current_tools:
+                self._last_action = {
+                    "instruction": original,
+                    "tools": list(self._current_tools),
+                    "success": not self._tool_errors,
+                    "error": self._last_tool_error,
+                }
 
     def _capture_context(self, outputs: list[dict]) -> None:
         for o in outputs:
@@ -649,6 +779,40 @@ class AgentOrchestrator:
                 self._last_path = str(o["destination"])
             elif o.get("path"):
                 self._last_path = str(o["path"])
+
+    def _explain_or_retry_last(self) -> str:
+        """'neden acilmadi' — modele gitmeden son acma/islemi acikla, gerekirse tekrar dene."""
+        prev = self._last_action or {}
+        tools = prev.get("tools") or []
+        if not tools:
+            return "Onceki islem kaydi yok. Chrome icin: chrome ac"
+        name, args = tools[-1]
+        args = args if isinstance(args, dict) else {}
+        if name == "open_app":
+            target = str(args.get("target") or "")
+            resolved = resolve_open_target(target)
+            wrong = bool(resolved) and resolved.lower() != target.strip().lower()
+            if wrong or not prev.get("success"):
+                out = self._execute_tool("open_app", {"target": resolved or target})
+                self._capture_context([out])
+                why = (
+                    f"Onceki hedef program adi degildi: '{target}'. "
+                    "Saat metni karistigi icin Chrome acilmadi."
+                )
+                return f"{why}\n{self._summarize('ac', [out])}"
+            shown = target or "bilinmiyor"
+            return (
+                f"Son acma komutu '{shown}' icin basarili gorundu. "
+                "Pencere yoksa Baslat menusunden adi kontrol et."
+            )
+        err = prev.get("error") if isinstance(prev.get("error"), dict) else {}
+        if not prev.get("success"):
+            msg = (err or {}).get("error") or name
+            return f"Son islem basarisiz: {msg}"
+        return (
+            f"Son islem ({name}) kayitlarda basarili. "
+            "Ne yapmami istedigini tek cumleyle yaz."
+        )
 
     def _summarize(self, instruction: str, outputs: list[dict]) -> str:
         body = summarize_tool_outputs(instruction, outputs)

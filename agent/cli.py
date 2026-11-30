@@ -57,6 +57,11 @@ def main() -> int:
         action="store_true",
         help="Zamanlanmis gorevleri calistiran arka plan servisi",
     )
+    parser.add_argument(
+        "--run-due",
+        action="store_true",
+        help="Vakti gelen gorevleri bir kez calistir (Windows uyandirma)",
+    )
     args = parser.parse_args()
 
     cfg = load_config()
@@ -67,7 +72,21 @@ def main() -> int:
     if args.auto_delete:
         cfg["auto_confirm_delete"] = True
 
+    if args.run_due:
+        from agent.win_wake import claim_scheduler_mutex
+
+        if not claim_scheduler_mutex():
+            return 0
+
     agent = build_orchestrator(cfg, daemon=args.daemon, yes=args.yes)
+    if args.run_due:
+        try:
+            agent.scheduler.tick()
+        finally:
+            agent.scheduler.stop()
+            agent.watcher.stop()
+        return 0
+
     if args.daemon:
         print("PC Agent zamanlayici + klasor izleyici calisiyor. Durdurmak: Ctrl+C")
         print(f"Veritabani: {cfg['database']}")

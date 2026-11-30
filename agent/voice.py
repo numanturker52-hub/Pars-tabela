@@ -12,6 +12,25 @@ _speaking = threading.Event()
 _vosk_model = None
 _vosk_model_path: str | None = None
 
+# Zira/David/Hazel Ingilizce; eski kod "zira"yi Turkce sanip acilista Ingilizce konusuyordu.
+_EN_VOICE_MARKERS = (
+    "zira",
+    "david",
+    "mark",
+    "hazel",
+    "susan",
+    "richard",
+    "george",
+    "en-us",
+    "en_us",
+    "en-gb",
+    "en_gb",
+)
+_TR_VOICE_MARKERS = ("tolga", "turk", "tr-tr", "tr_tr", "trtr", "041f")
+_TR_LCID = 1055
+_ONECORE_CAT = r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices"
+_ONECORE_REG = r"SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens"
+
 
 def _mic_available() -> bool:
     try:
@@ -91,31 +110,201 @@ def is_speaking() -> bool:
     return _speaking.is_set()
 
 
-def _tts_say(clean: str, rate: int) -> None:
-    import pyttsx3
+def _voice_blob(voice: object) -> str:
+    langs = getattr(voice, "languages", None) or []
+    lang_s = " ".join(str(x) for x in langs)
+    return f"{getattr(voice, 'name', '')} {getattr(voice, 'id', '')} {lang_s}".lower()
 
+
+def _langs_are_turkish(langs: object) -> bool:
+    items = langs if isinstance(langs, (list, tuple)) else ()
+    for item in items:
+        if item in (_TR_LCID, 0x041F):
+            return True
+        if isinstance(item, (bytes, bytearray)) and len(item) >= 2:
+            if int.from_bytes(item[:2], "little") == _TR_LCID:
+                return True
+        text = str(item).lower().replace("_", "-")
+        if text in {"tr", "tr-tr"} or text.startswith("tr-"):
+            return True
+    return False
+
+
+def _is_turkish_voice_blob(blob: str) -> bool:
+    compact = blob.lower().replace("-", "").replace("_", "")
+    return any(m.replace("-", "").replace("_", "") in compact for m in _TR_VOICE_MARKERS)
+
+
+def _is_english_voice_blob(blob: str) -> bool:
+    compact = blob.lower().replace("-", "").replace("_", "")
+    return any(m.replace("-", "").replace("_", "") in compact for m in _EN_VOICE_MARKERS)
+
+
+def pick_tts_voice(voices: list, lang: str = "tr-TR") -> str | None:
+    """Masaustu SAPI Turkce sesi sec. Microsoft Zira Ingilizcedir, asla secilmez."""
+    if not (lang or "tr-TR").lower().startswith("tr"):
+        return None
+    turkish: list[object] = []
+    for voice in voices or []:
+        blob = _voice_blob(voice)
+        langs = getattr(voice, "languages", None)
+        is_tr = _is_turkish_voice_blob(blob) or _langs_are_turkish(langs)
+        if _is_english_voice_blob(blob) and not is_tr:
+            continue
+        if is_tr:
+            turkish.append(voice)
+    if not turkish:
+        return None
+    for voice in turkish:
+        if "tolga" in _voice_blob(voice):
+            return getattr(voice, "id", None)
+    return getattr(turkish[0], "id", None)
+
+
+def list_onecore_voice_names() -> list[str]:
+    try:
+        import winreg
+
+        key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _ONECORE_REG)
+    except OSError:
+        return []
+    names: list[str] = []
+    i = 0
+    while True:
+        try:
+            names.append(winreg.EnumKey(key, i))
+        except OSError:
+            break
+        i += 1
+    try:
+        winreg.CloseKey(key)
+    except OSError:
+        pass
+    return names
+
+
+def onecore_turkish_available() -> bool:
+    return any(_is_turkish_voice_blob(name) for name in list_onecore_voice_names())
+
+
+def _coinitialize() -> None:
+    try:
+        import pythoncom
+
+        pythoncom.CoInitialize()
+        return
+    except Exception:
+        pass
+    try:
+        import comtypes
+
+        comtypes.CoInitialize()
+    except Exception:
+        pass
+
+
+def _sapi_rate(rate: int) -> int:
+    return max(-10, min(10, int((rate - 175) / 15)))
+
+
+def _iter_onecore_tokens():
+    try:
+        import comtypes.client
+
+        cat = comtypes.client.CreateObject("SAPI.SpObjectTokenCategory")
+        cat.SetId(_ONECORE_CAT, False)
+        tokens = cat.EnumerateTokens()
+        for i in range(tokens.Count):
+            yield tokens.Item(i)
+        return
+    except Exception:
+        pass
+    try:
+        import win32com.client
+
+        cat = win32com.client.Dispatch("SAPI.SpObjectTokenCategory")
+        cat.SetId(_ONECORE_CAT, False)
+        tokens = cat.EnumerateTokens()
+        for i in range(tokens.Count):
+            yield tokens.Item(i)
+    except Exception:
+        return
+
+
+def _pick_onecore_turkish_token():
+    picked = None
+    for token in _iter_onecore_tokens():
+        try:
+            blob = f"{token.GetDescription()} {token.Id}"
+        except Exception:
+            continue
+        if not _is_turkish_voice_blob(blob):
+            continue
+        if "tolga" in blob.lower():
+            return token
+        picked = picked or token
+    return picked
+
+
+def _speak_sapi_token(token: object, text: str, rate: int) -> bool:
+    spoken = text[:2500]
+    sapi_rate = _sapi_rate(rate)
+    try:
+        import comtypes.client
+
+        speaker = comtypes.client.CreateObject("SAPI.SpVoice")
+        speaker.Voice = token
+        speaker.Rate = sapi_rate
+        speaker.Speak(spoken)
+        return True
+    except Exception:
+        pass
+    try:
+        import win32com.client
+
+        speaker = win32com.client.Dispatch("SAPI.SpVoice")
+        speaker.Voice = token
+        speaker.Rate = sapi_rate
+        speaker.Speak(spoken)
+        return True
+    except Exception:
+        return False
+
+
+def _tts_say(clean: str, rate: int, lang: str = "tr-TR") -> bool:
+    want_tr = (lang or "tr-TR").lower().startswith("tr")
     with _tts_lock:
         _speaking.set()
         try:
+            if want_tr:
+                _coinitialize()
+                token = _pick_onecore_turkish_token()
+                if token and _speak_sapi_token(token, clean, rate):
+                    return True
+            try:
+                import pyttsx3
+            except ImportError:
+                return False
             engine = pyttsx3.init()
             engine.setProperty("rate", rate)
-            for v in engine.getProperty("voices"):
-                name = (v.name or "").lower()
-                if "turk" in name or "zira" in name or "tolga" in name:
-                    engine.setProperty("voice", v.id)
-                    break
+            voice_id = pick_tts_voice(engine.getProperty("voices") or [], lang=lang)
+            if want_tr and not voice_id:
+                # Ingilizce Zira ile Turkce okutma.
+                return False
+            if voice_id:
+                engine.setProperty("voice", voice_id)
             engine.say(clean[:2500])
             engine.runAndWait()
+            return True
         finally:
             _speaking.clear()
+    return False
 
 
 def speak(text: str, rate: int = 175) -> dict:
-    """Sesli yanit — Windows SAPI (pyttsx3, yerel)."""
-    try:
-        import pyttsx3  # noqa: F401
-    except ImportError:
-        return {"ok": False, "error": "pyttsx3 yok: pip install pyttsx3"}
+    """Sesli yanit — OneCore Tolga veya yerel SAPI."""
+    if not tts_available():
+        return {"ok": False, "error": "TTS yok: Turkce ses (OneCore Tolga veya SAPI) gerekli"}
 
     clean = _clean_for_speech(text)
     if not clean:
@@ -127,15 +316,14 @@ def speak(text: str, rate: int = 175) -> dict:
 
 def speak_sync(text: str, rate: int = 175) -> dict:
     """TTS bitene kadar bekler (sesli onay)."""
-    try:
-        import pyttsx3  # noqa: F401
-    except ImportError:
-        return {"ok": False, "error": "pyttsx3 yok: pip install pyttsx3"}
+    if not tts_available():
+        return {"ok": False, "error": "TTS yok: Turkce ses (OneCore Tolga veya SAPI) gerekli"}
 
     clean = _clean_for_speech(text)
     if not clean:
         return {"ok": False, "error": "Okunacak metin yok"}
-    _tts_say(clean, rate)
+    if not _tts_say(clean, rate):
+        return {"ok": False, "error": "Turkce TTS sesi yok; Ingilizce sesle okutulmadi"}
     return {"ok": True, "spoken_chars": len(clean)}
 
 
@@ -203,13 +391,30 @@ def listen(
         return {"ok": False, "error": msg}
 
 
-def tts_available() -> bool:
-    try:
-        import pyttsx3  # noqa: F401
+_tr_tts_ready: bool | None = None
 
+
+def reset_tts_cache() -> None:
+    global _tr_tts_ready
+    _tr_tts_ready = None
+
+
+def tts_available() -> bool:
+    """Turkce okuyabilecek bir ses var mi (OneCore Tolga veya SAPI TR)."""
+    global _tr_tts_ready
+    if _tr_tts_ready is not None:
+        return _tr_tts_ready
+    if onecore_turkish_available():
+        _tr_tts_ready = True
         return True
-    except ImportError:
-        return False
+    try:
+        import pyttsx3
+
+        engine = pyttsx3.init()
+        _tr_tts_ready = pick_tts_voice(engine.getProperty("voices") or []) is not None
+    except Exception:
+        _tr_tts_ready = False
+    return _tr_tts_ready
 
 
 def _clean_for_speech(text: str) -> str:
@@ -224,7 +429,12 @@ def _clean_for_speech(text: str) -> str:
 
 def voice_status(cfg: dict | None = None) -> str:
     parts = []
-    parts.append(f"Sesli yanit (TTS): {'hazir' if tts_available() else 'pyttsx3 eksik'}")
+    if onecore_turkish_available():
+        parts.append("Sesli yanit (TTS): Microsoft Tolga (OneCore, Turkce)")
+    else:
+        parts.append(
+            f"Sesli yanit (TTS): {'hazir' if tts_available() else 'Turkce ses yok (pyttsx3/OneCore)'}"
+        )
     if not _mic_available():
         parts.append("Sesli komut (STT): SpeechRecognition/pyaudio eksik")
         return "\n".join(parts)

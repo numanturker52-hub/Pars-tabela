@@ -39,6 +39,7 @@ class AgentSettings(BaseModel):
     database: str = "agent.db"
     scheduler_poll_seconds: int = Field(default=15, ge=5, le=3600)
     scheduled_auto_confirm: bool = False
+    # config.json bu iki anahtari ezer. Urun varsayilani: sesli yanit kapali, eller serbest acik.
     voice_reply: bool = False
     hands_free: bool = True
     wake_word: str = "ajan,asistan,ajen,acan"
@@ -49,6 +50,7 @@ class AgentSettings(BaseModel):
     vosk_model_path: str = "models/vosk-tr"
     ollama_auto_lifecycle: bool = True
     scheduler_in_ui: bool = True
+    wake_pc_for_tasks: bool = True
     web_search_max_results: int = Field(default=5, ge=1, le=10)
     code_project: str = ""
     code_auto_run: bool = False
@@ -126,6 +128,11 @@ DEFAULTS: dict[str, Any] = {
         allowed_roots=default_allowed_roots(),
     ).model_dump(),
 }
+
+
+def hands_free_active(cfg: dict, *, stt_ok: bool) -> bool:
+    """Eller serbest yalnizca config acikken ve konusma tanima varken baslar."""
+    return bool(cfg.get("hands_free", True)) and bool(stt_ok)
 
 
 def load_config() -> dict:

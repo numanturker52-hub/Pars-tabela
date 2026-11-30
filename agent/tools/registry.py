@@ -3,9 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from agent.tool_schemas import TOOL_SCHEMAS
-from agent.tools import actions, desktop, screen
-from agent.tools import web as web_actions
+from agent.tool_schemas import TOOL_SCHEMAS, ensure_control_schemas
+from agent.tools import actions, desktop, screen, web as web_actions
 
 __all__ = ["TOOL_MAP", "TOOL_SCHEMAS"]
 
@@ -109,3 +108,7 @@ TOOL_MAP: dict[str, Callable[..., dict[str, Any]]] = {
     "disk_usage": actions.disk_usage,
     "copy_text_clipboard": actions.copy_text_clipboard,
 }
+
+# Onay listesi bu haritadan turetilir. Yeni ayar araci adi _control ile bitsin.
+SETTING_TOOLS = frozenset(name for name in TOOL_MAP if name.endswith("_control"))
+ensure_control_schemas(SETTING_TOOLS)

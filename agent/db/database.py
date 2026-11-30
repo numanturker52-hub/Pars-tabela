@@ -216,10 +216,13 @@ class Database:
             return cur.rowcount > 0
 
     def due_tasks(self, now_iso: str) -> list[dict]:
+        # once gorevleri "YYYY-MM-DD HH:MM:SS", tick ise isoformat ("T") yazar;
+        # ham string karsilastirmasi ayni gun icinde yanlis due uretir.
         with self._connection() as c:
             rows = c.execute(
                 "SELECT * FROM scheduled_tasks "
-                "WHERE enabled=1 AND next_run_at IS NOT NULL AND next_run_at <= ? "
+                "WHERE enabled=1 AND next_run_at IS NOT NULL "
+                "AND REPLACE(next_run_at, 'T', ' ') <= REPLACE(?, 'T', ' ') "
                 "ORDER BY next_run_at ASC",
                 (now_iso,),
             ).fetchall()

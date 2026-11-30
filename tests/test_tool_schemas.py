@@ -1,11 +1,49 @@
-from agent.tool_schemas import TOOL_ARG_MODELS, TOOL_SCHEMAS, validate_tool_args
-from agent.tools.registry import TOOL_MAP
+from agent.tool_schemas import (
+    TOOL_ARG_MODELS,
+    TOOL_SCHEMAS,
+    ensure_control_schemas,
+    validate_tool_args,
+)
+from agent.tools.registry import SETTING_TOOLS, TOOL_MAP
 
 
 def test_schema_names_match_pydantic_models():
     schema_names = {s["function"]["name"] for s in TOOL_SCHEMAS}
     assert schema_names == set(TOOL_ARG_MODELS)
     assert set(TOOL_MAP).issubset(schema_names)
+    assert SETTING_TOOLS == {name for name in TOOL_MAP if name.endswith("_control")}
+
+
+def test_registered_control_without_model_validates(monkeypatch):
+    from agent.tools import registry
+
+    monkeypatch.setattr(
+        registry,
+        "SETTING_TOOLS",
+        SETTING_TOOLS | {"zz_only_map_control"},
+    )
+    args, err = validate_tool_args("zz_only_map_control", {"action": "on"})
+    assert err is None
+    assert args is not None
+    assert args["action"] == "on"
+
+
+def test_unmodeled_control_gets_radio_schema():
+    name = "zz_test_control"
+    assert name not in TOOL_ARG_MODELS
+    before = len(TOOL_SCHEMAS)
+    ensure_control_schemas(frozenset({name}))
+    try:
+        assert TOOL_ARG_MODELS[name].__name__ == "RadioToggleArgs"
+        assert len(TOOL_SCHEMAS) == before + 1
+        args, err = validate_tool_args(name, {"action": "off"})
+        assert err is None
+        assert args is not None
+        assert args["action"] == "off"
+    finally:
+        TOOL_ARG_MODELS.pop(name, None)
+        if TOOL_SCHEMAS and TOOL_SCHEMAS[-1]["function"]["name"] == name:
+            TOOL_SCHEMAS.pop()
 
 
 class TestWebSearchSchema:

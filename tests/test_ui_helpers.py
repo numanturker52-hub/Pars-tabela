@@ -125,7 +125,10 @@ def test_format_task_card():
 
 def test_schedule_created_hint():
     assert "otomatik" in schedule_created_hint({"scheduler_in_ui": True}).lower()
-    assert "daemon" in schedule_created_hint({"scheduler_in_ui": False})
+    assert "daemon" in schedule_created_hint({"scheduler_in_ui": False, "wake_pc_for_tasks": False})
+    hint = schedule_created_hint({"wake_pc_for_tasks": True})
+    assert "uyku" in hint.lower()
+    assert "kapali" in hint.lower() or "kapalı" in hint.lower()
 
 
 def test_allowed_roots_status_line():

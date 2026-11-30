@@ -33,12 +33,16 @@ PC Agent, Windows uzerinde calisan yerel bir otomasyon ajanidir. Kullanici talim
        │  5. TOOL_MAP fn     │
        └─────────┬───────────┘
                  ▼
-       ┌─────────────────────┐
-       │  tools/actions.py   │
-       │  tools/web.py       │
-       │  tools/screen.py    │  (vision: capture/OCR)
-       │  tools/desktop.py   │  (GUI: fare/klavye/pencere)
-       └─────────────────────┘
+       ┌──────────────────────────────────────────────┐
+       │  tools/actions.py   disa acilan yuz + _fail │
+       │  tools/files.py     yol islemleri            │
+       │  tools/session.py   kilit, ses, pano         │
+       │  tools/settings.py  kayit, SPI, aygit        │
+       │  tools/shell.py     kabuk, program, sistem   │
+       │  tools/radio.py     ortak ac/kapa yazicilari │
+       │  tools/web.py       tools/screen.py          │
+       │  tools/desktop.py   fare, klavye, pencere    │
+       └──────────────────────────────────────────────┘
 ```
 
 ## Talimat Akisi
@@ -59,6 +63,8 @@ Merkezi koordinator. `_tool_errors` ile gercek basari/hata takibi yapar; string 
 ### Arac semasi (`agent/tool_schemas.py`)
 
 LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `build_tool_schemas()`). `TOOL_MAP` calistirilabilir dosya/web/ekran/GUI araclari icerir. `screen_describe` gorsel model gerektirdiginden orchestrator'da ozel ele alinir (`Brain.describe_image`).
+
+Arac govdeleri `files`, `session`, `settings` ve `shell` icindedir. `actions` bu isimleri disari verir. Yamalanan yardimcilar (`run_powershell`, `_reg_dword`, okuyucu/yazici) cagri aninda `actions` uzerinden okunur; sozcuk tablolari `agent/act_words.py` icindedir. Cumle kaliplari `fallback.py` ve `toggle_match.py` icinde kalir.
 
 ### Ekrani gorme ve GUI otomasyonu
 
@@ -103,8 +109,8 @@ LLM function-calling JSON'u Pydantic modellerinden uretilir (`TOOL_SCHEMAS` = `b
 - `explorer_control` — gizli dosya / uzanti / masaustu simge / Win+V pano (HKCU Explorer+Clipboard). `pano gecmisi` ajan listesi, `masaustunu goster` Win+D kalir.
 - `accessibility_control` — anlatici/buyutec surec, yuksek kontrast, yapiskan tuslar (SPI) ve renk filtresi (HKCU ColorFiltering). `buyutec` uygulama, `yapiskan notlar` notlar kalir.
 - `taskbar_control` — otomatik gizle (`SHAppBarMessage`, Win11 `StuckRects3` yedek), widget dugmesi (`TaskbarDa`), arama kutusu (`SearchboxTaskbarMode`). `widgetler` Win+W, `gorev gorunumu` Win+Tab kalir. Renk filtresi kayit + Magnification invert. `volume_control` mute/unmute Core Audio (tus toggle degil).
-- `wifi_control` — `kes` profili koparir, `kapat` NetAdapter radyoyu keser (yonetici gerekebilir).
-- `display_control` — DisplaySwitch internal/clone/extend/external. `projeksiyon` Win+P kalir.
+- `wifi_control` — `kes` profili koparir, `kapat` NetAdapter radyoyu keser. Yazma izni yoksa `admin_required`.
+- `display_control` — `get` acik duzeni okur; yazma DisplaySwitch internal/clone/extend/external. `projeksiyon` Win+P kalir.
 - `touchpad_control` / `hotspot_control` / `powerplan_control` / `appearance_control` — pad, hotspot (HKLM), powercfg sema, seffaflik+animasyon. `pil tasarrufu` ve `fare ayarlari` ayri kalir.
 - `parse_direct` kontrol parserlari sirali tablo (`goster` list_dir oncesi).
 - `notification_control` / `idle_control` / `gamemode_control` / `snippingkey_control` — toast anahtari, ekran/uyku zaman asimi, oyun modu, Print Screen kesme. `bildirimler` Win+N, `ekrani kapat` anlik, `oyun cubugu` Win+G, `kesit al` Win+Shift+S kalir.

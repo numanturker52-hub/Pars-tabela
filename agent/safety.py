@@ -185,7 +185,42 @@ def classify_shell(command: str) -> RiskLevel:
     return RiskLevel.EXEC
 
 
+_READ_SETTING_VALUES = frozenset({"get", "status", "read", "durum"})
+
+
+def setting_tools() -> frozenset[str]:
+    """TOOL_MAP icinde adi _control ile biten araclar. Liste elle tutulmaz."""
+    from agent.tools.registry import SETTING_TOOLS
+
+    return SETTING_TOOLS
+
+
+def _is_setting_read(tool_name: str, args: dict) -> bool:
+    """Durum okuma onay istemez. action/mode/plan yoksa arac get varsayar."""
+    if tool_name not in setting_tools():
+        return False
+    for key in ("action", "mode", "plan"):
+        raw = args.get(key)
+        if raw is None or str(raw).strip() == "":
+            continue
+        val = str(raw).strip().lower()
+        if val in _READ_SETTING_VALUES:
+            return True
+        return False
+    if tool_name == "playback_control":
+        target = str(args.get("target") or "get").strip().lower()
+        return target in _READ_SETTING_VALUES
+    return True
+
+
 def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
+    if tool_name in setting_tools():
+        if _is_setting_read(tool_name, args or {}):
+            return SafetyDecision(True, False)
+        auto = bool(cfg.get("auto_confirm_exec") or cfg.get("_scheduled_auto_confirm"))
+        reason = "Sistem ayari (eller serbest)" if cfg.get("hands_free") else "Sistem ayari"
+        return SafetyDecision(True, not auto, reason)
+
     if tool_name in (
         "read_file",
         "list_dir",
@@ -213,42 +248,6 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
         "lock_workstation",
         "battery_status",
         "wifi_status",
-        "wifi_control",
-        "bluetooth_control",
-        "nightlight_control",
-        "focus_control",
-        "privacy_control",
-        "battery_saver_control",
-        "nearby_share_control",
-        "airplane_control",
-        "explorer_control",
-        "accessibility_control",
-        "taskbar_control",
-        "display_control",
-        "playback_control",
-        "touchpad_control",
-        "hotspot_control",
-        "powerplan_control",
-        "appearance_control",
-        "notification_control",
-        "idle_control",
-        "gamemode_control",
-        "snippingkey_control",
-        "storage_sense_control",
-        "rotation_control",
-        "metered_control",
-        "snap_control",
-        "clockseconds_control",
-        "touchscreen_control",
-        "capture_control",
-        "mouseacc_control",
-        "pointerfx_control",
-        "autoplay_control",
-        "mono_control",
-        "volume_control",
-        "media_control",
-        "brightness_control",
-        "theme_control",
         "copy_path_clipboard",
         "monitor_off",
         "file_info",
@@ -273,7 +272,6 @@ def check_tool(tool_name: str, args: dict, cfg: dict) -> SafetyDecision:
     ):
         auto = cfg.get("auto_confirm_gui", False) or cfg.get("auto_confirm_exec", False)
         auto = auto or cfg.get("_scheduled_auto_confirm", False)
-        auto = auto or cfg.get("hands_free", False)
         return SafetyDecision(True, not auto, "GUI otomasyon islemi (fare/klavye/pencere)")
 
     if tool_name in (

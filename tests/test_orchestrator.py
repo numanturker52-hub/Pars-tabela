@@ -123,9 +123,117 @@ def test_ollama_status_command(_mock, agent):
     assert "Ollama OK" in result
 
 
+@patch("agent.orchestrator.model_identity_reply", return_value="Kullandigim dil modeli: llama3.2:3b")
+def test_model_identity_command(_mock, agent):
+    result = agent.run("hangi dil modelini kullaniyorsun")
+    assert "llama3.2:3b" in result
+    _mock.assert_called_once()
+
+
 def test_schedule_list_command(agent):
     result = agent.run("gorevler")
     assert "gorev" in result.lower() or "Zamanlanmis" in result
+
+
+def test_web_query_natural_order_runs_research(agent, monkeypatch):
+    seen: list[tuple[str, dict]] = []
+
+    def fake(name, args, silent=False):
+        seen.append((name, args))
+        return {
+            "ok": True,
+            "query": args.get("query"),
+            "results": [{"title": "X", "url": "https://x", "snippet": "s"}],
+        }
+
+    monkeypatch.setattr(agent, "_execute_tool", fake)
+    out = agent.run("-internette dolma kalem ara")
+    assert seen and seen[0][0] == "web_research"
+    assert seen[0][1]["query"] == "dolma kalem"
+    assert "indir" not in out.lower()
+
+
+def test_saat_without_planla_schedules(agent):
+    out = agent.run("saat 10:00 da sistem bilgisi")
+    assert "planlandi" in out.lower() or "Gorev" in out
+    tasks = agent.db.list_tasks()
+    assert tasks
+    assert "sistem bilgisi" in tasks[0]["instruction"].lower()
+    assert tasks[0]["schedule_type"] == "once"
+
+
+def test_clock_prefixed_chrome_schedules(agent):
+    out = agent.run("13:35 de google chrome aç")
+    assert "planlandi" in out.lower() or "Gorev" in out
+    tasks = agent.db.list_tasks()
+    assert tasks
+    assert "chrome" in tasks[0]["instruction"].lower()
+    assert tasks[0]["schedule_type"] == "once"
+
+
+def test_why_not_opened_retries_chrome(agent, monkeypatch):
+    agent._last_action = {
+        "instruction": "13:15 te Google Chrome aç",
+        "tools": [("open_app", {"target": "13:15 te  Google Chrome"})],
+        "success": True,
+        "error": None,
+    }
+    seen: list[tuple[str, dict]] = []
+
+    def fake(name, args, silent=False):
+        seen.append((name, args))
+        return {"ok": True, "opened": "chrome.exe"}
+
+    monkeypatch.setattr(agent, "_execute_tool", fake)
+    out = agent.run("neden açılmadı")
+    assert "ozdemir" not in out.lower()
+    assert "hedef" in out.lower() or "program" in out.lower()
+    assert seen and seen[0][0] == "open_app"
+    assert "chrome" in str(seen[0][1].get("target", "")).lower()
+
+
+def test_incomplete_schedule_asks_for_body(agent):
+    out = agent.run("saat 10:00 bir gorev verecegim")
+    assert "ornek" in out.lower()
+    assert "10:00" in out
+    assert agent.db.list_tasks() == []
+    assert agent._pending_schedule is not None
+    assert agent._pending_schedule["hour"] == 10
+
+
+def test_pending_schedule_attaches_next_instruction(agent):
+    ask = agent.run("saat 10:00 bir gorev verecegim")
+    assert "anladim" in ask.lower()
+    out = agent.run("PAS klasorunu ac")
+    assert "planlandi" in out.lower() or "Gorev" in out
+    tasks = agent.db.list_tasks()
+    assert tasks
+    assert "pas" in tasks[0]["instruction"].lower()
+    assert agent._pending_schedule is None
+
+
+def test_pending_schedule_cancel(agent):
+    agent.run("saat 10:00 bir gorev verecegim")
+    out = agent.run("iptal")
+    assert "iptal" in out.lower()
+    assert agent._pending_schedule is None
+    assert agent.db.list_tasks() == []
+
+
+def test_fuzzy_scheduled_ready_lists(agent):
+    out = agent.run("zamnalanmis gorev hazir mi")
+    assert "gorev" in out.lower() or "Zamanlanmis" in out
+
+
+def test_why_not_scheduled_explains(agent):
+    out = agent.run("neden zimmetli degil")
+    assert "zamanlanmis" in out.lower() or "gorev" in out.lower()
+    assert "ornek" in out.lower()
+
+
+def test_welcome_replay(agent):
+    out = agent.run("karsilama mesajini takrar calistir")
+    assert "Dosya" in out or "Yapabileceklerim" in out
 
 
 def test_watch_folder_tool_flow(agent, tmp_path):
@@ -227,6 +335,19 @@ def test_analysis_readonly_allows_list(agent):
     agent._analysis_readonly = True
     result = agent._execute_tool("list_dir", {"path": "."})
     assert result.get("error_code") != "analysis_readonly"
+
+
+def test_analysis_readonly_blocks_gui_and_watch(agent):
+    agent._analysis_readonly = True
+    click = agent._execute_tool("mouse_click", {})
+    assert click.get("error_code") == "analysis_readonly"
+    typed = agent._execute_tool("type_text", {"text": "merhaba"})
+    assert typed.get("error_code") == "analysis_readonly"
+    watch = agent._execute_tool(
+        "watch_folder",
+        {"path": ".", "instruction": "listele {path}"},
+    )
+    assert watch.get("error_code") == "analysis_readonly"
 
 
 def test_analysis_readonly_detector(agent):

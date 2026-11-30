@@ -4,6 +4,22 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from agent.act_words import (
+    _A11Y_SCHEMA,
+    _BRIGHT_ACT,
+    _EXPL_SCHEMA,
+    _IDLE_SCHEMA,
+    _MEDIA_ACT,
+    _PLAYBACK_ACT,
+    _PRIV_SCHEMA,
+    _RADIO_SCHEMA,
+    _TASK_SCHEMA,
+    _THEME_SCHEMA,
+    _VOLUME_ACT,
+    _WIFI_ACT,
+    take,
+)
+
 
 def _coerce_int(v: Any, default: int) -> int:
     if v is None:
@@ -56,14 +72,7 @@ class VolumeArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "mute").strip().lower()
-        if s in {"kapat", "kes", "sustur", "off", "sessiz"}:
-            return "mute"
-        if s in {"ac", "aç", "on"}:
-            return "unmute"
-        if s in {"durum", "status", "read"}:
-            return "get"
-        return s
+        return take(v, _VOLUME_ACT, default="mute")
 
     @field_validator("steps", mode="before")
     @classmethod
@@ -77,10 +86,7 @@ class MediaArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "play").strip().lower()
-        if s in {"pause", "toggle"}:
-            return "play"
-        return s
+        return take(v, _MEDIA_ACT, default="play")
 
 
 class BrightnessArgs(_StrictModel):
@@ -90,10 +96,7 @@ class BrightnessArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read"}:
-            return "get"
-        return s
+        return take(v, _BRIGHT_ACT, default="get")
 
     @field_validator("percent", mode="before")
     @classmethod
@@ -107,14 +110,7 @@ class ThemeArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read"}:
-            return "get"
-        if s in {"karanlik", "night"}:
-            return "dark"
-        if s == "aydinlik":
-            return "light"
-        return s
+        return take(v, _THEME_SCHEMA, default="get")
 
 
 class WifiControlArgs(_StrictModel):
@@ -124,16 +120,7 @@ class WifiControlArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "disconnect").strip().lower()
-        if s in {"kes", "disconnect"}:
-            return "disconnect"
-        if s in {"kapat", "off", "disable"}:
-            return "off"
-        if s in {"baglan", "connect"}:
-            return "connect"
-        if s in {"ac", "aç", "on", "enable"}:
-            return "on"
-        return s
+        return take(v, _WIFI_ACT, default="disconnect")
 
 
 class RadioToggleArgs(_StrictModel):
@@ -142,14 +129,7 @@ class RadioToggleArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "enable", "baglan", "connect", "dnd"}:
-            return "on"
-        if s in {"kapat", "disable", "kes", "disconnect"}:
-            return "off"
-        return s
+        return take(v, _RADIO_SCHEMA, default="get")
 
 
 class PrivacyArgs(_StrictModel):
@@ -171,14 +151,7 @@ class PrivacyArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "enable", "allow", "izin"}:
-            return "on"
-        if s in {"kapat", "disable", "deny", "kes"}:
-            return "off"
-        return s
+        return take(v, _PRIV_SCHEMA, default="get")
 
 
 class ExplorerArgs(_StrictModel):
@@ -273,14 +246,7 @@ class ExplorerArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "enable", "goster", "göster", "show"}:
-            return "on"
-        if s in {"kapat", "disable", "gizle", "hide"}:
-            return "off"
-        return s
+        return take(v, _EXPL_SCHEMA, default="get")
 
 
 class AccessArgs(_StrictModel):
@@ -336,14 +302,7 @@ class AccessArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "enable", "goster", "göster"}:
-            return "on"
-        if s in {"kapat", "disable", "durdur", "gizle"}:
-            return "off"
-        return s
+        return take(v, _A11Y_SCHEMA, default="get")
 
 
 class TaskbarArgs(_StrictModel):
@@ -396,22 +355,11 @@ class TaskbarArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "enable", "goster", "göster"}:
-            return "on"
-        if s in {"kapat", "disable", "gizle", "hide"}:
-            return "off"
-        if s in {"sola", "sol", "left"}:
-            return "left"
-        if s in {"orta", "ortala", "center"}:
-            return "center"
-        return s
+        return take(v, _TASK_SCHEMA, default="get")
 
 
 class DisplayArgs(_StrictModel):
-    mode: Literal["internal", "clone", "extend", "external"] = "extend"
+    mode: Literal["internal", "clone", "extend", "external", "get"] = "extend"
 
     @field_validator("mode", mode="before")
     @classmethod
@@ -425,6 +373,8 @@ class DisplayArgs(_StrictModel):
             return "extend"
         if s in {"ikinci", "external", "projektor", "projektör"}:
             return "external"
+        if s in {"durum", "status", "read", "get"}:
+            return "get"
         return s
 
 
@@ -434,14 +384,7 @@ class PlaybackArgs(_StrictModel):
     @field_validator("target", mode="before")
     @classmethod
     def _target(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"hoparlor", "hoparlör", "speaker", "speakers"}:
-            return "speaker"
-        if s in {"kulaklik", "kulaklık", "headphone", "headset"}:
-            return "headphone"
-        if s in {"durum", "status"}:
-            return "get"
-        return s
+        return take(v, _PLAYBACK_ACT, default="get")
 
 
 class PowerPlanArgs(_StrictModel):
@@ -545,14 +488,7 @@ class AppearanceArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "aç", "enable"}:
-            return "on"
-        if s in {"kapat", "disable"}:
-            return "off"
-        return s
+        return take(v, radio=True, default="get")
 
 
 class PointerFxArgs(_StrictModel):
@@ -596,14 +532,7 @@ class PointerFxArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"ac", "aç", "enable"}:
-            return "on"
-        if s in {"kapat", "disable"}:
-            return "off"
-        return s
+        return take(v, radio=True, default="get")
 
 
 class IdleArgs(_StrictModel):
@@ -623,14 +552,7 @@ class IdleArgs(_StrictModel):
     @field_validator("action", mode="before")
     @classmethod
     def _action(cls, v: Any) -> str:
-        s = str(v or "get").strip().lower()
-        if s in {"status", "read", "durum"}:
-            return "get"
-        if s in {"never", "on", "ac", "aç", "none", "0"}:
-            return "never"
-        if s in {"default", "off", "kapat", "timed"}:
-            return "default"
-        return s
+        return take(v, _IDLE_SCHEMA, default="get")
 
 
 class DeletePathArgs(_StrictModel):
@@ -679,6 +601,7 @@ class SearchFilesArgs(_StrictModel):
 class ShellArgs(_StrictModel):
     command: str
     timeout: int = Field(default=120, ge=5, le=600)
+    cwd: str = ""
 
     @field_validator("timeout", mode="before")
     @classmethod
@@ -1197,14 +1120,14 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "brightness_control": "Ekran parlakligi: up / down / set / get",
     "theme_control": "Windows temasi: dark / light / toggle / get",
     "wifi_status": "Wi-Fi baglanti durumu",
-    "wifi_control": "Wi-Fi: disconnect / connect / on / off (radyo)",
-    "bluetooth_control": "Bluetooth: on / off / toggle / get",
+    "wifi_control": "Wi-Fi: disconnect / connect / on / off (radyo yazma yonetici ister)",
+    "bluetooth_control": "Bluetooth: on / off / toggle / get (yazma yonetici ister)",
     "nightlight_control": "Gece isigi: on / off / toggle / get",
     "focus_control": "Rahatsiz etme (toast kapat): on / off / toggle / get",
     "privacy_control": "Kamera/mikrofon/konum izni: target + on / off / toggle / get",
     "battery_saver_control": "Pil tasarrufu: on / off / toggle / get",
     "nearby_share_control": "Yakindan paylas: on / off / toggle / get",
-    "airplane_control": "Ucak modu: on / off / toggle / get (yonetici gerekebilir)",
+    "airplane_control": "Ucak modu: on / off / toggle / get (yazma yonetici ister)",
     "explorer_control": (
         "Gezgin: hidden/extensions/desktop/clipboard/compact/preview/"
         "checkbox/launch/frequent/navexpand/allfolders/emptydrives/"
@@ -1219,10 +1142,10 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
         "Gorev cubugu: autohide/widgets/search/taskview/combine/align/"
         "endtask/copilot/touchkb/pen/chat/tbanim"
     ),
-    "display_control": "Ekran: internal / clone / extend / external (DisplaySwitch)",
+    "display_control": "Ekran: internal / clone / extend / external / get (DisplaySwitch)",
     "playback_control": "Varsayilan oynatma: speaker / headphone / get",
-    "touchpad_control": "Dokunmatik pad: on / off / toggle / get",
-    "hotspot_control": "Mobil hotspot: on / off / toggle / get (yonetici)",
+    "touchpad_control": "Dokunmatik pad: on / off / toggle / get (yazma yonetici ister)",
+    "hotspot_control": "Mobil hotspot: on / off / toggle / get (yazma yonetici ister)",
     "powerplan_control": "Guc plani: balanced / saver / high / get",
     "appearance_control": (
         "Seffaflik / animasyon / kaydirma / sallama / peek / baslik / "
@@ -1236,10 +1159,12 @@ TOOL_DESCRIPTIONS: dict[str, str] = {
     "snippingkey_control": "Print Screen kesme araci: on / off / toggle / get",
     "storage_sense_control": "Depolama algisi: on / off / toggle / get",
     "rotation_control": "Dondurme kilidi: on / off / toggle / get",
-    "metered_control": "Wi-Fi kota (olculu baglanti): on / off / toggle / get",
+    "metered_control": (
+        "Wi-Fi kota (olculu baglanti): on / off / toggle / get (yazma yonetici ister)"
+    ),
     "snap_control": "Pencere yapistirma: on / off / toggle / get",
     "clockseconds_control": "Saatte saniye: on / off / toggle / get",
-    "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get",
+    "touchscreen_control": "Dokunmatik ekran: on / off / toggle / get (yazma yonetici ister)",
     "capture_control": "Oyun kaydi (Game DVR): on / off / toggle / get",
     "mouseacc_control": "Fare ivmesi: on / off / toggle / get",
     "pointerfx_control": (
@@ -1374,29 +1299,49 @@ def _openai_parameters(model_cls: type[BaseModel], required: list[str] | None) -
     return out
 
 
+def _schema_entry(name: str, model_cls: type[BaseModel]) -> dict[str, Any]:
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": TOOL_DESCRIPTIONS.get(name, name),
+            "parameters": _openai_parameters(model_cls, TOOL_REQUIRED.get(name)),
+        },
+    }
+
+
 def build_tool_schemas() -> list[dict[str, Any]]:
     """Pydantic modellerinden Ollama/OpenAI function schemas."""
-    built: list[dict[str, Any]] = []
-    for name, model_cls in TOOL_ARG_MODELS.items():
-        built.append(
-            {
-                "type": "function",
-                "function": {
-                    "name": name,
-                    "description": TOOL_DESCRIPTIONS.get(name, name),
-                    "parameters": _openai_parameters(model_cls, TOOL_REQUIRED.get(name)),
-                },
-            }
-        )
-    return built
+    return [_schema_entry(name, model_cls) for name, model_cls in TOOL_ARG_MODELS.items()]
+
+
+def ensure_control_schemas(names: frozenset[str]) -> None:
+    """TOOL_MAP'teki *_control araci modeli yoksa RadioToggleArgs ile eklenir."""
+    for name in sorted(names):
+        if name in TOOL_ARG_MODELS:
+            continue
+        TOOL_ARG_MODELS[name] = RadioToggleArgs
+        TOOL_SCHEMAS.append(_schema_entry(name, RadioToggleArgs))
 
 
 TOOL_SCHEMAS: list[dict[str, Any]] = build_tool_schemas()
 
 
+def arg_model_for(tool_name: str) -> type[BaseModel] | None:
+    """Acik model once gelir. Kayitli *_control model yazilmamissa radyo semasi."""
+    model_cls = TOOL_ARG_MODELS.get(tool_name)
+    if model_cls is not None:
+        return model_cls
+    from agent.tools.registry import SETTING_TOOLS
+
+    if tool_name in SETTING_TOOLS:
+        return RadioToggleArgs
+    return None
+
+
 def validate_tool_args(tool_name: str, args: dict) -> tuple[dict | None, str | None]:
     """LLM argumanlarini Pydantic ile dogrular ve normalize eder."""
-    model_cls = TOOL_ARG_MODELS.get(tool_name)
+    model_cls = arg_model_for(tool_name)
     if model_cls is None:
         return None, f"Bilinmeyen arac: {tool_name}"
     try:

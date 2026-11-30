@@ -3,6 +3,12 @@ from __future__ import annotations
 import re
 from datetime import datetime, timedelta
 
+from agent.fallback import normalize_instruction
+
+# ASCII + Turkce tipografik kesme: 10:00'da / 10:00’da
+_APOS = r"[''`´\u2018\u2019]"
+_DA_DE = rf"{_APOS}?(?:d[ae]|t[ae])"
+
 
 def _parse_time(h: str, m: str) -> tuple[int, int]:
     return int(h), int(m)
@@ -11,6 +17,44 @@ def _parse_time(h: str, m: str) -> tuple[int, int]:
 def _at_on(base: datetime, hour: int, minute: int) -> datetime:
     """Verilen referans gununde saat/dakika uretir (datetime.now kullanmaz)."""
     return base.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
+
+def _next_clock(clock: datetime, hour: int, minute: int) -> datetime:
+    """Bugun bu saat gecmediyse bugun, gectiyse yarin."""
+    dt = _at_on(clock, hour, minute)
+    if dt <= clock:
+        dt += timedelta(days=1)
+    return dt
+
+
+def _once_at(clock: datetime, hour: int, minute: int, instruction: str) -> dict | None:
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return None
+    dt = _next_clock(clock, hour, minute)
+    return {
+        "schedule_type": "once",
+        "schedule_value": dt.strftime("%Y-%m-%d %H:%M:%S"),
+        "instruction": instruction,
+    }
+
+
+def _daily_at(hour: int, minute: int, instruction: str) -> dict | None:
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return None
+    return {
+        "schedule_type": "daily",
+        "schedule_value": f"{hour:02d}:{minute:02d}",
+        "instruction": instruction,
+    }
+
+
+def _ask_body(hour: int, minute: int, repeat: str = "once") -> dict:
+    return {
+        "action": "ask_schedule_body",
+        "hour": hour,
+        "minute": minute,
+        "repeat": repeat,
+    }
 
 
 def compute_next_run(
@@ -29,9 +73,10 @@ def compute_next_run(
     sv = schedule_value.strip()
 
     if st == "once":
+        sv_norm = sv.replace("T", " ", 1)
         for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
             try:
-                dt = datetime.strptime(sv, fmt)
+                dt = datetime.strptime(sv_norm, fmt)
                 return dt if dt > base else None
             except ValueError:
                 continue
@@ -139,50 +184,73 @@ def build_reminder(
     }
 
 
+def complete_pending_schedule(
+    pending: dict,
+    body: str,
+    now: datetime | None = None,
+) -> dict | None:
+    """ask_schedule_body sonrasindaki komutu kayitli saatle birlestirir."""
+    text = (body or "").strip()
+    if not text or pending.get("hour") is None:
+        return None
+    try:
+        hh = int(pending["hour"])
+        mm = int(pending.get("minute") or 0)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    clock = now or datetime.now()
+    if (pending.get("repeat") or "once") == "daily":
+        return _daily_at(hh, mm, text)
+    return _once_at(clock, hh, mm, text)
+
+
 def parse_schedule_instruction(text: str, now: datetime | None = None) -> dict | None:
     """Turkce zamanlama talimatini SQL gorev kaydina cevirir."""
-    t = text.strip()
+    t = normalize_instruction(text)
     low = t.lower()
     clock = now or datetime.now()
 
     # planla her gun 08:30 listele C:\Users
     m = re.match(
-        r"(?i)(?:planla|zamanla|zamanlı|zamanli)\s+"
-        r"(?:her\s*g[üu]n|hergun)\s+"
-        r"(?:saat\s+)?(\d{1,2})[:.](\d{2})\s*"
-        r"(?:['']?[d]e|['']?da)?\s*(.+)",
+        rf"(?i)(?:planla|zamanla|zamanlı|zamanli)\s+"
+        rf"(?:her\s*g[üu]n|hergun)\s+"
+        rf"(?:saat\s+)?(\d{{1,2}})[:.](\d{{2}})\s*"
+        rf"(?:{_DA_DE})?\s*(.*)$",
         t,
     )
     if m:
-        hh, mm, instr = m.group(1), m.group(2), m.group(3).strip()
-        return {
-            "schedule_type": "daily",
-            "schedule_value": f"{int(hh):02d}:{mm}",
-            "instruction": instr,
-        }
+        hh, mm, instr = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+        if not instr:
+            return _ask_body(hh, mm, "daily")
+        return _daily_at(hh, mm, instr)
 
-    # planla saat 18:00'de ...
+    # her gun 08:00 … — planla oneki olmadan
     m = re.match(
-        r"(?i)(?:planla|zamanla)\s+"
-        r"(?:saat\s+)?(\d{1,2})[:.](\d{2})\s*"
-        r"(?:['']?[d]e|['']?da)\s*(.+)",
+        rf"(?i)^(?:her\s*g[üu]n|hergun)\s+"
+        rf"(?:saat\s+)?(\d{{1,2}})[:.](\d{{2}})\s*"
+        rf"(?:{_DA_DE})?\s*(.*)$",
         t,
     )
     if m:
-        hh, mm, instr = m.group(1), m.group(2), m.group(3).strip()
-        nxt = compute_next_run("daily", f"{int(hh):02d}:{mm}", after=clock)
-        stype = "once" if nxt and nxt.date() > clock.date() else "daily"
-        if stype == "once" and nxt:
-            return {
-                "schedule_type": "once",
-                "schedule_value": nxt.strftime("%Y-%m-%d %H:%M:%S"),
-                "instruction": instr,
-            }
-        return {
-            "schedule_type": "daily",
-            "schedule_value": f"{int(hh):02d}:{mm}",
-            "instruction": instr,
-        }
+        hh, mm, instr = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+        if not instr:
+            return _ask_body(hh, mm, "daily")
+        return _daily_at(hh, mm, instr)
+
+    # planla saat 18:00'de ... / planla 10:00 da ... — tek sefer (sonraki olusum)
+    m = re.match(
+        rf"(?i)(?:planla|zamanla)\s+"
+        rf"(?:saat\s+)?(\d{{1,2}})[:.](\d{{2}})\s*"
+        rf"(?:{_DA_DE})?\s*(.*)$",
+        t,
+    )
+    if m:
+        hh, mm, instr = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+        if not instr:
+            return _ask_body(hh, mm, "once")
+        return _once_at(clock, hh, mm, instr)
 
     # planla yarin 14:30 ...
     m = re.match(
@@ -191,10 +259,10 @@ def parse_schedule_instruction(text: str, now: datetime | None = None) -> dict |
         t,
     )
     if m:
-        hh, mm, instr = int(m.group(1)), m.group(2), m.group(3).strip()
+        hh, mm, instr = int(m.group(1)), int(m.group(2)), m.group(3).strip()
         dt = (clock + timedelta(days=1)).replace(
             hour=hh,
-            minute=int(mm),
+            minute=mm,
             second=0,
             microsecond=0,
         )
@@ -216,8 +284,8 @@ def parse_schedule_instruction(text: str, now: datetime | None = None) -> dict |
 
     # hatirlat 18:30 ...
     m = re.match(
-        r"(?i)^(?:hatirlat|hatırlat)\s+(?:saat\s+)?(\d{1,2})[:.](\d{2})\s*"
-        r"(?:['']?[d]e)?\s+(.+)$",
+        rf"(?i)^(?:hatirlat|hatırlat)\s+(?:saat\s+)?(\d{{1,2}})[:.](\d{{2}})\s*"
+        rf"(?:{_DA_DE})?\s+(.+)$",
         t,
     )
     if m:
@@ -309,10 +377,10 @@ def parse_schedule_instruction(text: str, now: datetime | None = None) -> dict |
         }
         day_raw = m.group(1).lower().replace("ş", "s").replace("ı", "i").replace("ç", "c")
         dow = day_tr.get(day_raw, day_raw[:3])
-        hh, mm, instr = m.group(2), m.group(3), m.group(4).strip()
+        hh_s, mm_s, instr = m.group(2), m.group(3), m.group(4).strip()
         return {
             "schedule_type": "weekly",
-            "schedule_value": f"{dow},{int(hh):02d}:{mm}",
+            "schedule_value": f"{dow},{int(hh_s):02d}:{mm_s}",
             "instruction": instr,
         }
 
@@ -323,8 +391,56 @@ def parse_schedule_instruction(text: str, now: datetime | None = None) -> dict |
         "planlar",
         "tasks",
         "gorevler listele",
+    ) or (
+        re.search(
+            r"(?i)(zamanlanm|zamnalanm|zimmetl)\w*\s+g[oö]rev",
+            t,
+        )
+        and re.search(r"(?i)(h?gaz[iı]r|haz[iı]r|liste|var\s*m[iı]|neler)", t)
+        and not re.search(r"(?i)(iptal|durdur|sil|baslat|aktif)", t)
     ):
         return {"action": "list_tasks"}
+
+    m = re.search(
+        rf"(?i)(?:her\s*g[üu]n\s+)?saat\s*(\d{{1,2}})[:.](\d{{2}}).{{0,40}}g[oö]rev\s+verece",
+        t,
+    )
+    if m:
+        repeat = "daily" if re.search(r"(?i)her\s*g[üu]n", t) else "once"
+        return _ask_body(int(m.group(1)), int(m.group(2)), repeat)
+
+    if re.search(
+        r"(?i)(neden|ni[cç]in|niye).{0,30}(zimmet|zamanl[iı]|planlan)",
+        t,
+    ):
+        return {"action": "explain_schedule"}
+
+    # saat 10:00'da … / saat10:00 da … — planla oneki olmadan, tek sefer
+    m = re.match(
+        rf"(?i)^(?:(?:planla|zamanla)\s+)?"
+        rf"saat\s*(\d{{1,2}})[:.](\d{{2}})\s*"
+        rf"(?:{_DA_DE})\s+"
+        rf"(?!(?:bir\s+)?g[oö]rev\s+verece)"
+        rf"(.+)$",
+        t,
+    )
+    if m:
+        hh, mm, instr = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+        if instr:
+            return _once_at(clock, hh, mm, instr)
+
+    # 13:35 de google chrome ac — "saat" / "planla" olmadan tek sefer
+    m = re.match(
+        rf"(?i)^(\d{{1,2}})[:.](\d{{2}})\s*"
+        rf"(?:{_DA_DE})\s+"
+        rf"(?!(?:bir\s+)?g[oö]rev\s+verece)"
+        rf"(.+)$",
+        t,
+    )
+    if m:
+        hh, mm, instr = int(m.group(1)), int(m.group(2)), m.group(3).strip()
+        if instr:
+            return _once_at(clock, hh, mm, instr)
 
     m = re.match(r"(?i)(?:gorev iptal|iptal gorev|görev iptal|task cancel)\s+#?(\d+)", t)
     if m:

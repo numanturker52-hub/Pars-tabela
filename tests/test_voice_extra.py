@@ -117,29 +117,40 @@ def test_speak_sync_empty():
 
 
 def test_speak_without_pyttsx3():
-    import builtins
+    from agent.voice import reset_tts_cache
 
-    real_import = builtins.__import__
-
-    def fake_import(name, *args, **kwargs):
-        if name == "pyttsx3":
-            raise ImportError("missing")
-        return real_import(name, *args, **kwargs)
-
-    with patch("builtins.__import__", side_effect=fake_import):
+    reset_tts_cache()
+    with (
+        patch("agent.voice.onecore_turkish_available", return_value=False),
+        patch("agent.voice.pick_tts_voice", return_value=None),
+    ):
         r = speak("merhaba")
     assert r["ok"] is False
-    assert "pyttsx3" in r["error"]
+    assert "TTS" in r["error"] or "Turkce" in r["error"] or "pyttsx3" in r["error"]
 
 
+@patch("agent.voice.tts_available", return_value=True)
 @patch("agent.voice._tts_lock")
-def test_speak_starts_thread(_lock):
+def test_speak_starts_thread(_lock, _tts):
     with patch("threading.Thread") as mock_thread:
         mock_thread.return_value = MagicMock()
-        with patch.dict("sys.modules", {"pyttsx3": MagicMock()}):
-            r = speak("merhaba")
+        r = speak("merhaba")
         assert r["ok"] is True
         mock_thread.assert_called_once()
+
+
+def test_speak_sync_silent_without_turkish_voice():
+    from agent.voice import reset_tts_cache, speak_sync
+
+    reset_tts_cache()
+    with (
+        patch("agent.voice.onecore_turkish_available", return_value=True),
+        patch("agent.voice.tts_available", return_value=True),
+        patch("agent.voice._tts_say", return_value=False),
+    ):
+        r = speak_sync("merhaba")
+    assert r["ok"] is False
+    assert "Turkce" in r["error"] or "TTS" in r["error"]
 
 
 def test_listen_without_speech_recognition(cfg):

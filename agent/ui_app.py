@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
 import customtkinter as ctk
 
 from agent.brain import ollama_available, ollama_models
-from agent.config import load_config, save_user_flags
+from agent.config import hands_free_active, load_config, save_user_flags
 from agent.handsfree import (
     extract_command,
     parse_confirm_speech,
@@ -29,7 +29,7 @@ from agent.ollama_lifecycle import end_managed
 from agent.orchestrator import AgentOrchestrator
 from agent.safety import set_confirm_hook
 from agent.startup import disable_startup, enable_startup, ensure_ui_startup, startup_status
-from agent.ui_confirm import ConfirmBridge
+from agent.ui_confirm import ConfirmBridge, try_typed_confirm
 from agent.ui_helpers import (
     format_task_card,
     format_tool_progress,
@@ -82,7 +82,7 @@ class PCAgentApp(ctk.CTk):
         self._busy = False
         self._listening = False
         self._voice_reply = bool(self.cfg.get("voice_reply", False))
-        self._hands_free = bool(self.cfg.get("hands_free", True))
+        self._hands_free = hands_free_active(self.cfg, stt_ok=stt_available(self.cfg))
         self._hf_hold = False
         self._hf_paused = False
         self._hf_primed = False
@@ -93,8 +93,6 @@ class PCAgentApp(ctk.CTk):
         self._force_quit = False
         self._confirm = ConfirmBridge()
         self._system_panel = None
-        if stt_available(self.cfg):
-            self._hands_free = True
 
         set_confirm_hook(self._thread_safe_confirm)
         self._build_ui()
@@ -108,35 +106,78 @@ class PCAgentApp(ctk.CTk):
     # ── Onay (GUI thread) ─────────────────────────────────────
 
     def _thread_safe_confirm(self, description: str) -> bool:
-        if self._hands_free and stt_available(self.cfg):
-            return self._voice_confirm(description)
+        """Ses, yazi (evet/hayir) veya dialog — hangisi once gelirse."""
         self._confirm.begin()
-        self.after(0, lambda: self._show_confirm_dialog(description))
-        return self._confirm.wait()
+        self.after(0, lambda: self._arm_confirm_ui(description))
+        if self._hands_free and stt_available(self.cfg):
+            threading.Thread(
+                target=self._voice_confirm_listen,
+                args=(description,),
+                daemon=True,
+            ).start()
+        result = self._confirm.wait()
+        self.after(0, self._disarm_confirm_ui)
+        return result
 
-    def _voice_confirm(self, description: str) -> bool:
-        speak_sync(f"Onay gerekli. {description}. Evet veya hayır deyin.")
+    def _arm_confirm_ui(self, description: str) -> None:
+        self._add_message(
+            "agent",
+            f"Onay gerekli: {description}\n"
+            "Yazın: evet / hayır  —  veya sesle söyleyin  —  veya pencereden seçin.",
+        )
+        self.btn_send.configure(state="normal", text="Onayla")
+        self.lbl_status.configure(text="Onay bekleniyor — evet / hayır")
+        self._show_confirm_dialog(description)
+
+    def _disarm_confirm_ui(self) -> None:
+        dlg = getattr(self, "_confirm_dlg", None)
+        if dlg is not None:
+            try:
+                dlg.protocol("WM_DELETE_WINDOW", lambda: None)
+                dlg.destroy()
+            except Exception:
+                pass
+            self._confirm_dlg = None
+        if self._busy:
+            self.btn_send.configure(state="disabled", text="...")
+        else:
+            self.btn_send.configure(state="normal", text="Gönder")
+
+    def _voice_confirm_listen(self, description: str) -> None:
+        speak_sync(f"Onay gerekli. {description}. Evet veya hayır deyin, ya da yazın.")
         lang = self.cfg.get("voice_lang", "tr-TR")
         for _ in range(2):
+            if not self._confirm.is_pending():
+                return
             res = listen(timeout=10, phrase_limit=4, language=lang, cfg=self.cfg)
+            if not self._confirm.is_pending():
+                return
             ans = parse_confirm_speech((res or {}).get("text") or "")
             if ans is True:
-                speak_sync("Tamam.")
-                return True
+                if self._confirm.complete(True):
+                    speak_sync("Tamam.")
+                return
             if ans is False:
-                speak_sync("İptal.")
-                return False
-            speak_sync("Evet veya hayır deyin.")
-        speak_sync("Yanıt alınamadı, iptal.")
-        return False
+                if self._confirm.complete(False):
+                    speak_sync("İptal.")
+                return
+            speak_sync("Evet veya hayır deyin, ya da yazın.")
+        if self._confirm.is_pending():
+            self.after(
+                0,
+                lambda: self._add_message(
+                    "agent",
+                    "Ses alınamadı. Onay için yazın: evet veya hayır",
+                ),
+            )
 
     def _show_confirm_dialog(self, description: str) -> None:
         dlg = ctk.CTkToplevel(self)
+        self._confirm_dlg = dlg
         dlg.title("Onay Gerekli")
-        dlg.geometry("460x220")
+        dlg.geometry("460x280")
         dlg.configure(fg_color=COLORS["surface"])
         dlg.transient(self)
-        dlg.grab_set()
 
         ctk.CTkLabel(
             dlg,
@@ -153,17 +194,42 @@ class PCAgentApp(ctk.CTk):
             text_color=COLORS["muted"],
         ).pack(padx=20, pady=8)
 
+        typed = ctk.CTkEntry(
+            dlg,
+            placeholder_text="evet veya hayır yazın",
+            width=280,
+            height=32,
+        )
+        typed.pack(pady=(4, 0))
+
         btn_row = ctk.CTkFrame(dlg, fg_color="transparent")
         btn_row.pack(pady=16)
 
+        def finish(value: bool) -> None:
+            self._confirm.complete(value)
+            dlg.protocol("WM_DELETE_WINDOW", lambda: None)
+            try:
+                dlg.destroy()
+            except Exception:
+                pass
+            if getattr(self, "_confirm_dlg", None) is dlg:
+                self._confirm_dlg = None
+
         def yes():
-            self._confirm.complete(True)
-            dlg.destroy()
+            finish(True)
 
         def no():
-            self._confirm.complete(False)
-            dlg.destroy()
+            finish(False)
 
+        def on_typed(_event=None):
+            ans = parse_confirm_speech(typed.get().strip())
+            if ans is True:
+                yes()
+            elif ans is False:
+                no()
+            return "break"
+
+        typed.bind("<Return>", on_typed)
         dlg.protocol("WM_DELETE_WINDOW", no)
 
         ctk.CTkButton(
@@ -184,6 +250,7 @@ class PCAgentApp(ctk.CTk):
         ).pack(side="left", padx=8)
 
         dlg.focus_force()
+        typed.focus_set()
 
     # ── UI yapisi ─────────────────────────────────────────────
 
@@ -620,10 +687,21 @@ class PCAgentApp(ctk.CTk):
             self.lbl_status.configure(text="Hazır")
 
     def _send(self):
-        if self._busy:
-            return
         text = self.input_box.get("1.0", "end").strip()
         if not text:
+            return
+        if self._confirm.is_pending():
+            ans = try_typed_confirm(self._confirm, text)
+            self.input_box.delete("1.0", "end")
+            self._add_message("user", text)
+            if ans is True:
+                self._add_message("agent", "Onaylandı, devam ediliyor.")
+            elif ans is False:
+                self._add_message("agent", "İptal edildi.")
+            else:
+                self._add_message("agent", "Onay için evet veya hayır yazın.")
+            return
+        if self._busy:
             return
         self._busy = True
         self.input_box.delete("1.0", "end")
@@ -727,7 +805,7 @@ class PCAgentApp(ctk.CTk):
         if not tasks:
             ctk.CTkLabel(
                 self.task_list,
-                text="Henüz görev yok.\n\nÖrnek:\nplanla her gun 08:00\nlistele Downloads",
+                text="Henüz görev yok.\n\nÖrnek:\nplanla her gun 08:00 listele Downloads",
                 font=ctk.CTkFont(size=11),
                 text_color=COLORS["muted"],
                 justify="left",
@@ -792,12 +870,14 @@ class PCAgentApp(ctk.CTk):
 
     def _toggle_task(self, task_id: int, enabled: bool) -> None:
         self.agent.db.set_task_enabled(task_id, enabled)
+        self.agent.scheduler.sync_windows_wake(task_id)
         self._load_tasks()
 
     def _delete_task_ui(self, task_id: int) -> None:
         if not self._ask_yes_no(f"Görev #{task_id} silinsin mi?"):
             return
         self.agent.db.delete_task(task_id)
+        self.agent.scheduler.sync_windows_wake(task_id, deleted=True)
         self._load_tasks()
 
     def _ask_yes_no(self, message: str) -> bool:

@@ -76,6 +76,26 @@ def test_task_lifecycle(cfg):
     assert db.delete_task(tid)
 
 
+def test_due_tasks_normalizes_space_and_t(cfg):
+    db = Database(cfg["database"])
+    future_id = db.add_task(
+        instruction="later",
+        schedule_type="once",
+        schedule_value="2026-09-28 18:00:00",
+        next_run_at="2026-09-28 18:00:00",
+    )
+    past_id = db.add_task(
+        instruction="past",
+        schedule_type="once",
+        schedule_value="2026-09-28 07:00:00",
+        next_run_at="2026-09-28 07:00:00",
+    )
+    due = db.due_tasks("2026-09-28T08:00:00")
+    ids = {t["id"] for t in due}
+    assert past_id in ids
+    assert future_id not in ids
+
+
 def test_clipboard_history_roundtrip(cfg):
     from agent.db.database import CLIP_KEEP
 

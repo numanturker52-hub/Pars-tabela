@@ -15,7 +15,21 @@ def cfg(tmp_path):
     config["code_project"] = str(tmp_path / "code")
     config["allowed_roots"] = ["*"]
     config["notifications"] = False
+    config["wake_pc_for_tasks"] = False
     return config
+
+
+@pytest.fixture(autouse=True)
+def _stub_windows_wake(monkeypatch):
+    """Testler gercek schtasks yazmasin."""
+    monkeypatch.setattr(
+        "agent.scheduler.register_wake_task",
+        lambda *a, **k: {"ok": True, "skipped": True},
+    )
+    monkeypatch.setattr(
+        "agent.scheduler.unregister_wake_task",
+        lambda *a, **k: {"ok": True, "skipped": True},
+    )
 
 
 @pytest.fixture

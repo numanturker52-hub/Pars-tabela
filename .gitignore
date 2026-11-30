@@ -18,6 +18,8 @@ env/
 # Agent runtime / local state
 agent.db
 agent.log
+audit.jsonl
+audit.jsonl.*
 _test_*.db
 *.db-journal
 

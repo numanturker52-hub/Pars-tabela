@@ -6,6 +6,7 @@ from datetime import datetime
 
 from agent.db.database import Database
 from agent.schedule_parser import compute_next_run
+from agent.win_wake import claim_scheduler_mutex, register_wake_task, unregister_wake_task
 
 
 class TaskScheduler:
@@ -18,12 +19,14 @@ class TaskScheduler:
         poll_seconds: int = 15,
         scheduled_auto_confirm: bool = False,
         on_complete=None,
+        wake_pc: bool = True,
     ):
         self.db = db
         self.runner = runner  # callable(instruction, auto_confirm) -> str
         self.poll_seconds = max(5, poll_seconds)
         self.scheduled_auto_confirm = scheduled_auto_confirm
         self.on_complete = on_complete
+        self.wake_pc = wake_pc
         self.logger = logging.getLogger("pc_agent.scheduler")
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -33,6 +36,7 @@ class TaskScheduler:
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
             return
+        claim_scheduler_mutex()
         self._log_missed_tasks()
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, daemon=True, name="TaskScheduler")
@@ -118,6 +122,8 @@ class TaskScheduler:
             now_iso = now.isoformat(timespec="seconds")
             self.db.update_task_next_run(task_id, nxt_iso, last_run_at=now_iso)
 
+        self.sync_windows_wake(task_id)
+
         if self.on_complete is not None:
             try:
                 self.on_complete(task, status, result)
@@ -126,12 +132,9 @@ class TaskScheduler:
 
     def schedule_from_parsed(self, parsed: dict, name: str = "") -> dict:
         nxt = compute_next_run(parsed["schedule_type"], parsed["schedule_value"])
-        if not nxt and parsed["schedule_type"] != "once":
-            return {"ok": False, "error": "Gecersiz zamanlama"}
-        if parsed["schedule_type"] == "once":
-            nxt_iso = parsed["schedule_value"]
-        else:
-            nxt_iso = nxt.isoformat(timespec="seconds") if nxt else None
+        if not nxt:
+            return {"ok": False, "error": "Zaman gecmis veya gecersiz"}
+        nxt_iso = nxt.isoformat(timespec="seconds")
 
         task_id = self.db.add_task(
             instruction=parsed["instruction"],
@@ -141,6 +144,7 @@ class TaskScheduler:
             auto_confirm=self.scheduled_auto_confirm,
             next_run_at=nxt_iso,
         )
+        self.sync_windows_wake(task_id)
         return {
             "ok": True,
             "task_id": task_id,
@@ -149,3 +153,25 @@ class TaskScheduler:
             "next_run_at": nxt_iso,
             "instruction": parsed["instruction"],
         }
+
+    def sync_windows_wake(self, task_id: int, deleted: bool = False) -> None:
+        """Uyku/hazirda icin Windows uyandirma gorevini next_run_at ile hizalar."""
+        if not self.wake_pc:
+            return
+        try:
+            if deleted:
+                unregister_wake_task(task_id)
+                return
+            task = self.db.get_task(task_id)
+            if not task or not task.get("enabled") or not task.get("next_run_at"):
+                unregister_wake_task(task_id)
+                return
+            result = register_wake_task(task_id, str(task["next_run_at"]))
+            if not result.get("ok") and not result.get("skipped"):
+                self.logger.info(
+                    "Windows uyandirma #%s: %s",
+                    task_id,
+                    result.get("error") or result,
+                )
+        except Exception:
+            self.logger.exception("Windows uyandirma #%s yazilamadi", task_id)

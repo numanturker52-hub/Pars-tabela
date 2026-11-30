@@ -38,6 +38,13 @@ def test_clean_invalid_json_passthrough():
     assert clean_llm_answer(raw) == raw
 
 
+def test_clean_strips_cjk_noise():
+    raw = 'Dil modeli "tr" olarak 選擇 olmuş gibi görünüyorsun.'
+    out = clean_llm_answer(raw)
+    assert "選擇" not in out
+    assert "görünüyorsun" in out
+
+
 def test_summarize_stdout_system_info():
     payload = json.dumps(
         {
@@ -244,6 +251,8 @@ def test_summarize_volume_wifi_rename():
     )
     assert "sessiz" in text
     assert "yükseltildi" in text
+    heard = summarize_tool_outputs("ses", [{"ok": True, "volume": "mute", "read": True}])
+    assert heard == "Ses durumu: sessiz"
     assert "Wi-Fi" in text
     assert "yeni.txt" in text
 
@@ -259,7 +268,10 @@ def test_summarize_media_brightness():
     )
     assert "sonraki" in text.lower() or "parça" in text.lower()
     assert "40" in text
+    assert "Parlaklık:" not in text
     assert "Yazdır" in text
+    shown = summarize_tool_outputs("parlak", [{"ok": True, "brightness": 70, "read": True}])
+    assert shown == "Parlaklık: %70"
 
 
 def test_summarize_theme_wifi():
@@ -273,7 +285,10 @@ def test_summarize_theme_wifi():
         ],
     )
     assert "koyu" in text.lower()
+    assert "durumu" not in text
     assert "kesildi" in text.lower()
+    shown = summarize_tool_outputs("tema", [{"ok": True, "theme": "dark", "read": True}])
+    assert shown == "Tema durumu: koyu"
     assert "EvWifi" in text
     assert "radyo" in text.lower()
 
@@ -388,11 +403,53 @@ def test_summarize_toggles():
     )
     assert "Bluetooth" in text
     assert "Gece" in text
+    record = summarize_tool_outputs("gece", [{"ok": True, "nightlight": "on", "record": True}])
+    assert "gamma" not in record.lower()
+    assert "açık" in record
+    written = summarize_tool_outputs("gece", [{"ok": True, "nightlight": "on"}])
+    assert written == "Gece ışığı açıldı"
+    warmed = summarize_tool_outputs("gece", [{"ok": True, "nightlight": "on", "gamma": True}])
+    assert "gamma" in warmed.lower()
+    shown = summarize_tool_outputs("ekran", [{"ok": True, "display": "extend", "read": True}])
+    assert "düzeni" in shown
+    assert "genişletildi" not in shown
+    aligned = summarize_tool_outputs(
+        "hizala",
+        [{"ok": True, "taskbar": "left", "target": "align", "read": True}],
+    )
+    assert "hizası" in aligned
+    assert "hizalandı" not in aligned
+    plan = summarize_tool_outputs("plan", [{"ok": True, "powerplan": "high", "read": True}])
+    assert plan == "Güç planı: yüksek"
+    idle = summarize_tool_outputs(
+        "ekran",
+        [{"ok": True, "idle": "never", "target": "display", "seconds": 0, "read": True}],
+    )
+    assert idle == "Ekran zaman aşımı: kapanmaz"
     assert "Rahatsız" in text or "Rahatsiz" in text
+    focus = summarize_tool_outputs("odak", [{"ok": True, "focus": "on", "read": True}])
+    assert focus == "Rahatsız etme durumu: açık"
     assert "Kamera" in text
+    privacy = summarize_tool_outputs(
+        "izin",
+        [{"ok": True, "privacy": "off", "target": "camera", "read": True}],
+    )
+    assert privacy == "Kamera izni durumu: kapalı"
     assert "Pil" in text
+    saver = summarize_tool_outputs(
+        "tasarruf",
+        [{"ok": True, "battery_saver": "on", "read": True}],
+    )
+    assert saver == "Pil tasarrufu durumu: açık"
     assert "paylaş" in text.lower() or "paylas" in text.lower()
+    nearby = summarize_tool_outputs(
+        "paylas",
+        [{"ok": True, "nearby_share": "on", "read": True}],
+    )
+    assert nearby == "Yakından paylaş durumu: açık"
     assert "Uçak" in text or "Ucak" in text
+    air = summarize_tool_outputs("ucak", [{"ok": True, "airplane": "on", "read": True}])
+    assert air == "Uçak modu durumu: açık"
     assert "Gizli" in text
     assert "Anlatıcı" in text or "Anlatici" in text
     assert "Görev" in text or "Gorev" in text
@@ -617,3 +674,36 @@ def test_summarize_start_search():
     )
     assert "spotify" in text
     assert "Başlat" in text
+
+
+def test_summarize_remaining_reads():
+    samples = [
+        ({"explorer": "on", "target": "hidden"}, "Gizli dosyalar durumu: açık"),
+        ({"accessibility": "off", "target": "narrator"}, "Anlatıcı durumu: kapalı"),
+        ({"taskbar": "on", "target": "widgets"}, "Widget düğmesi durumu: açık"),
+        ({"touchpad": "off"}, "Dokunmatik pad durumu: kapalı"),
+        ({"hotspot": "on"}, "Hotspot durumu: açık"),
+        ({"appearance": "on", "target": "transparency"}, "Şeffaflık durumu: açık"),
+        ({"notifications": "off"}, "Bildirimler durumu: kapalı"),
+        ({"gamemode": "on"}, "Oyun modu durumu: açık"),
+        ({"snippingkey": "on"}, "Print Screen kesme durumu: açık"),
+        ({"storage_sense": "off"}, "Depolama algısı durumu: kapalı"),
+        ({"rotation": "on"}, "Döndürme kilidi durumu: açık"),
+        ({"metered": "off"}, "Kota Wi-Fi durumu: kapalı"),
+        ({"snap": "on"}, "Pencere yapıştırma durumu: açık"),
+        ({"clockseconds": "on"}, "Saat saniyesi durumu: açık"),
+        ({"touchscreen": "off"}, "Dokunmatik ekran durumu: kapalı"),
+        ({"capture": "on"}, "Oyun kaydı durumu: açık"),
+        ({"mouseacc": "off"}, "Fare ivmesi durumu: kapalı"),
+        ({"pointerfx": "on", "target": "vanish"}, "Yazarken imleç durumu: açık"),
+        ({"autoplay": "off"}, "Otomatik oynatma durumu: kapalı"),
+        ({"mono": "on"}, "Mono ses durumu: açık"),
+    ]
+    for row, expected in samples:
+        text = summarize_tool_outputs("oku", [{"ok": True, "read": True, **row}])
+        assert text == expected
+    written = summarize_tool_outputs(
+        "yaz",
+        [{"ok": True, "explorer": "on", "target": "hidden"}],
+    )
+    assert written == "Gizli dosyalar açık"

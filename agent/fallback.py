@@ -5,6 +5,29 @@ from datetime import datetime
 from pathlib import Path
 
 from agent.paths import find_existing_path, latest_file, project_root, resolve_path
+from agent.toggle_match import (
+    A11Y_RULES,
+    APPEARANCE_RULES,
+    AUTOPLAY_RULES,
+    CAPTURE_RULES,
+    CLOCK_RULES,
+    ENERGY_RULES,
+    EXPLORER_RULES,
+    GAMEMODE_RULES,
+    HOTSPOT_RULES,
+    METERED_RULES,
+    MONO_RULES,
+    MOUSEACC_RULES,
+    POINTERFX_RULES,
+    ROTATION_RULES,
+    SNAP_RULES,
+    SNIPPING_RULES,
+    STORAGE_RULES,
+    TASKBAR_RULES,
+    TOUCHPAD_RULES,
+    TOUCHSCREEN_RULES,
+    match_rules,
+)
 
 _RECURSIVE_HINT_RE = re.compile(
     r"(?i)\b(recursive|rekursif|alt\s+klas(?:o|ö)r(?:ler)?\s+dahil)\b",
@@ -15,6 +38,38 @@ def _norm(s: str) -> str:
     return s.strip().strip("\"'`")
 
 
+# STT/ekran saati: "13:15 te Google Chrome ac"
+_CLOCK_PREFIX_RE = re.compile(
+    r"^\d{1,2}[:.]\d{2}\s*[''`´\u2018\u2019]?(?:te|ta|de|da)\s+",
+    re.IGNORECASE,
+)
+_WHY_LAST_RE = re.compile(
+    r"(?i)^(?:neden|niye|ni[cç]in)\s+"
+    r"(?:a[cç][iı]lmad[iı]|olmad[iı]|[cç]al[iı][sş]mad[iı]|yap[iı]lmad[iı]|"
+    r"a[cç]mad[iı]n(?:iz)?|yapmad[iı]n(?:iz)?).*"
+    r"|^(?:a[cç][iı]lmad[iı]|olmad[iı])(?:\s+[ck]i)?$"
+)
+
+
+def strip_clock_prefix(text: str) -> str:
+    return _CLOCK_PREFIX_RE.sub("", (text or "").strip(), count=1).strip()
+
+
+def is_why_last_failed(instruction: str) -> bool:
+    t = (instruction or "").strip().rstrip("?.!")
+    t = re.sub(r"^[-*•]+\s*", "", t)
+    t = strip_clock_prefix(t)
+    return bool(_WHY_LAST_RE.match(t))
+
+
+def normalize_instruction(text: str) -> str:
+    """STT/UI oneklerini temizle: '-internette …', 'lutfen chrome ac'."""
+    t = (text or "").strip()
+    t = re.sub(r"^[-*•]+\s*", "", t)
+    t = re.sub(r"(?i)^(l[uü]tfen)\s+", "", t)
+    return t.strip()
+
+
 def _strip_recursive_hint(path: str) -> str:
     """Path argumanina karisan recursive ipuclarini temizler."""
     cleaned = _RECURSIVE_HINT_RE.sub(" ", path)
@@ -23,7 +78,7 @@ def _strip_recursive_hint(path: str) -> str:
 
 def parse_web_query(instruction: str) -> str | None:
     """Internet arama niyetini yakalar (yazim hatalari dahil: interneete, internete)."""
-    t = instruction.strip()
+    t = normalize_instruction(instruction)
     if not t:
         return None
     m = re.search(
@@ -39,6 +94,25 @@ def parse_web_query(instruction: str) -> str | None:
     )
     if m:
         return _norm(m.group(1))
+    # Dogal sira: internette dolma kalem ara / webde X arastir
+    m = re.search(
+        r"(?i)(?:intern\w*|webde|webden|online)\s+(.+?)\s+"
+        r"(?:ara|arastir|araştır)\s*$",
+        t,
+    )
+    if m:
+        q = _norm(m.group(1))
+        if q.lower() not in {"ara", "arastir", "araştır"}:
+            return q
+    m = re.search(
+        r"(?i)^(.+?)\s+(?:internette|internetten|intern\w*|webde|webden|online)\s+"
+        r"(?:ara|arastir|araştır)\s*$",
+        t,
+    )
+    if m:
+        q = _norm(m.group(1))
+        if len(q) >= 2:
+            return q
     m = re.search(r"(?i)(?:web ara|google(?:['’]?da)? ara|ara web)\s+(.+)", t)
     if m:
         return _norm(m.group(1))
@@ -616,634 +690,27 @@ def parse_privacy(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
-def parse_energy(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    saver = (
-        r"(?:pil\s+tasarrufu(?:nu)?|enerji\s+tasarrufu(?:nu)?|"
-        r"battery\s+saver)"
-    )
-    if re.match(rf"(?i)^{saver}\s+(?:kapat|kes|kapa)$", t):
-        return [("battery_saver_control", {"action": "off"})]
-    if re.match(rf"(?i)^{saver}\s+(?:ac|aç)$", t):
-        return [("battery_saver_control", {"action": "on"})]
-    if re.match(rf"(?i)^{saver}\s+durumu$", t):
-        return [("battery_saver_control", {"action": "get"})]
-    if re.match(rf"(?i)^{saver}$", t):
-        return [("battery_saver_control", {"action": "on"})]
-    near = (
-        r"(?:yak[iı]ndan\s+paylas(?:im)?|yakından\s+paylaş(?:ım)?|"
-        r"yakin\s+paylasim|yakın\s+paylaşım|nearby\s+share)"
-    )
-    if re.match(rf"(?i)^{near}\s+(?:kapat|kes|kapa)$", t):
-        return [("nearby_share_control", {"action": "off"})]
-    if re.match(rf"(?i)^{near}\s+(?:ac|aç)$", t):
-        return [("nearby_share_control", {"action": "on"})]
-    if re.match(rf"(?i)^{near}\s+durumu$", t):
-        return [("nearby_share_control", {"action": "get"})]
-    if re.match(rf"(?i)^{near}$", t):
-        return [("nearby_share_control", {"action": "on"})]
-    air = r"(?:ucak\s+modu(?:nu)?|uçak\s+modu(?:nu)?|airplane\s+mode)"
-    if re.match(rf"(?i)^{air}\s+(?:kapat|kes|kapa)$", t):
-        return [("airplane_control", {"action": "off"})]
-    if re.match(rf"(?i)^{air}\s+(?:ac|aç)$", t):
-        return [("airplane_control", {"action": "on"})]
-    if re.match(rf"(?i)^{air}\s+durumu$", t):
-        return [("airplane_control", {"action": "get"})]
-    if re.match(rf"(?i)^{air}$", t):
-        return [("airplane_control", {"action": "on"})]
-    return None
+def _from_rules(rules):
+    """Kural grubunu parse_direct zincirindeki bir fonksiyona baglar."""
+
+    def parse(instruction: str) -> list[tuple[str, dict]] | None:
+        return match_rules(instruction, rules)
+
+    return parse
 
 
-def parse_explorer(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    hidden = (
-        r"(?:gizli\s+(?:dosyalar[iı]?|ogeler[iı]?|öğeler[iı]?)|"
-        r"hidden\s+files?)"
-    )
-    if re.match(rf"(?i)^{hidden}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
-        return [("explorer_control", {"target": "hidden", "action": "off"})]
-    if re.match(rf"(?i)^{hidden}\s+(?:goster|göster|ac|aç|show)$", t):
-        return [("explorer_control", {"target": "hidden", "action": "on"})]
-    if re.match(rf"(?i)^{hidden}\s+durumu$", t):
-        return [("explorer_control", {"target": "hidden", "action": "get"})]
-    if re.match(rf"(?i)^{hidden}$", t):
-        return [("explorer_control", {"target": "hidden", "action": "on"})]
-    ext = (
-        r"(?:dosya\s+uzant[iı]lar[iı](?:n[iı])?|uzant[iı]lar[iı](?:n[iı])?|"
-        r"file\s+extensions?)"
-    )
-    if re.match(rf"(?i)^{ext}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
-        return [("explorer_control", {"target": "extensions", "action": "off"})]
-    if re.match(rf"(?i)^{ext}\s+(?:goster|göster|ac|aç|show)$", t):
-        return [("explorer_control", {"target": "extensions", "action": "on"})]
-    if re.match(rf"(?i)^{ext}\s+durumu$", t):
-        return [("explorer_control", {"target": "extensions", "action": "get"})]
-    if re.match(rf"(?i)^{ext}$", t):
-        return [("explorer_control", {"target": "extensions", "action": "on"})]
-    desk = (
-        r"(?:masa[uü]st[uü]\s+simgeleri(?:ni)?|masaüstü\s+simgeleri(?:ni)?|"
-        r"desktop\s+icons?)"
-    )
-    if re.match(rf"(?i)^{desk}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
-        return [("explorer_control", {"target": "desktop", "action": "off"})]
-    if re.match(rf"(?i)^{desk}\s+(?:goster|göster|ac|aç|show)$", t):
-        return [("explorer_control", {"target": "desktop", "action": "on"})]
-    if re.match(rf"(?i)^{desk}\s+durumu$", t):
-        return [("explorer_control", {"target": "desktop", "action": "get"})]
-    if re.match(rf"(?i)^{desk}$", t):
-        return [("explorer_control", {"target": "desktop", "action": "get"})]
-    clip = (
-        r"(?:windows\s+pano(?:su)?(?:\s+ge[cç]mi[sş]i)?|"
-        r"pano\s+ozelligi|pano\s+özelliği|"
-        r"win\s*\+?\s*v\s+ge[cç]mi[sş]i)"
-    )
-    if re.match(rf"(?i)^{clip}\s+(?:kapat|kes|kapa|gizle)$", t):
-        return [("explorer_control", {"target": "clipboard", "action": "off"})]
-    if re.match(rf"(?i)^{clip}\s+(?:ac|aç|goster|göster)$", t):
-        return [("explorer_control", {"target": "clipboard", "action": "on"})]
-    if re.match(rf"(?i)^{clip}\s+durumu$", t):
-        return [("explorer_control", {"target": "clipboard", "action": "get"})]
-    if re.match(rf"(?i)^{clip}$", t):
-        return [("explorer_control", {"target": "clipboard", "action": "on"})]
-    komp = (
-        r"(?:kompakt\s+g[oö]r[uü]n[uü]m(?:[uü])?|gezgin\s+kompakt|"
-        r"kompakt\s+mod)"
-    )
-    if re.match(rf"(?i)^{komp}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "compact", "action": "off"})]
-    if re.match(rf"(?i)^{komp}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "compact", "action": "on"})]
-    if re.match(rf"(?i)^{komp}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "compact", "action": "on"})]
-    prev = (
-        r"(?:[oö]nizleme\s+paneli(?:ni)?|gezgin\s+[oö]nizleme|"
-        r"preview\s+pane)"
-    )
-    if re.match(rf"(?i)^{prev}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "preview", "action": "off"})]
-    if re.match(rf"(?i)^{prev}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "preview", "action": "on"})]
-    if re.match(rf"(?i)^{prev}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "preview", "action": "on"})]
-    box = (
-        r"(?:[oö]ge\s+i[sş]aret\s+kutular[iı]|onay\s+kutular[iı]|"
-        r"gezgin\s+kutucuklar[iı]|item\s+checkboxes)"
-    )
-    if re.match(rf"(?i)^{box}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "checkbox", "action": "off"})]
-    if re.match(rf"(?i)^{box}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "checkbox", "action": "on"})]
-    if re.match(rf"(?i)^{box}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "checkbox", "action": "on"})]
-    launch = (
-        r"(?:gezgini?\s+bu\s+pc(?:\s+ile)?|"
-        r"gezgini?\s+bu\s+bilgisayar(?:la)?|"
-        r"explorer\s+this\s+pc)"
-    )
-    if re.match(rf"(?i)^{launch}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "launch", "action": "off"})]
-    if re.match(rf"(?i)^{launch}(?:\s+(?:ac|aç|ile\s+ac|ile\s+aç))?$", t):
-        return [("explorer_control", {"target": "launch", "action": "on"})]
-    qa = (
-        r"(?:gezgini?\s+hizli\s+erisim(?:le)?|"
-        r"gezgini?\s+h[iı]zl[iı]\s+eri[sş]im(?:le)?|"
-        r"explorer\s+quick\s+access)"
-    )
-    if re.match(rf"(?i)^{qa}$", t):
-        return [("explorer_control", {"target": "launch", "action": "off"})]
-    sysf = (
-        r"(?:sistem\s+dosyalar[iı](?:n[iı])?|"
-        r"korumal[iı]\s+(?:i[sş]letim\s+sistemi\s+)?dosyalar[iı](?:n[iı])?|"
-        r"protected\s+(?:operating\s+system\s+)?files?|"
-        r"super\s*hidden)"
-    )
-    if re.match(rf"(?i)^{sysf}\s+(?:gizle|kapat|kes|kapa|hide)$", t):
-        return [("explorer_control", {"target": "superhidden", "action": "off"})]
-    if re.match(rf"(?i)^{sysf}\s+(?:goster|göster|ac|aç|show)$", t):
-        return [("explorer_control", {"target": "superhidden", "action": "on"})]
-    if re.match(rf"(?i)^{sysf}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "superhidden", "action": "on"})]
-    menus = (
-        r"(?:gezgin\s+men[uü](?:leri(?:ni)?|[sş][uü](?:n[uü])?)|"
-        r"gezgin\s+men[uü]\s+[cç]ubu[gğ]u|"
-        r"always\s+show\s+menus)"
-    )
-    if re.match(rf"(?i)^{menus}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "menus", "action": "off"})]
-    if re.match(rf"(?i)^{menus}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "menus", "action": "on"})]
-    if re.match(rf"(?i)^{menus}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "menus", "action": "on"})]
-    row = (
-        r"(?:tam\s+sat[iı]r\s+se[cç](?:imi)?|"
-        r"gezgin\s+tam\s+sat[iı]r|"
-        r"full\s+row\s+select)"
-    )
-    if re.match(rf"(?i)^{row}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "row", "action": "off"})]
-    if re.match(rf"(?i)^{row}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "row", "action": "on"})]
-    if re.match(rf"(?i)^{row}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "row", "action": "on"})]
-    tips = (
-        r"(?:klas[oö]r\s+ipu[cç]lar[iı](?:n[iı])?|"
-        r"gezgin\s+ipu[cç]lar[iı]|"
-        r"info\s+tips?)"
-    )
-    if re.match(rf"(?i)^{tips}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "tips", "action": "off"})]
-    if re.match(rf"(?i)^{tips}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "tips", "action": "on"})]
-    if re.match(rf"(?i)^{tips}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "tips", "action": "on"})]
-    conf = (
-        r"(?:silme\s+onay[iı](?:n[iı])?|"
-        r"silmeden\s+[oö]nce\s+sor|"
-        r"delete\s+confirmation)"
-    )
-    if re.match(rf"(?i)^{conf}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "confirm", "action": "off"})]
-    if re.match(rf"(?i)^{conf}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "confirm", "action": "on"})]
-    if re.match(rf"(?i)^{conf}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "confirm", "action": "on"})]
-    sep = (
-        r"(?:gezgin\s+ayr[iı]\s+s[uü]re[cç]|"
-        r"klas[oö]rleri\s+ayr[iı]\s+s[uü]re[cç]te|"
-        r"separate\s+process)"
-    )
-    if re.match(rf"(?i)^{sep}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "separate", "action": "off"})]
-    if re.match(rf"(?i)^{sep}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "separate", "action": "on"})]
-    if re.match(rf"(?i)^{sep}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "separate", "action": "on"})]
-    cc = (
-        r"(?:s[iı]k[iı][sş]t[iı]r[iı]lm[iı][sş]\s+renk|"
-        r"s[iı]k[iı][sş]t[iı]r[iı]lm[iı][sş]\s+dosyalar[iı]\s+renklendir|"
-        r"compressed\s+color)"
-    )
-    if re.match(rf"(?i)^{cc}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "compcolor", "action": "off"})]
-    if re.match(rf"(?i)^{cc}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "compcolor", "action": "on"})]
-    if re.match(rf"(?i)^{cc}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "compcolor", "action": "on"})]
-    rec = (
-        r"(?:son\s+dosyalar[iı](?:n[iı])?(?:\s+goster)?|"
-        r"h[iı]zl[iı]\s+eri[sş]imde\s+son\s+dosyalar|"
-        r"show\s+recent\s+files)"
-    )
-    if re.match(rf"(?i)^{rec}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "recent", "action": "off"})]
-    if re.match(rf"(?i)^{rec}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "recent", "action": "on"})]
-    if re.match(rf"(?i)^{rec}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "recent", "action": "on"})]
-    freq = (
-        r"(?:s[iı]k\s+kullan[iı]lan\s+klas[oö]rler(?:[iı])?(?:\s+goster)?|"
-        r"s[iı]k\s+kullan[iı]lanlar[iı]\s+goster|"
-        r"frequently\s+used\s+folders?)"
-    )
-    if re.match(rf"(?i)^{freq}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "frequent", "action": "off"})]
-    if re.match(rf"(?i)^{freq}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "frequent", "action": "on"})]
-    if re.match(rf"(?i)^{freq}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "frequent", "action": "on"})]
-    navx = (
-        r"(?:gezginde\s+a[cç][iı]k\s+klas[oö]r[uü]\s+geni[sş]let|"
-        r"gezgin\s+a[gğ]ac[iı]\s+geni[sş]let|"
-        r"expand\s+to\s+current\s+folder)"
-    )
-    if re.match(rf"(?i)^{navx}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "navexpand", "action": "off"})]
-    if re.match(rf"(?i)^{navx}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "navexpand", "action": "on"})]
-    if re.match(rf"(?i)^{navx}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "navexpand", "action": "on"})]
-    allf = (
-        r"(?:gezginde\s+t[uü]m\s+klas[oö]rler|"
-        r"gezgin\s+a[gğ]ac[iı]nda\s+t[uü]m\s+klas[oö]rler|"
-        r"show\s+all\s+folders)"
-    )
-    if re.match(rf"(?i)^{allf}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "allfolders", "action": "off"})]
-    if re.match(rf"(?i)^{allf}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "allfolders", "action": "on"})]
-    if re.match(rf"(?i)^{allf}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "allfolders", "action": "on"})]
-    empty = r"(?:bo[sş]\s+s[uü]r[uü]c[uü]ler(?:[iı])?|empty\s+drives?)"
-    if re.match(r"(?i)^hide\s+empty\s+drives$", t):
-        return [("explorer_control", {"target": "emptydrives", "action": "off"})]
-    if re.match(rf"(?i)^{empty}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "emptydrives", "action": "off"})]
-    if re.match(rf"(?i)^{empty}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "emptydrives", "action": "on"})]
-    if re.match(rf"(?i)^{empty}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "emptydrives", "action": "on"})]
-    icsh = (
-        r"(?:simge\s+g[oö]lgesi(?:ni)?|"
-        r"masa[uü]st[uü]\s+simge\s+g[oö]lgesi|"
-        r"icon\s+label\s+shadow)"
-    )
-    if re.match(rf"(?i)^{icsh}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "iconshadow", "action": "off"})]
-    if re.match(rf"(?i)^{icsh}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "iconshadow", "action": "on"})]
-    if re.match(rf"(?i)^{icsh}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "iconshadow", "action": "on"})]
-    wiz = (
-        r"(?:payla[sş][iı]m\s+sihirbaz[iı](?:n[iı])?|"
-        r"sharing\s+wizard)"
-    )
-    if re.match(rf"(?i)^{wiz}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "sharewizard", "action": "off"})]
-    if re.match(rf"(?i)^{wiz}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "sharewizard", "action": "on"})]
-    if re.match(rf"(?i)^{wiz}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "sharewizard", "action": "on"})]
-    alp = (
-        r"(?:yar[iı]\s+saydam\s+se[cç]im|"
-        r"saydam\s+se[cç]im|"
-        r"translucent\s+selection)"
-    )
-    if re.match(rf"(?i)^{alp}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "alphasel", "action": "off"})]
-    if re.match(rf"(?i)^{alp}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "alphasel", "action": "on"})]
-    if re.match(rf"(?i)^{alp}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "alphasel", "action": "on"})]
-    th = (
-        r"(?:gezgin\s+k[uü][cç][uü]k\s+resimler(?:[iı])?|"
-        r"klas[oö]r\s+k[uü][cç][uü]k\s+resimleri|"
-        r"thumbnails?)"
-    )
-    if re.match(rf"(?i)^{th}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "thumbs", "action": "off"})]
-    if re.match(rf"(?i)^{th}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "thumbs", "action": "on"})]
-    if re.match(rf"(?i)^{th}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "thumbs", "action": "on"})]
-    ov = (
-        r"(?:k[iı]sayol\s+oku(?:nu)?|"
-        r"dosya\s+t[uü]r[uü]\s+katman[iı]|"
-        r"overlay\s+icons?)"
-    )
-    if re.match(rf"(?i)^{ov}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("explorer_control", {"target": "overlay", "action": "off"})]
-    if re.match(rf"(?i)^{ov}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("explorer_control", {"target": "overlay", "action": "on"})]
-    if re.match(rf"(?i)^{ov}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "overlay", "action": "on"})]
-    pers = (
-        r"(?:gezgini?\s+a[cç][iı]l[iı][sş]ta\s+geri\s+y[uü]kle|"
-        r"[oö]nceki\s+klas[oö]r\s+pencereleri|"
-        r"restore\s+previous\s+folder\s+windows)"
-    )
-    if re.match(rf"(?i)^{pers}\s+(?:kapat|kes|kapa)$", t):
-        return [("explorer_control", {"target": "persist", "action": "off"})]
-    if re.match(rf"(?i)^{pers}\s+(?:ac|aç)$", t):
-        return [("explorer_control", {"target": "persist", "action": "on"})]
-    if re.match(rf"(?i)^{pers}(?:\s+durumu)?$", t):
-        return [("explorer_control", {"target": "persist", "action": "on"})]
-    return None
-
-
-def parse_a11y(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    nar = r"(?:anlatici(?:y[iı])?|anlatıcı(?:yı)?|narrator)"
-    if re.match(rf"(?i)^{nar}\s+(?:kapat|kes|kapa|durdur)$", t):
-        return [("accessibility_control", {"target": "narrator", "action": "off"})]
-    if re.match(rf"(?i)^{nar}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "narrator", "action": "on"})]
-    if re.match(rf"(?i)^{nar}\s+durumu$", t):
-        return [("accessibility_control", {"target": "narrator", "action": "get"})]
-    if re.match(rf"(?i)^{nar}$", t):
-        return [("accessibility_control", {"target": "narrator", "action": "on"})]
-    con = r"(?:y[uü]ksek\s+kontrast(?:[iı])?|high\s+contrast)"
-    if re.match(rf"(?i)^{con}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "contrast", "action": "off"})]
-    if re.match(rf"(?i)^{con}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "contrast", "action": "on"})]
-    if re.match(rf"(?i)^{con}\s+durumu$", t):
-        return [("accessibility_control", {"target": "contrast", "action": "get"})]
-    if re.match(rf"(?i)^{con}$", t):
-        return [("accessibility_control", {"target": "contrast", "action": "on"})]
-    sticky = (
-        r"(?:yapiskan\s+tu[sş]lar(?:[iı])?|yapışkan\s+tuşlar(?:ı)?|"
-        r"sticky\s+keys?)"
-    )
-    if re.match(rf"(?i)^{sticky}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "sticky", "action": "off"})]
-    if re.match(rf"(?i)^{sticky}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "sticky", "action": "on"})]
-    if re.match(rf"(?i)^{sticky}\s+durumu$", t):
-        return [("accessibility_control", {"target": "sticky", "action": "get"})]
-    if re.match(rf"(?i)^{sticky}$", t):
-        return [("accessibility_control", {"target": "sticky", "action": "on"})]
-    filt = (
-        r"(?:s[uü]zme\s+tu[sş]lar(?:[iı])?|filtre\s+tu[sş]lar(?:[iı])?|"
-        r"filter\s+keys?)"
-    )
-    if re.match(rf"(?i)^{filt}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "filter", "action": "off"})]
-    if re.match(rf"(?i)^{filt}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "filter", "action": "on"})]
-    if re.match(rf"(?i)^{filt}\s+durumu$", t):
-        return [("accessibility_control", {"target": "filter", "action": "get"})]
-    if re.match(rf"(?i)^{filt}$", t):
-        return [("accessibility_control", {"target": "filter", "action": "on"})]
-    tog = (
-        r"(?:degistirme\s+tu[sş]lar(?:[iı])?|de[gğ]i[sş]tirme\s+tu[sş]lar(?:[iı])?|"
-        r"toggle\s+keys?)"
-    )
-    if re.match(rf"(?i)^{tog}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "togglekeys", "action": "off"})]
-    if re.match(rf"(?i)^{tog}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "togglekeys", "action": "on"})]
-    if re.match(rf"(?i)^{tog}\s+durumu$", t):
-        return [("accessibility_control", {"target": "togglekeys", "action": "get"})]
-    if re.match(rf"(?i)^{tog}$", t):
-        return [("accessibility_control", {"target": "togglekeys", "action": "on"})]
-    mkey = (
-        r"(?:fare\s+tu[sş]lar(?:[iı])?|mouse\s+keys?|"
-        r"numara\s+tu[sş]lar[iı]yla\s+fare)"
-    )
-    if re.match(rf"(?i)^{mkey}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "mousekeys", "action": "off"})]
-    if re.match(rf"(?i)^{mkey}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "mousekeys", "action": "on"})]
-    if re.match(rf"(?i)^{mkey}\s+durumu$", t):
-        return [("accessibility_control", {"target": "mousekeys", "action": "get"})]
-    if re.match(rf"(?i)^{mkey}$", t):
-        return [("accessibility_control", {"target": "mousekeys", "action": "on"})]
-    mag = r"(?:b[uü]y[uü]te[cç]i(?:ni)?|magnifier(?:['’]?i)?)"
-    if re.match(rf"(?i)^{mag}\s+(?:kapat|kes|kapa|durdur)$", t):
-        return [("accessibility_control", {"target": "magnifier", "action": "off"})]
-    if re.match(rf"(?i)^{mag}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "magnifier", "action": "on"})]
-    if re.match(rf"(?i)^{mag}\s+durumu$", t):
-        return [("accessibility_control", {"target": "magnifier", "action": "get"})]
-    color = (
-        r"(?:renk\s+filtresi(?:ni)?|renkleri\s+ters\s+[cç]evir|"
-        r"color\s+filter)"
-    )
-    if re.match(rf"(?i)^{color}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "colorfilter", "action": "off"})]
-    if re.match(rf"(?i)^{color}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "colorfilter", "action": "on"})]
-    if re.match(rf"(?i)^{color}\s+durumu$", t):
-        return [("accessibility_control", {"target": "colorfilter", "action": "get"})]
-    if re.match(rf"(?i)^{color}$", t):
-        return [("accessibility_control", {"target": "colorfilter", "action": "on"})]
-    nl = (
-        r"(?:num\s*lock\s+a[cç][iı]l[iı][sş]ta|"
-        r"numlock\s+a[cç][iı]l[iı][sş]ta|"
-        r"num\s*lock\s+ba[sş]lang[iı][cç]ta|"
-        r"numlock\s+on\s+startup)"
-    )
-    if re.match(rf"(?i)^{nl}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "numlock", "action": "off"})]
-    if re.match(rf"(?i)^{nl}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "numlock", "action": "on"})]
-    if re.match(rf"(?i)^{nl}(?:\s+durumu)?$", t):
-        return [("accessibility_control", {"target": "numlock", "action": "on"})]
-    ssnd = (
-        r"(?:g[oö]rsel\s+ses(?:ler(?:[iı])?)?|"
-        r"sesleri\s+g[oö]ster|"
-        r"show\s+sounds?)"
-    )
-    if re.match(rf"(?i)^{ssnd}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "showsounds", "action": "off"})]
-    if re.match(rf"(?i)^{ssnd}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "showsounds", "action": "on"})]
-    if re.match(rf"(?i)^{ssnd}(?:\s+durumu)?$", t):
-        return [("accessibility_control", {"target": "showsounds", "action": "on"})]
-    acorr = (
-        r"(?:otomatik\s+d[uü]zeltme(?:yi)?|"
-        r"yaz[iı]m\s+d[uü]zeltme|"
-        r"auto\s*correct)"
-    )
-    if re.match(rf"(?i)^{acorr}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "autocorrect", "action": "off"})]
-    if re.match(rf"(?i)^{acorr}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "autocorrect", "action": "on"})]
-    if re.match(rf"(?i)^{acorr}(?:\s+durumu)?$", t):
-        return [("accessibility_control", {"target": "autocorrect", "action": "on"})]
-    pred = (
-        r"(?:yaz[iı]\s+[oö]nerileri(?:ni)?|"
-        r"metin\s+[oö]nerileri|"
-        r"text\s+prediction)"
-    )
-    if re.match(rf"(?i)^{pred}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "predict", "action": "off"})]
-    if re.match(rf"(?i)^{pred}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "predict", "action": "on"})]
-    if re.match(rf"(?i)^{pred}(?:\s+durumu)?$", t):
-        return [("accessibility_control", {"target": "predict", "action": "on"})]
-    dbl = (
-        r"(?:[cç]ift\s+bo[sş]luk\s+nokta|"
-        r"[cç]ift\s+bo[sş]lukla\s+nokta|"
-        r"double\s+space\s+period)"
-    )
-    if re.match(rf"(?i)^{dbl}\s+(?:kapat|kes|kapa)$", t):
-        return [("accessibility_control", {"target": "dblspace", "action": "off"})]
-    if re.match(rf"(?i)^{dbl}\s+(?:ac|aç)$", t):
-        return [("accessibility_control", {"target": "dblspace", "action": "on"})]
-    if re.match(rf"(?i)^{dbl}(?:\s+durumu)?$", t):
-        return [("accessibility_control", {"target": "dblspace", "action": "on"})]
-    return None
-
-
-def parse_taskbar(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    bar = r"(?:gorev\s+[cç]ubu[gğ]u(?:nu)?|görev\s+çubuğu(?:nu)?|taskbar)"
-    if re.match(rf"(?i)^{bar}\s+(?:gizle|otomatik\s+gizle)$", t) or re.match(
-        r"(?i)^otomatik\s+gizle$",
-        t,
-    ):
-        return [("taskbar_control", {"target": "autohide", "action": "on"})]
-    if re.match(rf"(?i)^{bar}\s+(?:goster|göster|sabitle)$", t):
-        return [("taskbar_control", {"target": "autohide", "action": "off"})]
-    if re.match(rf"(?i)^{bar}\s+durumu$", t):
-        return [("taskbar_control", {"target": "autohide", "action": "get"})]
-    if re.match(rf"(?i)^{bar}$", t):
-        return [("taskbar_control", {"target": "autohide", "action": "get"})]
-    wid = r"(?:widget\s+d[uü][gğ]mesi(?:ni)?|widget\s+butonu(?:nu)?)"
-    if re.match(rf"(?i)^{wid}\s+(?:gizle|kapat|kes|kapa)$", t):
-        return [("taskbar_control", {"target": "widgets", "action": "off"})]
-    if re.match(rf"(?i)^{wid}\s+(?:goster|göster|ac|aç)$", t):
-        return [("taskbar_control", {"target": "widgets", "action": "on"})]
-    if re.match(rf"(?i)^{wid}$", t):
-        return [("taskbar_control", {"target": "widgets", "action": "get"})]
-    sch = (
-        r"(?:arama\s+kutusu(?:nu)?|gorev\s+[cç]ubu[gğ]u\s+aramas[iı]|"
-        r"search\s+box)"
-    )
-    if re.match(rf"(?i)^{sch}\s+(?:gizle|kapat|kes|kapa)$", t):
-        return [("taskbar_control", {"target": "search", "action": "off"})]
-    if re.match(rf"(?i)^{sch}\s+(?:goster|göster|ac|aç)$", t):
-        return [("taskbar_control", {"target": "search", "action": "on"})]
-    if re.match(rf"(?i)^{sch}$", t):
-        return [("taskbar_control", {"target": "search", "action": "get"})]
-    tv = (
-        r"(?:g[oö]rev\s+g[oö]r[uü]n[uü]m[uü]\s+d[uü][gğ]mesi(?:ni)?|"
-        r"g[oö]rev\s+g[oö]r[uü]n[uü]m[uü]\s+butonu(?:nu)?|"
-        r"task\s+view\s+button)"
-    )
-    if re.match(rf"(?i)^{tv}\s+(?:gizle|kapat|kes|kapa)$", t):
-        return [("taskbar_control", {"target": "taskview", "action": "off"})]
-    if re.match(rf"(?i)^{tv}\s+(?:goster|göster|ac|aç)$", t):
-        return [("taskbar_control", {"target": "taskview", "action": "on"})]
-    if re.match(rf"(?i)^{tv}$", t):
-        return [("taskbar_control", {"target": "taskview", "action": "get"})]
-    cmb = (
-        r"(?:g[oö]rev\s+[cç]ubu[gğ]u(?:nu)?\s+birle[sş]tir(?:me(?:yi)?)?|"
-        r"simgeleri\s+birle[sş]tir|taskbar\s+combine)"
-    )
-    if re.match(rf"(?i)^{cmb}\s+(?:kapat|kes|kapa)$", t):
-        return [("taskbar_control", {"target": "combine", "action": "off"})]
-    if re.match(rf"(?i)^{cmb}\s+(?:ac|aç)$", t):
-        return [("taskbar_control", {"target": "combine", "action": "on"})]
-    if re.match(rf"(?i)^{cmb}$", t):
-        return [("taskbar_control", {"target": "combine", "action": "on"})]
-    aln = (
-        r"(?:g[oö]rev\s+[cç]ubu[gğ]u(?:nu)?\s+ortala|"
-        r"taskbar\s+center)"
-    )
-    if re.match(rf"(?i)^{aln}$", t):
-        return [("taskbar_control", {"target": "align", "action": "center"})]
-    left = (
-        r"(?:g[oö]rev\s+[cç]ubu[gğ]u(?:nu)?\s+sola(?:\s+(?:al|h[iı]zala))?|"
-        r"taskbar\s+left)"
-    )
-    if re.match(rf"(?i)^{left}$", t):
-        return [("taskbar_control", {"target": "align", "action": "left"})]
-    et = (
-        r"(?:g[oö]rev\s+[cç]ubu[gğ]unda\s+(?:bitir|sonland[iı]r)|"
-        r"end\s+task)"
-    )
-    if re.match(rf"(?i)^{et}\s+(?:kapat|kes|kapa)$", t):
-        return [("taskbar_control", {"target": "endtask", "action": "off"})]
-    if re.match(rf"(?i)^{et}\s+(?:ac|aç)$", t):
-        return [("taskbar_control", {"target": "endtask", "action": "on"})]
-    if re.match(rf"(?i)^{et}$", t):
-        return [("taskbar_control", {"target": "endtask", "action": "on"})]
-    cp = (
-        r"(?:copilot\s+d[uü][gğ]mesi(?:ni)?|"
-        r"copilot\s+butonu(?:nu)?|"
-        r"g[oö]rev\s+[cç]ubu[gğ]u\s+copilot|"
-        r"copilot\s+taskbar)"
-    )
-    if re.match(rf"(?i)^{cp}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("taskbar_control", {"target": "copilot", "action": "off"})]
-    if re.match(rf"(?i)^{cp}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("taskbar_control", {"target": "copilot", "action": "on"})]
-    if re.match(rf"(?i)^{cp}(?:\s+durumu)?$", t):
-        return [("taskbar_control", {"target": "copilot", "action": "on"})]
-    tk = (
-        r"(?:dokunmatik\s+klavye\s+d[uü][gğ]mesi(?:ni)?|"
-        r"dokunmatik\s+klavye\s+butonu(?:nu)?|"
-        r"g[oö]rev\s+[cç]ubu[gğ]unda\s+dokunmatik\s+klavye|"
-        r"touch\s+keyboard\s+button)"
-    )
-    if re.match(rf"(?i)^{tk}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("taskbar_control", {"target": "touchkb", "action": "off"})]
-    if re.match(rf"(?i)^{tk}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("taskbar_control", {"target": "touchkb", "action": "on"})]
-    if re.match(rf"(?i)^{tk}(?:\s+durumu)?$", t):
-        return [("taskbar_control", {"target": "touchkb", "action": "on"})]
-    pen = (
-        r"(?:kalem\s+d[uü][gğ]mesi(?:ni)?|"
-        r"kalem\s+butonu(?:nu)?|"
-        r"windows\s+ink\s+d[uü][gğ]mesi(?:ni)?|"
-        r"pen\s+button)"
-    )
-    if re.match(rf"(?i)^{pen}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("taskbar_control", {"target": "pen", "action": "off"})]
-    if re.match(rf"(?i)^{pen}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("taskbar_control", {"target": "pen", "action": "on"})]
-    if re.match(rf"(?i)^{pen}(?:\s+durumu)?$", t):
-        return [("taskbar_control", {"target": "pen", "action": "on"})]
-    chat = (
-        r"(?:sohbet\s+d[uü][gğ]mesi(?:ni)?|"
-        r"chat\s+d[uü][gğ]mesi(?:ni)?|"
-        r"teams\s+d[uü][gğ]mesi(?:ni)?|"
-        r"g[oö]rev\s+[cç]ubu[gğ]u\s+sohbet|"
-        r"taskbar\s+chat)"
-    )
-    if re.match(rf"(?i)^{chat}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("taskbar_control", {"target": "chat", "action": "off"})]
-    if re.match(rf"(?i)^{chat}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("taskbar_control", {"target": "chat", "action": "on"})]
-    if re.match(rf"(?i)^{chat}(?:\s+durumu)?$", t):
-        return [("taskbar_control", {"target": "chat", "action": "on"})]
-    tban = (
-        r"(?:g[oö]rev\s+[cç]ubu[gğ]u\s+animasyonu(?:nu)?|"
-        r"taskbar\s+animation)"
-    )
-    if re.match(rf"(?i)^{tban}\s+(?:kapat|kes|kapa)$", t):
-        return [("taskbar_control", {"target": "tbanim", "action": "off"})]
-    if re.match(rf"(?i)^{tban}\s+(?:ac|aç)$", t):
-        return [("taskbar_control", {"target": "tbanim", "action": "on"})]
-    if re.match(rf"(?i)^{tban}(?:\s+durumu)?$", t):
-        return [("taskbar_control", {"target": "tbanim", "action": "on"})]
-    return None
+parse_energy = _from_rules(ENERGY_RULES)
+parse_explorer = _from_rules(EXPLORER_RULES)
+parse_a11y = _from_rules(A11Y_RULES)
+parse_taskbar = _from_rules(TASKBAR_RULES)
 
 
 def parse_display(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
     if not t or re.search(r"(?i)ayarlar[iı]?", t):
         return None
+    if re.match(r"(?i)^(?:ekran(?:\s+d[uü]zeni)?\s+durumu|display\s+status)$", t):
+        return [("display_control", {"mode": "get"})]
     if re.match(
         r"(?i)^(?:yaln[iı]z\s+bu\s+ekran|sadece\s+bu\s+ekran|"
         r"pc\s+ekran[iı]|internal\s+display)$",
@@ -1284,32 +751,8 @@ def parse_playback(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
-def parse_touchpad(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    pad = r"(?:dokunmatik\s+pad(?:i)?|touchpad)"
-    if re.match(rf"(?i)^{pad}\s+(?:kapat|kes|kapa)$", t):
-        return [("touchpad_control", {"action": "off"})]
-    if re.match(rf"(?i)^{pad}\s+(?:ac|aç)$", t):
-        return [("touchpad_control", {"action": "on"})]
-    if re.match(rf"(?i)^{pad}(?:\s+durumu)?$", t):
-        return [("touchpad_control", {"action": "get"})]
-    return None
-
-
-def parse_hotspot(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    hs = r"(?:mobil\s+hotspot|hotspot|internet\s+payla[sş])"
-    if re.match(rf"(?i)^{hs}\s+(?:kapat|kes|kapa)$", t):
-        return [("hotspot_control", {"action": "off"})]
-    if re.match(rf"(?i)^{hs}\s+(?:ac|aç)$", t):
-        return [("hotspot_control", {"action": "on"})]
-    if re.match(rf"(?i)^{hs}(?:\s+durumu)?$", t):
-        return [("hotspot_control", {"action": "on"})]
-    return None
+parse_touchpad = _from_rules(TOUCHPAD_RULES)
+parse_hotspot = _from_rules(HOTSPOT_RULES)
 
 
 def parse_powerplan(instruction: str) -> list[tuple[str, dict]] | None:
@@ -1338,241 +781,7 @@ def parse_powerplan(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
-def parse_appearance(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    sef = r"(?:[sş]effafl[iı]k(?:[iı])?|transparency)"
-    if re.match(rf"(?i)^{sef}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "transparency", "action": "off"})]
-    if re.match(rf"(?i)^{sef}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "transparency", "action": "on"})]
-    if re.match(rf"(?i)^{sef}$", t):
-        return [("appearance_control", {"target": "transparency", "action": "on"})]
-    ani = r"(?:animasyonlar(?:[iı])?|animasyon)"
-    if re.match(rf"(?i)^{ani}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "animation", "action": "off"})]
-    if re.match(rf"(?i)^{ani}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "animation", "action": "on"})]
-    if re.match(rf"(?i)^{ani}$", t):
-        return [("appearance_control", {"target": "animation", "action": "get"})]
-    bar = (
-        r"(?:kayd[iı]rma\s+[cç]ubuklar[iı](?:n[iı])?|scrollbars?|"
-        r"her zaman\s+kayd[iı]rma)"
-    )
-    if re.match(rf"(?i)^{bar}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("appearance_control", {"target": "scrollbar", "action": "off"})]
-    if re.match(rf"(?i)^{bar}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("appearance_control", {"target": "scrollbar", "action": "on"})]
-    if re.match(rf"(?i)^{bar}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "scrollbar", "action": "on"})]
-    shk = (
-        r"(?:pencere\s+sallama(?:y[iı])?|aero\s+shake|"
-        r"shake\s+to\s+minimize)"
-    )
-    if re.match(rf"(?i)^{shk}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "shake", "action": "off"})]
-    if re.match(rf"(?i)^{shk}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "shake", "action": "on"})]
-    if re.match(rf"(?i)^{shk}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "shake", "action": "on"})]
-    peek = (
-        r"(?:aero\s+peek|pencere\s+peek|g[oö]rev\s+[cç]ubu[gğ]u\s+peek|"
-        r"desktop\s+peek)"
-    )
-    if re.match(rf"(?i)^{peek}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "peek", "action": "off"})]
-    if re.match(rf"(?i)^{peek}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "peek", "action": "on"})]
-    if re.match(rf"(?i)^{peek}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "peek", "action": "on"})]
-    acc = (
-        r"(?:baslik\s+rengi|ba[sş]l[iı]k\s+rengi|"
-        r"baslik\s+[cç]ubugu\s+rengi|title\s+bar\s+(?:color|accent))"
-    )
-    if re.match(rf"(?i)^{acc}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "accent", "action": "off"})]
-    if re.match(rf"(?i)^{acc}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "accent", "action": "on"})]
-    if re.match(rf"(?i)^{acc}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "accent", "action": "on"})]
-    drag = (
-        r"(?:s[uü]r[uü]klerken\s+i[cç]erik|"
-        r"pencereyi\s+s[uü]r[uü]klerken\s+g[oö]ster|"
-        r"drag\s+full\s+windows)"
-    )
-    if re.match(rf"(?i)^{drag}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "drag", "action": "off"})]
-    if re.match(rf"(?i)^{drag}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "drag", "action": "on"})]
-    if re.match(rf"(?i)^{drag}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "drag", "action": "on"})]
-    ssl = (
-        r"(?:ekran\s+koruyucu\s+kilidi(?:ni)?|"
-        r"screen\s*saver\s+(?:password|secure))"
-    )
-    if re.match(rf"(?i)^{ssl}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "sssecure", "action": "off"})]
-    if re.match(rf"(?i)^{ssl}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "sssecure", "action": "on"})]
-    if re.match(rf"(?i)^{ssl}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "sssecure", "action": "on"})]
-    scr = r"(?:ekran\s+koruyucu(?:yu|su)?|screen\s*saver)"
-    if re.match(rf"(?i)^{scr}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "screensaver", "action": "off"})]
-    if re.match(rf"(?i)^{scr}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "screensaver", "action": "on"})]
-    if re.match(rf"(?i)^{scr}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "screensaver", "action": "on"})]
-    cues = (
-        r"(?:eri[sş]im\s+alt\s+[cç]izgileri(?:ni)?|"
-        r"klavye\s+ipu[cç]lar[iı](?:n[iı])?|"
-        r"keyboard\s+cues?)"
-    )
-    if re.match(rf"(?i)^{cues}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("appearance_control", {"target": "cues", "action": "off"})]
-    if re.match(rf"(?i)^{cues}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("appearance_control", {"target": "cues", "action": "on"})]
-    if re.match(rf"(?i)^{cues}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "cues", "action": "on"})]
-    bp = r"(?:sistem\s+bip(?:i)?|bip\s+sesi(?:ni)?|system\s+beep)"
-    if re.match(rf"(?i)^{bp}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "beep", "action": "off"})]
-    if re.match(rf"(?i)^{bp}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "beep", "action": "on"})]
-    if re.match(rf"(?i)^{bp}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "beep", "action": "on"})]
-    ct = (
-        r"(?:cleartype|"
-        r"yaz[iı]\s+yumusatma(?:y[iı])?|"
-        r"yaz[iı]\s+tipi\s+yumusatma|"
-        r"font\s+smoothing)"
-    )
-    if re.match(rf"(?i)^{ct}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "cleartype", "action": "off"})]
-    if re.match(rf"(?i)^{ct}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "cleartype", "action": "on"})]
-    if re.match(rf"(?i)^{ct}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "cleartype", "action": "on"})]
-    shd = (
-        r"(?:pencere\s+g[oö]lgesi(?:ni)?|"
-        r"pencere\s+g[oö]lgeleri(?:ni)?|"
-        r"drop\s+shadow)"
-    )
-    if re.match(rf"(?i)^{shd}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "shadow", "action": "off"})]
-    if re.match(rf"(?i)^{shd}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "shadow", "action": "on"})]
-    if re.match(rf"(?i)^{shd}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "shadow", "action": "on"})]
-    ht = (
-        r"(?:[uü]zerine\s+gelince\s+alt[iı]n[iı]\s+[cç]iz|"
-        r"gezgin\s+vurgu|"
-        r"hot\s+tracking)"
-    )
-    if re.match(rf"(?i)^{ht}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "hottrack", "action": "off"})]
-    if re.match(rf"(?i)^{ht}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "hottrack", "action": "on"})]
-    if re.match(rf"(?i)^{ht}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "hottrack", "action": "on"})]
-    ma = (
-        r"(?:men[uü]\s+animasyonu(?:nu)?|"
-        r"menu\s+animation)"
-    )
-    if re.match(rf"(?i)^{ma}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "menuanim", "action": "off"})]
-    if re.match(rf"(?i)^{ma}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "menuanim", "action": "on"})]
-    if re.match(rf"(?i)^{ma}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "menuanim", "action": "on"})]
-    cmb = (
-        r"(?:a[cç][iı]l[iı]r\s+kutu\s+animasyonu(?:nu)?|"
-        r"combo\s+animasyonu|"
-        r"combo\s*box\s+animation)"
-    )
-    if re.match(rf"(?i)^{cmb}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "comboanim", "action": "off"})]
-    if re.match(rf"(?i)^{cmb}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "comboanim", "action": "on"})]
-    if re.match(rf"(?i)^{cmb}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "comboanim", "action": "on"})]
-    tta = (
-        r"(?:ipucu\s+animasyonu(?:nu)?|"
-        r"ipucu\s+animasyonlar[iı]|"
-        r"tooltip\s+animation)"
-    )
-    if re.match(rf"(?i)^{tta}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "tooltipanim", "action": "off"})]
-    if re.match(rf"(?i)^{tta}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "tooltipanim", "action": "on"})]
-    if re.match(rf"(?i)^{tta}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "tooltipanim", "action": "on"})]
-    sf = (
-        r"(?:se[cç]im\s+solmas[iı]|"
-        r"se[cç]im\s+soldurma|"
-        r"selection\s+fade)"
-    )
-    if re.match(rf"(?i)^{sf}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "selfade", "action": "off"})]
-    if re.match(rf"(?i)^{sf}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "selfade", "action": "on"})]
-    if re.match(rf"(?i)^{sf}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "selfade", "action": "on"})]
-    sm = (
-        r"(?:liste\s+yumusak\s+kayd[iı]rma|"
-        r"yumusak\s+kayd[iı]rma|"
-        r"smooth\s+scroll(?:ing)?)"
-    )
-    if re.match(rf"(?i)^{sm}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "smoothscroll", "action": "off"})]
-    if re.match(rf"(?i)^{sm}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "smoothscroll", "action": "on"})]
-    if re.match(rf"(?i)^{sm}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "smoothscroll", "action": "on"})]
-    tf = (
-        r"(?:ipucu\s+soldurma(?:y[iı])?|"
-        r"ipucu\s+solmas[iı]|"
-        r"tooltip\s+fade)"
-    )
-    if re.match(rf"(?i)^{tf}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "tooltipfade", "action": "off"})]
-    if re.match(rf"(?i)^{tf}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "tooltipfade", "action": "on"})]
-    if re.match(rf"(?i)^{tf}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "tooltipfade", "action": "on"})]
-    mf = (
-        r"(?:men[uü]\s+soldurma(?:y[iı])?|"
-        r"men[uü]\s+solmas[iı]|"
-        r"menu\s+fade)"
-    )
-    if re.match(rf"(?i)^{mf}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "menufade", "action": "off"})]
-    if re.match(rf"(?i)^{mf}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "menufade", "action": "on"})]
-    if re.match(rf"(?i)^{mf}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "menufade", "action": "on"})]
-    fm = (
-        r"(?:d[uü]z\s+men[uü]ler(?:[iı])?|"
-        r"flat\s+menus?)"
-    )
-    if re.match(rf"(?i)^{fm}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "flatmenu", "action": "off"})]
-    if re.match(rf"(?i)^{fm}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "flatmenu", "action": "on"})]
-    if re.match(rf"(?i)^{fm}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "flatmenu", "action": "on"})]
-    ca = (
-        r"(?:pencere\s+i[cç]i\s+animasyon(?:u(?:nu)?)?|"
-        r"client\s+area\s+animation)"
-    )
-    if re.match(rf"(?i)^{ca}\s+(?:kapat|kes|kapa)$", t):
-        return [("appearance_control", {"target": "clientanim", "action": "off"})]
-    if re.match(rf"(?i)^{ca}\s+(?:ac|aç)$", t):
-        return [("appearance_control", {"target": "clientanim", "action": "on"})]
-    if re.match(rf"(?i)^{ca}(?:\s+durumu)?$", t):
-        return [("appearance_control", {"target": "clientanim", "action": "on"})]
-    return None
+parse_appearance = _from_rules(APPEARANCE_RULES)
 
 
 def parse_notifications(instruction: str) -> list[tuple[str, dict]] | None:
@@ -1629,327 +838,19 @@ def parse_idle(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
-def parse_gamemode(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    gm = r"(?:oyun\s+modu(?:nu)?|game\s+mode)"
-    if re.match(rf"(?i)^{gm}\s+(?:kapat|kes|kapa)$", t):
-        return [("gamemode_control", {"action": "off"})]
-    if re.match(rf"(?i)^{gm}\s+(?:ac|aç)$", t):
-        return [("gamemode_control", {"action": "on"})]
-    if re.match(rf"(?i)^{gm}\s+durumu$", t):
-        return [("gamemode_control", {"action": "get"})]
-    if re.match(rf"(?i)^{gm}$", t):
-        return [("gamemode_control", {"action": "on"})]
-    return None
-
-
-def parse_snippingkey(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    key = (
-        r"(?:print\s*screen(?:\s+tu[sş]u)?(?:\s+kesme(?:\s+arac[iı])?)?|"
-        r"ekran\s+al[iı]nt[iı]s[iı]\s+tu[sş]u|"
-        r"print\s*screen\s+k[iı]rpma)"
-    )
-    if re.match(rf"(?i)^{key}\s+(?:kapat|kes|kapa)$", t):
-        return [("snippingkey_control", {"action": "off"})]
-    if re.match(rf"(?i)^{key}\s+(?:ac|aç)$", t):
-        return [("snippingkey_control", {"action": "on"})]
-    if re.match(rf"(?i)^{key}\s+durumu$", t):
-        return [("snippingkey_control", {"action": "get"})]
-    if re.match(rf"(?i)^{key}$", t):
-        return [("snippingkey_control", {"action": "on"})]
-    return None
-
-
-def parse_storage_sense(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    st = r"(?:depolama\s+alg[iı]s[iı](?:n[iı])?|storage\s+sense)"
-    if re.match(rf"(?i)^{st}\s+(?:kapat|kes|kapa)$", t):
-        return [("storage_sense_control", {"action": "off"})]
-    if re.match(rf"(?i)^{st}\s+(?:ac|aç)$", t):
-        return [("storage_sense_control", {"action": "on"})]
-    if re.match(rf"(?i)^{st}\s+durumu$", t):
-        return [("storage_sense_control", {"action": "get"})]
-    if re.match(rf"(?i)^{st}$", t):
-        return [("storage_sense_control", {"action": "on"})]
-    return None
-
-
-def parse_rotation(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    rot = (
-        r"(?:d[oö]nd[uü]rme\s+kilidi(?:ni)?|rotation\s+lock|"
-        r"ekran(?:[iı])?\s+dondur(?:me)?(?:\s+kilidi)?)"
-    )
-    if re.match(rf"(?i)^{rot}\s+(?:kapat|kes|kapa)$", t):
-        return [("rotation_control", {"action": "off"})]
-    if re.match(rf"(?i)^{rot}\s+(?:ac|aç)$", t):
-        return [("rotation_control", {"action": "on"})]
-    if re.match(rf"(?i)^{rot}\s+durumu$", t):
-        return [("rotation_control", {"action": "get"})]
-    if re.match(rf"(?i)^{rot}$", t):
-        return [("rotation_control", {"action": "on"})]
-    return None
-
-
-def parse_metered(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    mt = (
-        r"(?:[oö]l[cç][uü]l[uü]\s+ba[gğ]lant[iı]|"
-        r"wifi\s+kota(?:s[iı])?|kota\s+wifi|"
-        r"metered\s+(?:wifi|connection))"
-    )
-    if re.match(rf"(?i)^{mt}\s+(?:kapat|kes|kapa)$", t):
-        return [("metered_control", {"action": "off"})]
-    if re.match(rf"(?i)^{mt}\s+(?:ac|aç)$", t):
-        return [("metered_control", {"action": "on"})]
-    if re.match(rf"(?i)^{mt}\s+durumu$", t):
-        return [("metered_control", {"action": "get"})]
-    if re.match(rf"(?i)^{mt}$", t):
-        return [("metered_control", {"action": "on"})]
-    return None
-
-
-def parse_snap(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    sn = (
-        r"(?:pencere\s+yapistirma|pencere\s+yapıştırma|"
-        r"pencereleri\s+oturt|snap\s+pencereleri|"
-        r"pencere\s+yakalama)"
-    )
-    if re.match(rf"(?i)^{sn}\s+(?:kapat|kes|kapa)$", t):
-        return [("snap_control", {"action": "off"})]
-    if re.match(rf"(?i)^{sn}\s+(?:ac|aç)$", t):
-        return [("snap_control", {"action": "on"})]
-    if re.match(rf"(?i)^{sn}\s+durumu$", t):
-        return [("snap_control", {"action": "get"})]
-    if re.match(rf"(?i)^{sn}$", t):
-        return [("snap_control", {"action": "on"})]
-    if re.match(r"(?i)^snap\s+(?:kapat|kes|kapa)$", t):
-        return [("snap_control", {"action": "off"})]
-    if re.match(r"(?i)^snap\s+(?:ac|aç)$", t):
-        return [("snap_control", {"action": "on"})]
-    return None
-
-
-def parse_clockseconds(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    ck = (
-        r"(?:saat\s+saniye(?:si(?:ni)?)?|saatte\s+saniye|"
-        r"saniyeyi\s+goster|saniyeyi\s+göster|"
-        r"show\s+seconds)"
-    )
-    if re.match(rf"(?i)^{ck}\s+(?:kapat|kes|kapa|gizle|hide)$", t):
-        return [("clockseconds_control", {"action": "off"})]
-    if re.match(rf"(?i)^{ck}\s+(?:ac|aç|goster|göster|show)$", t):
-        return [("clockseconds_control", {"action": "on"})]
-    if re.match(rf"(?i)^{ck}\s+durumu$", t):
-        return [("clockseconds_control", {"action": "get"})]
-    if re.match(rf"(?i)^{ck}$", t):
-        return [("clockseconds_control", {"action": "on"})]
-    if re.match(r"(?i)^saniyeyi\s+(?:gizle|kapat)$", t):
-        return [("clockseconds_control", {"action": "off"})]
-    return None
-
-
-def parse_touchscreen(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    ts = r"(?:dokunmatik\s+ekran(?:[iı])?|touch\s*screen)"
-    if re.match(rf"(?i)^{ts}\s+(?:kapat|kes|kapa)$", t):
-        return [("touchscreen_control", {"action": "off"})]
-    if re.match(rf"(?i)^{ts}\s+(?:ac|aç)$", t):
-        return [("touchscreen_control", {"action": "on"})]
-    if re.match(rf"(?i)^{ts}(?:\s+durumu)?$", t):
-        return [("touchscreen_control", {"action": "get"})]
-    return None
-
-
-def parse_capture(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    cap = (
-        r"(?:oyun\s+kayd[iı](?:n[iı])?|arkaplan\s+kayd[iı]|"
-        r"game\s+dvr|xbox\s+kay[iı]t)"
-    )
-    if re.match(rf"(?i)^{cap}\s+(?:kapat|kes|kapa)$", t):
-        return [("capture_control", {"action": "off"})]
-    if re.match(rf"(?i)^{cap}\s+(?:ac|aç)$", t):
-        return [("capture_control", {"action": "on"})]
-    if re.match(rf"(?i)^{cap}\s+durumu$", t):
-        return [("capture_control", {"action": "get"})]
-    if re.match(rf"(?i)^{cap}$", t):
-        return [("capture_control", {"action": "on"})]
-    return None
-
-
-def parse_mouseacc(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    acc = (
-        r"(?:fare\s+ivmesi(?:ni)?|mouse\s+acceleration|"
-        r"fare\s+h[iı]zland[iı]rma)"
-    )
-    if re.match(rf"(?i)^{acc}\s+(?:kapat|kes|kapa)$", t):
-        return [("mouseacc_control", {"action": "off"})]
-    if re.match(rf"(?i)^{acc}\s+(?:ac|aç)$", t):
-        return [("mouseacc_control", {"action": "on"})]
-    if re.match(rf"(?i)^{acc}\s+durumu$", t):
-        return [("mouseacc_control", {"action": "get"})]
-    if re.match(rf"(?i)^{acc}$", t):
-        return [("mouseacc_control", {"action": "on"})]
-    return None
-
-
-def parse_pointerfx(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    van = (
-        r"(?:yazarken\s+imle[cç]i(?:ni)?\s+gizle|"
-        r"yazarken\s+i[sş]aret[cç]iyi(?:ni)?\s+gizle|"
-        r"hide\s+pointer\s+while\s+typing)"
-    )
-    if re.match(rf"(?i)^{van}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "vanish", "action": "off"})]
-    if re.match(rf"(?i)^{van}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "vanish", "action": "on"})]
-    if re.match(rf"(?i)^{van}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "vanish", "action": "on"})]
-    tr = (
-        r"(?:fare\s+izi(?:ni)?|imle[cç]\s+izi(?:ni)?|"
-        r"pointer\s+trails?)"
-    )
-    if re.match(rf"(?i)^{tr}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "trails", "action": "off"})]
-    if re.match(rf"(?i)^{tr}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "trails", "action": "on"})]
-    if re.match(rf"(?i)^{tr}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "trails", "action": "on"})]
-    ina = (
-        r"(?:arka\s+pencerede\s+kayd[iı]r(?:ma)?|"
-        r"etkin\s+olmayan\s+pencerede\s+kayd[iı]r(?:ma)?|"
-        r"inactive\s+scroll)"
-    )
-    if re.match(rf"(?i)^{ina}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "inactive", "action": "off"})]
-    if re.match(rf"(?i)^{ina}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "inactive", "action": "on"})]
-    if re.match(rf"(?i)^{ina}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "inactive", "action": "on"})]
-    clk = (
-        r"(?:t[iı]klama\s+kilidi(?:ni)?|"
-        r"click\s*lock)"
-    )
-    if re.match(rf"(?i)^{clk}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "clicklock", "action": "off"})]
-    if re.match(rf"(?i)^{clk}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "clicklock", "action": "on"})]
-    if re.match(rf"(?i)^{clk}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "clicklock", "action": "on"})]
-    swp = (
-        r"(?:solak\s+(?:fare|mouse)|"
-        r"fare\s+d[uü][gğ]melerini(?:\s+(?:de[gğ]i[sş]tir|ters\s+[cç]evir))?|"
-        r"swap\s+mouse\s+buttons?)"
-    )
-    if re.match(rf"(?i)^{swp}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "swap", "action": "off"})]
-    if re.match(rf"(?i)^{swp}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "swap", "action": "on"})]
-    if re.match(rf"(?i)^{swp}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "swap", "action": "on"})]
-    rev = (
-        r"(?:do[gğ]al\s+kayd[iı]rma(?:y[iı])?|"
-        r"(?:fare\s+)?tekerle[gğ]i(?:ni)?\s+ters(?:\s+[cç]evir)?|"
-        r"reverse\s+scroll|natural\s+scroll)"
-    )
-    if re.match(rf"(?i)^{rev}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "reverse", "action": "off"})]
-    if re.match(rf"(?i)^{rev}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "reverse", "action": "on"})]
-    if re.match(rf"(?i)^{rev}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "reverse", "action": "on"})]
-    sn = (
-        r"(?:fare\s+sonar[iı](?:n[iı])?|"
-        r"imleci\s+bul|"
-        r"ctrl\s+ile\s+imle[cç]|"
-        r"mouse\s+sonar)"
-    )
-    if re.match(rf"(?i)^{sn}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "sonar", "action": "off"})]
-    if re.match(rf"(?i)^{sn}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "sonar", "action": "on"})]
-    if re.match(rf"(?i)^{sn}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "sonar", "action": "on"})]
-    hv = (
-        r"(?:[uü]zerine\s+gelince\s+odakla|"
-        r"fare\s+ile\s+odak|"
-        r"pencere\s+[uü]zerine\s+odak|"
-        r"active\s+window\s+tracking|"
-        r"x[\s-]?mouse)"
-    )
-    if re.match(rf"(?i)^{hv}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "hover", "action": "off"})]
-    if re.match(rf"(?i)^{hv}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "hover", "action": "on"})]
-    if re.match(rf"(?i)^{hv}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "hover", "action": "on"})]
-    cs = (
-        r"(?:imle[cç]\s+g[oö]lgesi(?:ni)?|"
-        r"cursor\s+shadow)"
-    )
-    if re.match(rf"(?i)^{cs}\s+(?:kapat|kes|kapa)$", t):
-        return [("pointerfx_control", {"target": "cursorshadow", "action": "off"})]
-    if re.match(rf"(?i)^{cs}\s+(?:ac|aç)$", t):
-        return [("pointerfx_control", {"target": "cursorshadow", "action": "on"})]
-    if re.match(rf"(?i)^{cs}(?:\s+durumu)?$", t):
-        return [("pointerfx_control", {"target": "cursorshadow", "action": "on"})]
-    return None
-
-
-def parse_autoplay(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    ap = r"(?:otomatik\s+oynatma(?:y[iı])?|autoplay)"
-    if re.match(rf"(?i)^{ap}\s+(?:kapat|kes|kapa)$", t):
-        return [("autoplay_control", {"action": "off"})]
-    if re.match(rf"(?i)^{ap}\s+(?:ac|aç)$", t):
-        return [("autoplay_control", {"action": "on"})]
-    if re.match(rf"(?i)^{ap}(?:\s+durumu)?$", t):
-        return [("autoplay_control", {"action": "on"})]
-    return None
-
-
-def parse_mono(instruction: str) -> list[tuple[str, dict]] | None:
-    t = instruction.strip().rstrip("?.!")
-    if not t or re.search(r"(?i)ayarlar[iı]?", t):
-        return None
-    mo = r"(?:mono\s+ses(?:i)?|tek\s+kanal\s+ses(?:i)?|mono\s+audio)"
-    if re.match(rf"(?i)^{mo}\s+(?:kapat|kes|kapa)$", t):
-        return [("mono_control", {"action": "off"})]
-    if re.match(rf"(?i)^{mo}\s+(?:ac|aç)$", t):
-        return [("mono_control", {"action": "on"})]
-    if re.match(rf"(?i)^{mo}(?:\s+durumu)?$", t):
-        return [("mono_control", {"action": "on"})]
-    return None
+parse_gamemode = _from_rules(GAMEMODE_RULES)
+parse_snippingkey = _from_rules(SNIPPING_RULES)
+parse_storage_sense = _from_rules(STORAGE_RULES)
+parse_rotation = _from_rules(ROTATION_RULES)
+parse_metered = _from_rules(METERED_RULES)
+parse_snap = _from_rules(SNAP_RULES)
+parse_clockseconds = _from_rules(CLOCK_RULES)
+parse_touchscreen = _from_rules(TOUCHSCREEN_RULES)
+parse_capture = _from_rules(CAPTURE_RULES)
+parse_mouseacc = _from_rules(MOUSEACC_RULES)
+parse_pointerfx = _from_rules(POINTERFX_RULES)
+parse_autoplay = _from_rules(AUTOPLAY_RULES)
+parse_mono = _from_rules(MONO_RULES)
 
 
 def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
@@ -1974,8 +875,27 @@ def parse_rename(instruction: str) -> list[tuple[str, dict]] | None:
     return None
 
 
+def parse_run_python(instruction: str) -> list[tuple[str, dict]] | None:
+    """'D:\\proje python main.py calistir' — kabuk zinciri olmadan cwd + python."""
+    t = normalize_instruction(instruction).rstrip("?.!")
+    m = re.match(
+        r"(?i)^(.+?)\s+(python(?:3)?|py)\s+(\S+\.py)"
+        r"(?:\s+(?:komutunu\s+)?(?:calistir|[cç]al[iı][sş]t[iı]r))?$",
+        t,
+    )
+    if not m:
+        return None
+    folder = _resolve_show_folder(_norm(m.group(1)))
+    exe = m.group(2).lower()
+    script = _norm(m.group(3))
+    if not script.lower().endswith(".py"):
+        return None
+    return [("run_cmd", {"command": f"{exe} {script}", "cwd": folder})]
+
+
 def parse_power(instruction: str) -> list[tuple[str, dict]] | None:
     t = instruction.strip().rstrip("?.!")
+    t = re.sub(r"(?i)\s+(?:evet|yes|onayla|onay)\s*$", "", t).strip()
     if not t:
         return None
     if re.match(
@@ -2569,7 +1489,7 @@ _QUICK_APPS: tuple[tuple[str, str], ...] = (
         "ms-settings:network-wifi",
     ),
     (
-        r"(?i)^(?:chrome|google\s+chrome)(?:\s+(?:ac|aç|open))?$",
+        r"(?i)^(?:chrome|chorme|crome|google\s+chrome)(?:\s+(?:ac|aç|open))?$",
         "chrome",
     ),
     (
@@ -3478,7 +2398,7 @@ def parse_intent(instruction: str) -> list[tuple[str, dict]] | None:
 
 def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     """Ollama yokken basit Turkce/Ingilizce talimatlari araca cevirir."""
-    t = instruction.strip()
+    t = normalize_instruction(instruction)
     low = t.lower()
     recursive_hint = bool(_RECURSIVE_HINT_RE.search(t))
 
@@ -3491,6 +2411,22 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     m = re.match(r"(?i)cmd\s*:\s*(.+)", t)
     if m:
         return [("run_cmd", {"command": m.group(1).strip()})]
+    m = re.match(
+        r"(?i)^(?:cmd|cdm)\s+komutu\s+[cç]al[iı][sş]t[iı]r\s+(.+)$",
+        t,
+    )
+    if m:
+        rest = _norm(m.group(1))
+        folder = re.match(
+            r"(?i)^(.+?)\s+klas(?:o|ö)r[uü]n[uü]?\s+(?:ac|aç|open)$",
+            rest,
+        )
+        if folder:
+            return [("open_app", {"target": _resolve_show_folder(folder.group(1))})]
+        return [("run_cmd", {"command": rest})]
+    py_run = parse_run_python(t)
+    if py_run:
+        return py_run
 
     # ac / open
     m = re.match(r"(?i)(?:ac|aç|open)\s+(.+)", t)
@@ -3784,7 +2720,7 @@ def parse_direct(instruction: str) -> list[tuple[str, dict]] | None:
     if low in ("yardim", "help", "?"):
         return None
 
-    return parse_intent(instruction)
+    return parse_intent(t)
 
 
 def _help_text() -> str:

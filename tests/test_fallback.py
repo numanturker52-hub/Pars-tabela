@@ -55,12 +55,34 @@ class TestParseDirect:
         assert parse_direct("ara caravella internette") == [
             ("web_research", {"query": "caravella"})
         ]
+        assert parse_direct("internette dolma kalem ara") == [
+            ("web_research", {"query": "dolma kalem"})
+        ]
+        assert parse_direct("-internette dolma kalem ara") == [
+            ("web_research", {"query": "dolma kalem"})
+        ]
+        assert parse_direct("lutfen internette dolma kalem ara") == [
+            ("web_research", {"query": "dolma kalem"})
+        ]
+        assert parse_direct("dolma kalem internette ara") == [
+            ("web_research", {"query": "dolma kalem"})
+        ]
 
     def test_natural_intent_search_and_open(self):
         assert parse_direct("caravella nedir") == [("web_research", {"query": "caravella"})]
         assert parse_direct("caravella hakkinda") == [("web_research", {"query": "caravella"})]
         assert parse_direct("chrome ac") == [("open_app", {"target": "chrome"})]
         assert parse_direct("notepad'i ac") == [("open_app", {"target": "notepad"})]
+        cmd_open = parse_direct("cdm komutu calistir pas klasorunu ac")
+        assert cmd_open is not None
+        assert cmd_open[0][0] == "open_app"
+        assert "PAS" in cmd_open[0][1]["target"].upper()
+        py_run = parse_direct(r"D:\PARS TABELA\PAS python main.py komutunu calistir")
+        assert py_run is not None
+        assert py_run[0][0] == "run_cmd"
+        assert py_run[0][1]["command"] == "python main.py"
+        assert "PAS" in py_run[0][1]["cwd"].upper()
+        assert parse_direct("bilgisayari kapat evet") == [("shutdown_workstation", {})]
         assert parse_direct("bu nedir") is None
 
     def test_show_folder_contents_keeps_full_path(self):
@@ -825,6 +847,9 @@ class TestParseDirect:
         assert parse_direct("ikinci ekran") == [
             ("display_control", {"mode": "external"}),
         ]
+        assert parse_direct("ekran durumu") == [
+            ("display_control", {"mode": "get"}),
+        ]
         assert parse_direct("hoparlor") == [
             ("playback_control", {"target": "speaker"}),
         ]
@@ -1541,3 +1566,19 @@ def test_parse_followup_ordinal_and_copy():
         ("copy_text_clipboard", {"path": r"C:\t\b.txt"}),
     ]
     assert parse_followup("bunu panoya kopyala", items, last) is None
+
+
+def test_clock_prefix_stripped():
+    from agent.fallback import is_why_last_failed, strip_clock_prefix
+    from agent.schedule_parser import parse_schedule_instruction
+    from datetime import datetime
+
+    assert strip_clock_prefix("13:15 te  Google Chrome aç") == "Google Chrome aç"
+    now = datetime(2026, 9, 15, 13, 10, 0)
+    r = parse_schedule_instruction("13:35 de google chrome aç", now=now)
+    assert r is not None
+    assert r["schedule_type"] == "once"
+    assert "chrome" in r["instruction"].lower()
+    assert is_why_last_failed("neden açılmadı")
+    assert is_why_last_failed("neden acilmadi")
+    assert not is_why_last_failed("neden zimmetli degil")

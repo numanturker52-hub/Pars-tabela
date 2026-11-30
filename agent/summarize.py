@@ -2,7 +2,15 @@ from __future__ import annotations
 
 import json
 
+from agent.language import strip_script_noise
 from agent.tools.registry import TOOL_MAP
+
+
+def _on_off_line(name: str, value: object, *, status: bool) -> str:
+    state = "açık" if value == "on" else "kapalı"
+    if status:
+        return f"{name} durumu: {state}"
+    return f"{name} {state}"
 
 
 def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
@@ -170,14 +178,19 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                     speed = f" {a.get('speed')}" if a.get("speed") else ""
                     lines.append(f"Wi-Fi: {a.get('name', '?')} {a.get('status', '')}{speed}")
         elif o.get("volume"):
-            label = {
-                "mute": "sessiz",
-                "unmute": "açık",
-                "up": "yükseltildi",
-                "down": "kısildi",
-            }.get(str(o.get("volume")), str(o.get("volume")))
-            extra = f" ({o['steps']} adim)" if o.get("steps") else ""
-            lines.append(f"Ses {label}{extra}")
+            key = str(o.get("volume"))
+            if o.get("read"):
+                label = {"mute": "sessiz", "unmute": "açık"}.get(key, key)
+                lines.append(f"Ses durumu: {label}")
+            else:
+                label = {
+                    "mute": "sessiz",
+                    "unmute": "açık",
+                    "up": "yükseltildi",
+                    "down": "kısildi",
+                }.get(key, key)
+                extra = f" ({o['steps']} adim)" if o.get("steps") else ""
+                lines.append(f"Ses {label}{extra}")
         elif o.get("media"):
             label = {
                 "next": "sonraki parça",
@@ -187,19 +200,38 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             }.get(str(o.get("media")), str(o.get("media")))
             lines.append(f"Medya: {label}")
         elif o.get("brightness") is not None:
-            lines.append(f"Parlaklık %{o.get('brightness')}")
+            level = o.get("brightness")
+            if o.get("read"):
+                lines.append(f"Parlaklık: %{level}")
+            else:
+                lines.append(f"Parlaklık %{level}")
         elif o.get("theme"):
             label = {"dark": "koyu", "light": "açık"}.get(str(o.get("theme")), str(o.get("theme")))
-            lines.append(f"Tema: {label}")
+            if o.get("read"):
+                lines.append(f"Tema durumu: {label}")
+            else:
+                lines.append(f"Tema: {label}")
         elif o.get("bluetooth") in {"on", "off"}:
             lines.append("Bluetooth açıldı" if o.get("bluetooth") == "on" else "Bluetooth kapandı")
         elif o.get("nightlight") in {"on", "off"}:
-            if o.get("nightlight") == "on":
-                lines.append("Gece ışığı (gamma) açıldı")
+            state = "açık" if o.get("nightlight") == "on" else "kapalı"
+            if o.get("record"):
+                lines.append(f"Gece ışığı {state}")
+            elif o.get("gamma"):
+                if o.get("nightlight") == "on":
+                    lines.append("Gece ışığı (gamma) açıldı")
+                else:
+                    lines.append("Gece ışığı (gamma) kapandı")
+            elif o.get("nightlight") == "on":
+                lines.append("Gece ışığı açıldı")
             else:
-                lines.append("Gece ışığı (gamma) kapandı")
+                lines.append("Gece ışığı kapandı")
         elif o.get("focus") in {"on", "off"}:
-            lines.append("Rahatsız etme açık" if o.get("focus") == "on" else "Rahatsız etme kapalı")
+            state = "açık" if o.get("focus") == "on" else "kapalı"
+            if o.get("read"):
+                lines.append(f"Rahatsız etme durumu: {state}")
+            else:
+                lines.append(f"Rahatsız etme {state}")
         elif o.get("privacy") in {"on", "off"}:
             names = {
                 "camera": "Kamera",
@@ -208,19 +240,28 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
             }
             name = names.get(str(o.get("target") or ""), "Gizlilik")
             state = "açık" if o.get("privacy") == "on" else "kapalı"
-            lines.append(f"{name} izni {state}")
+            if o.get("read"):
+                lines.append(f"{name} izni durumu: {state}")
+            else:
+                lines.append(f"{name} izni {state}")
         elif o.get("battery_saver") in {"on", "off"}:
-            lines.append(
-                "Pil tasarrufu açık" if o.get("battery_saver") == "on" else "Pil tasarrufu kapalı"
-            )
+            state = "açık" if o.get("battery_saver") == "on" else "kapalı"
+            if o.get("read"):
+                lines.append(f"Pil tasarrufu durumu: {state}")
+            else:
+                lines.append(f"Pil tasarrufu {state}")
         elif o.get("nearby_share") in {"on", "off"}:
-            lines.append(
-                "Yakından paylaş açık"
-                if o.get("nearby_share") == "on"
-                else "Yakından paylaş kapalı"
-            )
+            state = "açık" if o.get("nearby_share") == "on" else "kapalı"
+            if o.get("read"):
+                lines.append(f"Yakından paylaş durumu: {state}")
+            else:
+                lines.append(f"Yakından paylaş {state}")
         elif o.get("airplane") in {"on", "off"}:
-            lines.append("Uçak modu açık" if o.get("airplane") == "on" else "Uçak modu kapalı")
+            state = "açık" if o.get("airplane") == "on" else "kapalı"
+            if o.get("read"):
+                lines.append(f"Uçak modu durumu: {state}")
+            else:
+                lines.append(f"Uçak modu {state}")
         elif o.get("explorer") in {"on", "off"}:
             names = {
                 "hidden": "Gizli dosyalar",
@@ -251,8 +292,7 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "persist": "Gezgin açılışta geri yükle",
             }
             name = names.get(str(o.get("target") or ""), "Gezgin")
-            state = "açık" if o.get("explorer") == "on" else "kapalı"
-            lines.append(f"{name} {state}")
+            lines.append(_on_off_line(name, o.get("explorer"), status=bool(o.get("read"))))
         elif o.get("accessibility") in {"on", "off"}:
             names = {
                 "narrator": "Anlatıcı",
@@ -270,14 +310,22 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "dblspace": "Çift boşluk nokta",
             }
             name = names.get(str(o.get("target") or ""), "Erişilebilirlik")
-            state = "açık" if o.get("accessibility") == "on" else "kapalı"
-            lines.append(f"{name} {state}")
-        elif o.get("taskbar") in {"left", "center"}:
             lines.append(
-                "Görev çubuğu sola hizalandı"
-                if o.get("taskbar") == "left"
-                else "Görev çubuğu ortalandı"
+                _on_off_line(name, o.get("accessibility"), status=bool(o.get("read")))
             )
+        elif o.get("taskbar") in {"left", "center"}:
+            if o.get("read"):
+                lines.append(
+                    "Görev çubuğu hizası: sol"
+                    if o.get("taskbar") == "left"
+                    else "Görev çubuğu hizası: orta"
+                )
+            else:
+                lines.append(
+                    "Görev çubuğu sola hizalandı"
+                    if o.get("taskbar") == "left"
+                    else "Görev çubuğu ortalandı"
+                )
         elif o.get("taskbar") in {"on", "off"}:
             names = {
                 "autohide": "Görev çubuğu gizleme",
@@ -293,16 +341,24 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "tbanim": "Görev çubuğu animasyonu",
             }
             name = names.get(str(o.get("target") or ""), "Görev çubuğu")
-            state = "açık" if o.get("taskbar") == "on" else "kapalı"
-            lines.append(f"{name} {state}")
+            lines.append(_on_off_line(name, o.get("taskbar"), status=bool(o.get("read"))))
         elif o.get("display"):
-            names = {
-                "internal": "Yalnız bu ekran",
-                "clone": "Ekran kopyalandı",
-                "extend": "Ekranlar genişletildi",
-                "external": "İkinci ekran",
-            }
-            lines.append(names.get(str(o.get("display")), str(o.get("display"))))
+            key = str(o.get("display"))
+            if o.get("read"):
+                names = {
+                    "internal": "Ekran düzeni: yalnız bu ekran",
+                    "clone": "Ekran düzeni: kopya",
+                    "extend": "Ekran düzeni: genişletilmiş",
+                    "external": "Ekran düzeni: ikinci ekran",
+                }
+            else:
+                names = {
+                    "internal": "Yalnız bu ekran",
+                    "clone": "Ekran kopyalandı",
+                    "extend": "Ekranlar genişletildi",
+                    "external": "İkinci ekran",
+                }
+            lines.append(names.get(key, key))
         elif o.get("playback"):
             if o.get("playback") == "speaker":
                 extra = f" ({o.get('device')})" if o.get("device") else ""
@@ -311,21 +367,36 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 extra = f" ({o.get('device')})" if o.get("device") else ""
                 lines.append(f"Kulaklık{extra}")
             else:
-                n = len(o.get("devices") or [])
-                lines.append(f"Ses çıkışı: {n} aygıt")
+                devices = list(o.get("devices") or [])
+                default = next(
+                    (str(row.get("name") or "") for row in devices if row.get("default")),
+                    "",
+                )
+                if default:
+                    lines.append(f"Ses çıkışı: {len(devices)} aygıt, varsayılan {default}")
+                else:
+                    lines.append(f"Ses çıkışı: {len(devices)} aygıt")
         elif o.get("touchpad") in {"on", "off"}:
             lines.append(
-                "Dokunmatik pad açık" if o.get("touchpad") == "on" else "Dokunmatik pad kapalı"
+                _on_off_line("Dokunmatik pad", o.get("touchpad"), status=bool(o.get("read")))
             )
         elif o.get("hotspot") in {"on", "off"}:
-            lines.append("Hotspot açık" if o.get("hotspot") == "on" else "Hotspot kapalı")
+            lines.append(_on_off_line("Hotspot", o.get("hotspot"), status=bool(o.get("read"))))
         elif o.get("powerplan"):
-            names = {
-                "balanced": "Dengeli güç planı",
-                "saver": "Güç tasarrufu planı",
-                "high": "Yüksek performans",
-            }
-            lines.append(names.get(str(o.get("powerplan")), str(o.get("powerplan"))))
+            key = str(o.get("powerplan"))
+            if o.get("read"):
+                names = {
+                    "balanced": "Güç planı: dengeli",
+                    "saver": "Güç planı: tasarruf",
+                    "high": "Güç planı: yüksek",
+                }
+            else:
+                names = {
+                    "balanced": "Dengeli güç planı",
+                    "saver": "Güç tasarrufu planı",
+                    "high": "Yüksek performans",
+                }
+            lines.append(names.get(key, key))
         elif o.get("appearance") in {"on", "off"}:
             names = {
                 "transparency": "Şeffaflık",
@@ -353,60 +424,59 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "clientanim": "Pencere içi animasyon",
             }
             name = names.get(str(o.get("target") or ""), "Görünüm")
-            state = "açık" if o.get("appearance") == "on" else "kapalı"
-            lines.append(f"{name} {state}")
+            lines.append(_on_off_line(name, o.get("appearance"), status=bool(o.get("read"))))
         elif o.get("notifications") in {"on", "off"}:
             lines.append(
-                "Bildirimler açık" if o.get("notifications") == "on" else "Bildirimler kapalı"
+                _on_off_line("Bildirimler", o.get("notifications"), status=bool(o.get("read")))
             )
         elif o.get("idle") in {"never", "timed"}:
             who = "Ekran" if o.get("target") == "display" else "Uyku"
-            if o.get("idle") == "never":
+            sec = int(o.get("seconds") or 0)
+            if sec >= 60 and sec % 60 == 0:
+                span = f"{sec // 60} dk"
+            else:
+                span = f"{sec} sn"
+            if o.get("read"):
+                if o.get("idle") == "never":
+                    lines.append(f"{who} zaman aşımı: kapanmaz")
+                else:
+                    lines.append(f"{who} zaman aşımı: {span}")
+            elif o.get("idle") == "never":
                 lines.append(f"{who} kapanmaz")
             else:
-                sec = int(o.get("seconds") or 0)
-                if sec >= 60 and sec % 60 == 0:
-                    lines.append(f"{who} {sec // 60} dk sonra")
-                else:
-                    lines.append(f"{who} {sec} sn sonra")
+                lines.append(f"{who} {span} sonra")
         elif o.get("gamemode") in {"on", "off"}:
-            lines.append("Oyun modu açık" if o.get("gamemode") == "on" else "Oyun modu kapalı")
+            lines.append(_on_off_line("Oyun modu", o.get("gamemode"), status=bool(o.get("read"))))
         elif o.get("snippingkey") in {"on", "off"}:
             lines.append(
-                "Print Screen kesme açık"
-                if o.get("snippingkey") == "on"
-                else "Print Screen kesme kapalı"
+                _on_off_line("Print Screen kesme", o.get("snippingkey"), status=bool(o.get("read")))
             )
         elif o.get("storage_sense") in {"on", "off"}:
             lines.append(
-                "Depolama algısı açık"
-                if o.get("storage_sense") == "on"
-                else "Depolama algısı kapalı"
+                _on_off_line("Depolama algısı", o.get("storage_sense"), status=bool(o.get("read")))
             )
         elif o.get("rotation") in {"on", "off"}:
             lines.append(
-                "Döndürme kilidi açık" if o.get("rotation") == "on" else "Döndürme kilidi kapalı"
+                _on_off_line("Döndürme kilidi", o.get("rotation"), status=bool(o.get("read")))
             )
         elif o.get("metered") in {"on", "off"}:
-            lines.append("Kota Wi-Fi açık" if o.get("metered") == "on" else "Kota Wi-Fi kapalı")
+            lines.append(_on_off_line("Kota Wi-Fi", o.get("metered"), status=bool(o.get("read"))))
         elif o.get("snap") in {"on", "off"}:
             lines.append(
-                "Pencere yapıştırma açık" if o.get("snap") == "on" else "Pencere yapıştırma kapalı"
+                _on_off_line("Pencere yapıştırma", o.get("snap"), status=bool(o.get("read")))
             )
         elif o.get("clockseconds") in {"on", "off"}:
             lines.append(
-                "Saat saniyesi açık" if o.get("clockseconds") == "on" else "Saat saniyesi kapalı"
+                _on_off_line("Saat saniyesi", o.get("clockseconds"), status=bool(o.get("read")))
             )
         elif o.get("touchscreen") in {"on", "off"}:
             lines.append(
-                "Dokunmatik ekran açık"
-                if o.get("touchscreen") == "on"
-                else "Dokunmatik ekran kapalı"
+                _on_off_line("Dokunmatik ekran", o.get("touchscreen"), status=bool(o.get("read")))
             )
         elif o.get("capture") in {"on", "off"}:
-            lines.append("Oyun kaydı açık" if o.get("capture") == "on" else "Oyun kaydı kapalı")
+            lines.append(_on_off_line("Oyun kaydı", o.get("capture"), status=bool(o.get("read"))))
         elif o.get("mouseacc") in {"on", "off"}:
-            lines.append("Fare ivmesi açık" if o.get("mouseacc") == "on" else "Fare ivmesi kapalı")
+            lines.append(_on_off_line("Fare ivmesi", o.get("mouseacc"), status=bool(o.get("read"))))
         elif o.get("pointerfx") in {"on", "off"}:
             names = {
                 "vanish": "Yazarken imleç",
@@ -420,16 +490,13 @@ def summarize_tool_outputs(instruction: str, outputs: list[dict]) -> str:
                 "cursorshadow": "İmleç gölgesi",
             }
             name = names.get(str(o.get("target") or ""), "İmleç")
-            state = "açık" if o.get("pointerfx") == "on" else "kapalı"
-            lines.append(f"{name} {state}")
+            lines.append(_on_off_line(name, o.get("pointerfx"), status=bool(o.get("read"))))
         elif o.get("autoplay") in {"on", "off"}:
             lines.append(
-                "Otomatik oynatma açık"
-                if o.get("autoplay") == "on"
-                else "Otomatik oynatma kapalı"
+                _on_off_line("Otomatik oynatma", o.get("autoplay"), status=bool(o.get("read")))
             )
         elif o.get("mono") in {"on", "off"}:
-            lines.append("Mono ses açık" if o.get("mono") == "on" else "Mono ses kapalı")
+            lines.append(_on_off_line("Mono ses", o.get("mono"), status=bool(o.get("read"))))
         elif o.get("wifi") in {"disconnect", "connect", "on", "off"}:
             if o.get("wifi") == "disconnect":
                 lines.append("Wi-Fi kesildi")
@@ -607,4 +674,4 @@ def clean_llm_answer(answer: str) -> str:
                 )
         except json.JSONDecodeError:
             pass
-    return answer
+    return strip_script_noise(answer)

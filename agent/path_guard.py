@@ -4,7 +4,7 @@ from pathlib import Path
 
 from agent.paths import resolve_path
 
-PATH_ARG_KEYS = frozenset({"path", "source", "root", "destination", "target"})
+PATH_ARG_KEYS = frozenset({"path", "source", "root", "destination", "target", "cwd"})
 UNRESTRICTED_ROOT = "*"
 # Listelemek yikici degil; kullanicinin yazdigi klasor gunluk kullanimda acilsin.
 PATH_GUARD_SKIP_TOOLS = frozenset({"list_dir"})

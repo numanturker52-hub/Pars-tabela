@@ -27,6 +27,59 @@ def test_schedule_from_parsed(agent):
     )
     assert result["ok"] is True
     assert "task_id" in result
+    assert "T" in result["next_run_at"]
+
+
+def test_once_past_schedule_rejected(agent):
+    result = agent.scheduler.schedule_from_parsed(
+        {
+            "instruction": "help",
+            "schedule_type": "once",
+            "schedule_value": "2020-01-01 08:00:00",
+        }
+    )
+    assert result["ok"] is False
+    assert "gecmis" in result.get("error", "").lower() or "gecersiz" in result.get("error", "").lower()
+
+
+def test_once_next_run_isoformat_not_due_early(agent):
+    future = (datetime.now() + timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S")
+    result = agent.scheduler.schedule_from_parsed(
+        {
+            "instruction": "help",
+            "schedule_type": "once",
+            "schedule_value": future,
+        }
+    )
+    assert result["ok"] is True
+    assert "T" in result["next_run_at"]
+    due = agent.db.due_tasks(datetime.now().isoformat(timespec="seconds"))
+    assert all(t["id"] != result["task_id"] for t in due)
+
+
+def test_sync_windows_wake_registers_and_unregisters(agent, monkeypatch):
+    seen: list[tuple] = []
+    monkeypatch.setattr(
+        "agent.scheduler.register_wake_task",
+        lambda tid, nxt: seen.append(("reg", tid, nxt)) or {"ok": True},
+    )
+    monkeypatch.setattr(
+        "agent.scheduler.unregister_wake_task",
+        lambda tid: seen.append(("unreg", tid)) or {"ok": True, "removed": True},
+    )
+    agent.scheduler.wake_pc = True
+    future = (datetime.now() + timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
+    created = agent.scheduler.schedule_from_parsed(
+        {
+            "instruction": "help",
+            "schedule_type": "once",
+            "schedule_value": future,
+        }
+    )
+    tid = created["task_id"]
+    assert any(x[0] == "reg" and x[1] == tid for x in seen)
+    agent.scheduler.sync_windows_wake(tid, deleted=True)
+    assert ("unreg", tid) in seen
 
 
 def test_due_task_run_status(cfg, agent):

@@ -39,8 +39,15 @@ def format_task_card(task: dict, instruction_max: int = 55) -> dict[str, str | i
 
 def schedule_created_hint(cfg: dict) -> str:
     if cfg.get("scheduler_in_ui"):
-        return "  (Arayüz açıkken zamanlayıcı otomatik çalışır; ayrı servis: pc-agent --daemon)"
-    return "  (Zamanlayıcı için: pc-agent --daemon)"
+        base = "  (Arayüz açıkken zamanlayıcı otomatik çalışır; ayrı servis: pc-agent --daemon)"
+    else:
+        base = "  (Zamanlayıcı için: pc-agent --daemon)"
+    if cfg.get("wake_pc_for_tasks", True):
+        base += (
+            "\n  (Uyku/hazirda: Windows PC'yi uyandirir. "
+            "Tam kapaliyken yazilim acamaz; acilinca kacirilan gorev calisir.)"
+        )
+    return base
 
 
 def format_watch_card(watch: dict, instruction_max: int = 45) -> dict[str, str | int | bool]:

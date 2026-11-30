@@ -2,13 +2,45 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from agent.brain import (
+    LANG_REMINDER,
+    TOOL_PROMPT,
     Brain,
     _model_matches,
+    _system_prompt,
+    model_identity_reply,
     ollama_available,
     ollama_models,
     ollama_status_report,
     ollama_version,
 )
+
+
+class TestTurkishLanguageLock:
+    def test_system_prompt_requires_turkish(self):
+        prompt = _system_prompt("llama3.2:3b")
+        assert "YANIT DILI" in prompt
+        assert "Ingilizce cumle kurma" in prompt
+        assert "MUTLAKA Turkce" in prompt
+        assert "llama3.2:3b" in prompt
+        assert "Adin 'tr' degil" in prompt
+
+    def test_tool_prompt_requires_turkish_text(self):
+        assert "yalnizca Turkce" in TOOL_PROMPT
+
+    def test_lang_reminder_not_duplicated(self, cfg):
+        brain = Brain(cfg)
+        messages: list[dict] = []
+        brain._append_lang_reminder(messages)
+        brain._append_lang_reminder(messages)
+        assert messages == [{"role": "system", "content": LANG_REMINDER}]
+
+    @patch("agent.brain.ollama_available", return_value=True)
+    @patch("agent.brain.ollama_models", return_value=["llama3.2:3b", "qwen2.5:7b"])
+    def test_model_identity_reply_turkish(self, _models, _avail):
+        text = model_identity_reply("http://x", "llama3.2:3b", "llama3.2-vision")
+        assert "Kullandigim dil modeli: llama3.2:3b" in text
+        assert "tr" in text
+        assert "qwen2.5:7b" in text
 
 
 class TestModelMatches:
@@ -197,6 +229,27 @@ class TestBrainChatWithTools:
         brain = Brain(cfg)
         result = brain.chat_with_tools("selam", "", lambda n, a: {"ok": True})
         assert "Merhaba" in result
+        first_payload = mock_chat.call_args_list[0].args[0]
+        assert "llama3.2:3b" in first_payload["messages"][0]["content"]
+
+    @patch("agent.brain.ollama_available", return_value=True)
+    @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
+    @patch.object(Brain, "_chat_api")
+    def test_rewrites_english_reply(self, mock_chat, _models, _avail, cfg):
+        mock_chat.side_effect = [
+            {
+                "message": {
+                    "content": "Sure, I can help you with that.",
+                    "tool_calls": [],
+                }
+            },
+            {"message": {"content": "Tabii, buna yardimci olabilirim."}},
+        ]
+        brain = Brain(cfg)
+        result = brain.chat_with_tools("selam", "", lambda n, a: {"ok": True})
+        assert "yardimci" in result.lower()
+        assert "Sure" not in result
+        assert mock_chat.call_count == 2
 
     @patch("agent.brain.ollama_available", return_value=True)
     @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
@@ -228,6 +281,9 @@ class TestBrainChatWithTools:
         result = brain.chat_with_tools("listele", "", tool_fn)
         assert calls[0][0] == "list_dir"
         assert "Liste" in result
+        second_payload = mock_chat.call_args_list[1].args[0]
+        contents = [m.get("content") for m in second_payload["messages"]]
+        assert LANG_REMINDER in contents
 
     @patch("agent.brain.ollama_available", return_value=True)
     @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])
@@ -250,6 +306,7 @@ class TestBrainChatWithTools:
         result = brain.chat_with_tools("sistem", "", tool_fn)
         assert "system_info" in calls
         assert "Sistem" in result
+        assert LANG_REMINDER in mock_gen.call_args_list[0].args[0]
 
     @patch("agent.brain.ollama_available", return_value=True)
     @patch("agent.brain.ollama_models", return_value=["llama3.2:3b"])

@@ -1,5 +1,5 @@
 from agent import __version__
-from agent.config import DEFAULTS, load_config
+from agent.config import DEFAULTS, hands_free_active, load_config
 
 
 def test_defaults_keys():
@@ -7,6 +7,7 @@ def test_defaults_keys():
     assert "stt_engine" in DEFAULTS
     assert "scheduler_in_ui" in DEFAULTS
     assert DEFAULTS["scheduler_in_ui"] is True
+    assert DEFAULTS["wake_pc_for_tasks"] is True
     assert "allowed_roots" in DEFAULTS
     assert DEFAULTS["code_auto_run"] is False
     assert DEFAULTS["code_project"]
@@ -46,8 +47,15 @@ def test_star_keeps_unrestricted(tmp_path, monkeypatch):
     assert loaded["allowed_roots"] == ["*"]
 
 
+def test_hands_free_active_follows_config_and_stt():
+    assert hands_free_active({"hands_free": False}, stt_ok=True) is False
+    assert hands_free_active({"hands_free": True}, stt_ok=False) is False
+    assert hands_free_active({"hands_free": True}, stt_ok=True) is True
+    assert hands_free_active({}, stt_ok=True) is True
+
+
 def test_version():
-    assert __version__ == "1.71.0"
+    assert __version__ == "1.72.0"
 
 
 def test_relative_code_project_is_absolute(tmp_path, monkeypatch):
